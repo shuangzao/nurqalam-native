@@ -48,12 +48,15 @@ class Repository(private val ctx: Context) {
     // ── Qur'an 100% offline ──────────────────────────────────────────────
     // Data lengkap diunduh SEKALI dari repo aset khusus, sesudah itu
     // tidak pernah hit server lagi untuk konten Qur'an.
-    private val quranFile get() = java.io.File(ctx.filesDir, "quran.json")
+    // Folder khusus app-private (internal storage): tidak terbaca file manager.
+    private val assetsDir get() = java.io.File(ctx.filesDir, "assets_private")
+        .apply { mkdirs() }
+    private val quranFile get() = java.io.File(assetsDir, "quran.json")
     fun hasOfflineQuran(): Boolean = quranFile.exists() && quranFile.length() > 1_000_000
 
     private fun quranJson(): JSONObject {
         if (!hasOfflineQuran()) {
-            val tmp = java.io.File(ctx.filesDir, "quran.json.tmp")
+            val tmp = java.io.File(assetsDir, "quran.json.tmp")
             val c = URL(
                 "https://raw.githubusercontent.com/shuangzao/nurqalam-assets/main/quran.json"
             ).openConnection() as HttpURLConnection
@@ -94,14 +97,52 @@ class Repository(private val ctx: Context) {
 
     /** File audio ayat di cache lokal; null bila belum pernah diunduh. */
     fun cachedAyahAudio(surah: Int, ayat: Int): java.io.File? {
-        val f = java.io.File(ctx.filesDir, "audio/${surah}_$ayat.mp3")
+        val f = java.io.File(assetsDir, "audio/${surah}_$ayat.mp3")
         return if (f.exists() && f.length() > 1000) f else null
+    }
+
+    fun audioCount(): Int =
+        java.io.File(assetsDir, "audio").listFiles { f -> f.name.endsWith(".mp3") }
+            ?.size ?: 0
+
+    fun assetsComplete(): Boolean = hasOfflineQuran() && audioCount() >= 6236
+
+    /**
+     * Unduh SEMUA aset sekali: teks Qur'an + murottal per ayat versi kecil
+     * 64 kbps (setengah ukuran aslinya). Resumable: yang sudah ada dilewati.
+     * Semua tersimpan app-private, sesudah itu 100% offline.
+     */
+    fun downloadAllAssets(onProgress: (done: Int, total: Int, label: String) -> Unit) {
+        val json = quranJson() // teks + deskripsi (doa/panduan sudah di dalam APK)
+        val surahs = json.getJSONArray("surah")
+        var global = 0
+        var done = audioCount()
+        onProgress(done, 6236, "Menyiapkan aset offline…")
+        for (i in 0 until surahs.length()) {
+            val surah = surahs.getJSONObject(i)
+            val nomor = surah.getInt("nomor")
+            val ayatArr = surah.getJSONArray("ayat")
+            for (j in 0 until ayatArr.length()) {
+                global++
+                val ayat = ayatArr.getJSONArray(j).getInt(0)
+                if (cachedAyahAudio(nomor, ayat) != null) continue
+                // Versi audio kecil 64 kbps agar size hemat
+                val url = "https://cdn.islamic.network/quran/audio/64/ar.alafasy/$global.mp3"
+                runCatching { downloadAyahAudio(nomor, ayat, url) }
+                done++
+                if (done % 10 == 0 || done >= 6236) {
+                    onProgress(done, 6236,
+                        "${surah.getString("namaLatin")} ayat $ayat")
+                }
+            }
+        }
+        onProgress(audioCount(), 6236, "Selesai")
     }
 
     /** Unduh audio ayat sekali ke cache, sesudah itu offline. */
     fun downloadAyahAudio(surah: Int, ayat: Int, url: String): java.io.File {
         cachedAyahAudio(surah, ayat)?.let { return it }
-        val dir = java.io.File(ctx.filesDir, "audio").apply { mkdirs() }
+        val dir = java.io.File(assetsDir, "audio").apply { mkdirs() }
         val tmp = java.io.File(dir, "${surah}_$ayat.tmp")
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = 20000; c.readTimeout = 60000
