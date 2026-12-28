@@ -51,9 +51,9 @@ class MoreFragment : Fragment() {
         val ramadhanTampil = Repository(ctx).ramadhanVisible()
         data class Kategori(val icon: Int, val title: String, val desc: String, val open: () -> Unit)
         val kategori = listOf(
-            Kategori(R.drawable.ic3d3_ai, "Tanya AI",
+            Kategori(R.drawable.ic3d3_ai, "Tanya Nura",
                 if (my.id.nurqalam.app.data.AiModule.installed(ctx))
-                    "Chat AI berdalil dari konten NurQalam"
+                    "Nura, asisten AI NurQalam, menjawab berdalil"
                 else "Fitur terpisah — unduh sekali, chat berdalil") {
                 act.push(AiChatFragment())
             },
