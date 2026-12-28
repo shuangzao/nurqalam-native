@@ -270,17 +270,20 @@ class SurahFragment : Fragment() {
                     val repoAudio = Repository(ctx)
                     val cached = repoAudio.cachedAyahAudio(surah.nomor, a.nomor)
                     if (cached == null) {
-                        status.text = "Mengunduh audio ayat ${a.nomor} sekali untuk offline…"
-                        lifecycleScope.launch {
-                            try {
-                                val f = withContext(Dispatchers.IO) {
-                                    repoAudio.downloadAyahAudio(surah.nomor, a.nomor, a.audio)
-                                }
-                                if (playingIndex == index) playLocal(f, index)
-                            } catch (e: Exception) {
-                                status.text = "Audio ayat ${a.nomor} gagal diunduh, lanjut…"
-                                playAt(index + 1)
+                        // Putar dari URL dulu (versi kecil), cache otomatis di background
+                        status.text = "Memutar ayat ${a.nomor} dari URL • Al-Afasi"
+                        lifecycleScope.launch(Dispatchers.IO) {
+                            runCatching {
+                                repoAudio.downloadAyahAudio(surah.nomor, a.nomor, a.audio)
                             }
+                        }
+                        player?.release()
+                        player = android.media.MediaPlayer().apply {
+                            setDataSource(a.audio)
+                            setOnPreparedListener { it.start() }
+                            setOnCompletionListener { playAtRef(index + 1) }
+                            setOnErrorListener { _, _, _ -> playAtRef(index + 1); true }
+                            prepareAsync()
                         }
                         return
                     }

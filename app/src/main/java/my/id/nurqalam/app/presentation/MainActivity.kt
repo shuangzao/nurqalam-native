@@ -180,7 +180,7 @@ class MainActivity : AppCompatActivity() {
 
     // Popup unduh aset offline saat buka app bila belum terinstal lengkap.
     private fun maybeShowAssetsPopup() {
-        if (repo.assetsComplete()) return
+        if (repo.hasOfflineQuran()) return
         val audioAda = repo.audioCount()
         val progress = NoorProgress(this, max = 6236).apply {
             this.progress = audioAda
@@ -189,9 +189,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
         val status = TextView(this).apply {
-            text = if (audioAda > 0)
-                "Audio murottal tersimpan $audioAda dari 6236 ayat. Lanjutkan unduhan?"
-            else "Belum ada aset offline terinstal."
+            text = "Konten belum terunduh. Audio murottal nanti diputar dari URL lalu otomatis tercache per ayat."
             textSize = 13f; setTextColor(color(R.color.muted))
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
                 bottomMargin = dp(16)
@@ -252,16 +250,17 @@ class MainActivity : AppCompatActivity() {
         }
         sheet = NoorSheet(
             this, "Unduh Aset Offline",
-            "Seluruh konten diunduh sekali ke folder khusus aplikasi " +
-                "(tidak terbaca file manager), sesudah itu 100% offline: " +
-                "teks Al-Qur'an 114 surah (±3,8 MB) + murottal per ayat " +
-                "versi kecil 64 kbps (±400 MB, setengah ukuran aslinya). " +
+            "Konten diunduh pertama kali ke folder khusus aplikasi " +
+                "(tidak terbaca file manager): teks Al-Qur'an 114 surah " +
+                "(±3,8 MB), sesudah itu offline. Audio murottal tidak " +
+                "diunduh sekarang — nanti pas buka ayat diputar dari URL " +
+                "versi kecil 64 kbps lalu otomatis tercache. " +
                 "Doa & panduan sudah ada di dalam aplikasi."
         )
             .add(progress).add(status)
-            .add(NoorButton(this, "Unduh Semua Aset") { mulaiUnduh(semua = true) })
-            .add(NoorButton(this, "Teks Saja Dulu", NoorButtonStyle.TONAL) {
-                mulaiUnduh(semua = false)
+            .add(NoorButton(this, "Unduh Konten Sekarang") { mulaiUnduh(semua = false) })
+            .add(NoorButton(this, "Unduh Konten + Audio Semua", NoorButtonStyle.TONAL) {
+                mulaiUnduh(semua = true)
             })
             .tonal("Nanti Saja")
         sheet.show()
