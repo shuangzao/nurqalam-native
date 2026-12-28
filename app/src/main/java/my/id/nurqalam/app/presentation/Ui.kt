@@ -40,7 +40,9 @@ class M3Card(ctx: Context) : MaterialCardView(ctx) {
     var orientation: Int
         get() = inner.orientation
         set(v) { inner.orientation = v }
-    override fun setGravity(gravity: Int) { inner.gravity = gravity }
+    var gravity: Int
+        get() = inner.gravity
+        set(v) { inner.gravity = v }
     init {
         radius = ctx.dp(20).toFloat()
         cardElevation = 0f
@@ -51,7 +53,7 @@ class M3Card(ctx: Context) : MaterialCardView(ctx) {
             ContextCompat.getColor(ctx, R.color.surface2))
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ctx.dp(12) }
         alpha = 0f; translationY = ctx.dp(14).toFloat()
-        super.addView(inner, LayoutParams(-1, -2))
+        super.addView(inner, android.widget.FrameLayout.LayoutParams(-1, -2))
         post { animate().alpha(1f).translationY(0f).setDuration(280)
             .setInterpolator(android.view.animation.DecelerateInterpolator()).start() }
     }
@@ -122,7 +124,7 @@ fun Context.featureGrid(features: List<Feature>): LinearLayout =
                                 setTextColor(ContextCompat.getColor(context, R.color.text))
                                 layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) }
                             })
-                        }, LayoutParams(-1, -1))
+                        }, android.widget.FrameLayout.LayoutParams(-1, -1))
                     })
                 }
                 repeat(4 - chunk.size) {
