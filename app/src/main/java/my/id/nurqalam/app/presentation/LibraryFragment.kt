@@ -157,7 +157,7 @@ class LibraryFragment : Fragment() {
                 if (shown.isNotEmpty()) {
                     box.addView(ctx.sectionHeader("Panduan · $kategori"))
                     box.addView(ctx.featureGrid(shown.map { guide ->
-                        Feature(iconFor(guide), guide.judul) { act.push(GuideFragment.newInstance(guide.id)) }
+                        Feature(iconFor(guide), guide.judul) { if (guide.id == "hadits") act.push(HaditsFragment()) else act.push(GuideFragment.newInstance(guide.id)) }
                     }))
                 }
             }

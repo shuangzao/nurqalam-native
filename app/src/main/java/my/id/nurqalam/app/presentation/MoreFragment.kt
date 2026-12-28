@@ -114,12 +114,12 @@ class PanduanKategoriFragment : Fragment() {
             )))
             box.addView(ctx.sectionHeader("Panduan Cepat"))
             listOf(
-                "hadits" to "Hadits Arbain", "tajwid" to "Tajwid",
+                "hadits" to "Hadits", "tajwid" to "Tajwid",
                 "wudhu" to "Panduan Wudhu", "panduan-sholat" to "Panduan Sholat"
             ).forEachIndexed { i, (key, judul) ->
                 if (i > 0) box.addView(ctx.hairline())
                 box.addView(ctx.listRow(null, judul, "Baca panduan lengkap") {
-                    act.push(GuideFragment.newInstance(key))
+                    if (key == "hadits") act.push(HaditsFragment()) else act.push(GuideFragment.newInstance(key))
                 })
             }
         }

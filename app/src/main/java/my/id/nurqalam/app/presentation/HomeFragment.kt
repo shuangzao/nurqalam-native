@@ -202,8 +202,8 @@ class HomeFragment : Fragment() {
                 topMargin = ctx.dp(10); bottomMargin = ctx.dp(14)
             }
         })
-        hadits.addView(ctx.tonalButton("Baca 42 Hadits Arbain") {
-            act.push(GuideFragment.newInstance("hadits"))
+        hadits.addView(ctx.tonalButton("Buka Halaman Hadits") {
+            act.push(HaditsFragment())
         }.apply { layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(50)) })
         root.addView(ctx.sectionBox().apply { addView(hadits) })
 

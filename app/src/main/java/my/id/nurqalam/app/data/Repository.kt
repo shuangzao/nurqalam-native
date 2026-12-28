@@ -4,6 +4,7 @@ import android.content.Context
 import my.id.nurqalam.app.domain.Ayat
 import my.id.nurqalam.app.domain.PrayerDay
 import my.id.nurqalam.app.domain.Surah
+import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -105,6 +106,69 @@ class Repository @javax.inject.Inject constructor(
         o.getInt("jumlahAyat"), o.getString("arti"), o.getString("tempatTurun"),
         o.optString("deskripsi")
     )
+
+    // ── Hadits offline: diunduh sekali seperti konten Qur'an ────────────
+    private val haditsFile get() = java.io.File(assetsDir, "hadits.json")
+    fun hasOfflineHadith(): Boolean =
+        haditsFile.exists() && haditsFile.length() > 50_000
+
+    data class HadithItem(
+        val kitab: String, val nomor: Int, val arab: String, val arti: String
+    )
+
+    /**
+     * Unduh hadits 9 kitab (300 pertama tiap kitab, Arab + terjemahan
+     * Indonesia) dari API hadits publik, simpan di folder app-private.
+     * Sesudah itu 100% offline. Progres per kitab dilaporkan ke UI.
+     */
+    fun downloadHadith(onProgress: (percent: Int, label: String) -> Unit) {
+        if (hasOfflineHadith()) { onProgress(100, "Hadits sudah terunduh"); return }
+        val booksRaw = JSONObject(get("https://api.hadith.gading.dev/books"))
+        val booksArr = booksRaw.optJSONArray("data") ?: JSONArray()
+        val books = (0 until booksArr.length()).map { booksArr.getJSONObject(it) }
+        check(books.isNotEmpty()) { "Daftar kitab kosong dari server" }
+        val hasil = JSONArray()
+        books.forEachIndexed { bi, book ->
+            val id = book.optString("id").ifBlank { book.optString("name") }
+            val nama = book.optString("name").ifBlank { id }
+            onProgress(bi * 100 / books.size, "Mengunduh $nama…")
+            runCatching {
+                val raw = JSONObject(
+                    get("https://api.hadith.gading.dev/books/$id?range=1-300")
+                )
+                val data = raw.optJSONObject("data")
+                val arr = data?.optJSONArray("hadiths")
+                    ?: raw.optJSONArray("data") ?: JSONArray()
+                for (i in 0 until arr.length()) {
+                    val h = arr.getJSONObject(i)
+                    hasil.put(JSONObject().apply {
+                        put("kitab", nama)
+                        put("nomor", h.optInt("number", i + 1))
+                        put("arab", h.optString("arab"))
+                        put("arti", h.optString("id").ifBlank {
+                            h.optString("terjemahan")
+                        })
+                    })
+                }
+            }
+        }
+        check(hasil.length() > 500) { "Data hadits tidak lengkap (${hasil.length()})" }
+        val tmp = java.io.File(assetsDir, "hadits.json.tmp")
+        tmp.writeText(JSONObject().put("hadits", hasil).toString())
+        if (haditsFile.exists()) haditsFile.delete()
+        check(tmp.renameTo(haditsFile)) { "Gagal menyimpan data hadits" }
+        onProgress(100, "${hasil.length()} hadits tersimpan offline")
+    }
+
+    fun hadithList(): List<HadithItem> {
+        if (!hasOfflineHadith()) downloadHadith { _, _ -> }
+        val arr = JSONObject(haditsFile.readText()).getJSONArray("hadits")
+        return (0 until arr.length()).map {
+            val o = arr.getJSONObject(it)
+            HadithItem(o.getString("kitab"), o.getInt("nomor"),
+                o.optString("arab"), o.optString("arti"))
+        }
+    }
 
     fun surahList(): List<Surah> {
         val arr = quranJson().getJSONArray("surah")

@@ -8,13 +8,13 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
-import android.media.MediaMetadata
 import android.media.MediaPlayer
-import android.media.session.MediaSession
-import android.media.session.PlaybackState
 import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
+import android.support.v4.media.MediaMetadataCompat
+import android.support.v4.media.session.MediaSessionCompat
+import android.support.v4.media.session.PlaybackStateCompat
 import my.id.nurqalam.app.R
 import my.id.nurqalam.app.domain.Ayat
 import my.id.nurqalam.app.domain.Surah
@@ -42,7 +42,7 @@ object RadioState {
  */
 class RadioService : Service() {
     private var player: MediaPlayer? = null
-    private var session: MediaSession? = null
+    private var session: MediaSessionCompat? = null
     private val io = Executors.newSingleThreadExecutor()
     private var surah: Surah? = null
     private var ayatList: List<Ayat> = emptyList()
@@ -57,8 +57,8 @@ class RadioService : Service() {
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL, "Radio Murottal", NotificationManager.IMPORTANCE_LOW)
         )
-        session = MediaSession(this, "NurQalamRadio").apply {
-            setCallback(object : MediaSession.Callback() {
+        session = MediaSessionCompat(this, "NurQalamRadio").apply {
+            setCallback(object : MediaSessionCompat.Callback() {
                 override fun onPlay() = toggle(play = true)
                 override fun onPause() = toggle(play = false)
                 override fun onSkipToNext() = step(1)
@@ -171,24 +171,24 @@ class RadioService : Service() {
     private fun updateSession() {
         val s = surah ?: return
         session?.setMetadata(
-            MediaMetadata.Builder()
-                .putString(MediaMetadata.METADATA_KEY_TITLE,
+            MediaMetadataCompat.Builder()
+                .putString(MediaMetadataCompat.METADATA_KEY_TITLE,
                     "${s.latin} • Ayat ${RadioState.ayat} dari ${s.ayat}")
-                .putString(MediaMetadata.METADATA_KEY_ARTIST, "Mishary Al-Afasi")
-                .putString(MediaMetadata.METADATA_KEY_ALBUM, "NurQalam Radio Murottal")
+                .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, "Mishary Al-Afasi")
+                .putString(MediaMetadataCompat.METADATA_KEY_ALBUM, "NurQalam Radio Murottal")
                 .build()
         )
-        val state = if (RadioState.playing) PlaybackState.STATE_PLAYING
-            else PlaybackState.STATE_PAUSED
+        val state = if (RadioState.playing) PlaybackStateCompat.STATE_PLAYING
+            else PlaybackStateCompat.STATE_PAUSED
         session?.setPlaybackState(
-            PlaybackState.Builder()
+            PlaybackStateCompat.Builder()
                 .setActions(
-                    PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or
-                        PlaybackState.ACTION_SKIP_TO_NEXT or
-                        PlaybackState.ACTION_SKIP_TO_PREVIOUS or
-                        PlaybackState.ACTION_STOP
+                    PlaybackStateCompat.ACTION_PLAY or PlaybackStateCompat.ACTION_PAUSE or
+                        PlaybackStateCompat.ACTION_SKIP_TO_NEXT or
+                        PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS or
+                        PlaybackStateCompat.ACTION_STOP
                 )
-                .setState(state, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f)
+                .setState(state, PlaybackStateCompat.PLAYBACK_POSITION_UNKNOWN, 1f)
                 .build()
         )
     }
