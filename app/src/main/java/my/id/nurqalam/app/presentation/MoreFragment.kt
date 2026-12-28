@@ -14,7 +14,7 @@ import my.id.nurqalam.app.BuildConfig
 import my.id.nurqalam.app.R
 import my.id.nurqalam.app.data.Repository
 import my.id.nurqalam.app.data.Updater
-import my.id.nurqalam.app.domain.DOA_HARIAN
+import my.id.nurqalam.app.domain.Content
 import my.id.nurqalam.app.domain.Zakat
 import my.id.nurqalam.app.presentation.components.NoorTextField
 import my.id.nurqalam.app.presentation.components.calcResultBox
@@ -65,7 +65,7 @@ class MoreFragment : Fragment() {
             Kategori(R.drawable.ic3d2_zakat, "Kalkulator Zakat",
                 "Zakat mal, profesi & fitrah") { act.push(ZakatFragment()) },
             Kategori(R.drawable.ic3d2_doa, "Doa Harian",
-                "${DOA_HARIAN.size} doa pilihan Arab, latin & arti") { act.push(DoaFragment()) },
+                "${Content.doa(ctx).size} doa Arab, latin & arti per kategori") { act.push(DoaFragment()) },
             Kategori(R.drawable.ic3d3_pengaturan, "Pengaturan",
                 "Ramadhan otomatis, notifikasi, lokasi, konten offline & data") {
                 act.push(PengaturanFragment())
@@ -137,65 +137,116 @@ class PanduanKategoriFragment : Fragment() {
 class ZakatFragment : Fragment() {
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
         moreScreen(inflater, container, "Kalkulator", "Kalkulator Zakat",
-            "Nisab 85 gram emas, kadar 2,5%", R.drawable.ic3d2_zakat) { box, _ ->
+            "Mal, profesi & fitrah — hasil langsung", R.drawable.ic3d2_zakat) { box, _ ->
             val ctx = requireContext()
             fun num(e: NoorTextField) = e.digits()
-            val zakat = ctx.card()
-            val harta = ctx.inputField("Total harta (Rp) — zakat mal", number = true)
-            val gaji = ctx.inputField("Gaji per bulan (Rp) — zakat profesi", number = true)
-            val emas = ctx.inputField("Harga emas per gram (Rp)", number = true)
-            val jiwa = ctx.inputField("Jumlah jiwa — zakat fitrah", number = true)
-            val beras = ctx.inputField("Harga beras per kg (Rp)", number = true)
-            listOf(harta, gaji, emas, jiwa, beras).forEach { zakat.addView(it) }
+            var mode = 0
             val hasil = ctx.calcResultBox()
-            zakat.addView(ctx.primaryButton("Hitung Zakat") {
-                val hargaEmas = num(emas)
-                if (hargaEmas <= 0 && num(beras) <= 0) {
-                    hasil.showCalcResult("Hasil", listOf(
-                        "Belum bisa dihitung" to "—"
-                    ), "Isi harga emas dan/atau harga beras dulu.")
-                } else {
-                    val rows = mutableListOf<Pair<String, String>>()
-                    if (hargaEmas > 0) {
-                        rows += "Nisab emas (85 gram)" to rupiah(85 * hargaEmas)
-                        rows += "Zakat mal 2,5%" to rupiah(Zakat.mal(num(harta), hargaEmas))
-                        rows += "Zakat profesi / bulan" to rupiah(Zakat.profesi(num(gaji), hargaEmas))
-                    }
-                    if (num(beras) > 0)
-                        rows += "Zakat fitrah (2,5 kg/jiwa)" to
-                            rupiah(Zakat.fitrah(num(jiwa).toInt(), num(beras)))
-                    hasil.showCalcResult("Hasil Hitungan Zakat", rows,
-                        "Zakat mal wajib bila harta mencapai nisab dan haul 1 tahun.")
+            val form = ctx.card()
+            val harta = ctx.inputField("Total harta tersimpan 1 tahun (Rp)", number = true)
+            val gaji = ctx.inputField("Penghasilan per bulan (Rp)", number = true)
+            val emas = ctx.inputField("Harga emas per gram hari ini (Rp)", number = true)
+            val jiwa = ctx.inputField("Jumlah jiwa yang ditanggung", number = true)
+            val beras = ctx.inputField("Harga beras per kg (Rp)", number = true)
+            val fields = listOf(harta, gaji, emas, jiwa, beras)
+            fun hitung() {
+                val hargaEmas = num(emas); val nisab = 85 * hargaEmas
+                when (mode) {
+                    0 -> hasil.showCalcResult("Zakat Mal", listOf(
+                        "Nisab (85 gram emas)" to if (hargaEmas > 0) rupiah(nisab) else "isi harga emas",
+                        "Harta kamu" to rupiah(num(harta)),
+                        "Status" to when {
+                            hargaEmas <= 0L -> "—"
+                            num(harta) >= nisab -> "Wajib zakat"
+                            else -> "Belum wajib"
+                        },
+                        "Zakat 2,5%" to rupiah(Zakat.mal(num(harta), hargaEmas))
+                    ), "Wajib bila harta mencapai nisab dan tersimpan satu tahun (haul).")
+                    1 -> hasil.showCalcResult("Zakat Profesi", listOf(
+                        "Nisab per bulan" to if (hargaEmas > 0) rupiah(nisab / 12) else "isi harga emas",
+                        "Penghasilan / bulan" to rupiah(num(gaji)),
+                        "Status" to when {
+                            hargaEmas <= 0L -> "—"
+                            num(gaji) >= nisab / 12 -> "Wajib zakat"
+                            else -> "Belum wajib"
+                        },
+                        "Zakat 2,5% / bulan" to rupiah(Zakat.profesi(num(gaji), hargaEmas)),
+                        "Setahun" to rupiah(Zakat.profesi(num(gaji), hargaEmas) * 12)
+                    ), "Dikeluarkan tiap menerima penghasilan bila mencapai nisab bulanan.")
+                    else -> hasil.showCalcResult("Zakat Fitrah", listOf(
+                        "Jumlah jiwa" to "${num(jiwa)} jiwa",
+                        "Takaran" to "2,5 kg beras / jiwa",
+                        "Total beras" to "${num(jiwa) * 25 / 10},${num(jiwa) * 25 % 10} kg",
+                        "Nilai uang" to rupiah(Zakat.fitrah(num(jiwa).toInt(), num(beras)))
+                    ), "Dibayar sebelum sholat Idulfitri, untuk setiap jiwa yang ditanggung.")
                 }
-            }.apply { layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(52)) })
-            zakat.addView(hasil)
-            box.addView(zakat)
+            }
+            fun tampil() {
+                val vis = when (mode) {
+                    0 -> listOf(harta, emas); 1 -> listOf(gaji, emas); else -> listOf(jiwa, beras)
+                }
+                fields.forEach { it.visibility = if (it in vis) View.VISIBLE else View.GONE }
+                hitung()
+            }
+            box.addView(my.id.nurqalam.app.presentation.components.NoorSegmented(
+                ctx, listOf("Mal", "Profesi", "Fitrah")
+            ) { i -> mode = i; tampil() })
+            fields.forEach { f ->
+                form.addView(f)
+                f.onTextChanged = { hitung() }
+            }
+            box.addView(form)
+            box.addView(hasil)
+            box.addView(ctx.sub("Nisab zakat mal & profesi setara 85 gram emas. Harga emas dan beras isi sesuai harga hari ini di daerahmu."))
+            tampil()
         }
 }
 
 class DoaFragment : Fragment() {
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
-        moreScreen(inflater, container, "Doa", "Doa Harian",
-            "${DOA_HARIAN.size} doa pilihan Arab, latin & arti", R.drawable.ic3d2_doa) { box, _ ->
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+        val semua = Content.doa(requireContext())
+        return moreScreen(inflater, container, "Doa", "Doa Harian",
+            "${semua.size} doa Arab, latin & arti per kategori", R.drawable.ic3d2_doa) { box, _ ->
             val ctx = requireContext()
-            DOA_HARIAN.forEach { doa ->
-                val card = ctx.card()
-                card.addView(ctx.eyebrow(doa.judul))
-                card.addView(ctx.arabText(doa.arab, 26f))
-                card.addView(ctx.ornament())
-                card.addView(TextView(ctx).apply {
-                    text = doa.latin; textSize = 14f; setLineSpacing(0f, 1.38f)
-                    typeface = Typeface.create("sans-serif", Typeface.ITALIC)
-                    setTextColor(ctx.color(R.color.accent))
-                })
-                card.addView(TextView(ctx).apply {
-                    text = doa.arti; textSize = 14f; setLineSpacing(0f, 1.38f)
-                    setTextColor(ctx.color(R.color.muted))
-                    layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(6) }
-                })
-                box.addView(card)
+            val kategori = listOf("Semua") + semua.map { it.kategori }.distinct()
+            var kat = "Semua"; var cari = ""
+            val list = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+            fun render() {
+                list.removeAllViews()
+                val hasil = semua.filter {
+                    (kat == "Semua" || it.kategori == kat) &&
+                        (cari.isBlank() || it.judul.contains(cari, true) || it.arti.contains(cari, true))
+                }
+                hasil.groupBy { it.kategori }.forEach { (k, items) ->
+                    list.addView(ctx.sectionHeader(k, "${items.size} doa"))
+                    items.forEach { doa ->
+                        val card = ctx.card()
+                        card.addView(ctx.eyebrow(doa.judul))
+                        card.addView(ctx.arabText(doa.arab, 26f))
+                        card.addView(ctx.ornament())
+                        card.addView(TextView(ctx).apply {
+                            text = doa.latin; textSize = 14f; setLineSpacing(0f, 1.32f)
+                            typeface = Typeface.create("sans-serif", Typeface.ITALIC)
+                            setTextColor(ctx.color(R.color.accent))
+                        })
+                        card.addView(TextView(ctx).apply {
+                            text = doa.arti; textSize = 14f; setLineSpacing(0f, 1.32f)
+                            setTextColor(ctx.color(R.color.muted))
+                            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(6) }
+                        })
+                        list.addView(card)
+                    }
+                }
+                if (hasil.isEmpty()) list.addView(ctx.sub("Tidak ada doa yang cocok."))
             }
+            val search = my.id.nurqalam.app.presentation.components.NoorSearchField(ctx, "Cari doa…")
+            search.onTextChanged = { cari = it; render() }
+            box.addView(search)
+            box.addView(ctx.chipRow(kategori) { i -> kat = kategori[i]; render() })
+            box.addView(list)
+            render()
         }
+    }
 }
 
 class TentangFragment : Fragment() {
@@ -259,7 +310,7 @@ class DeveloperFragment : Fragment() {
                         }
                     }
                     contentDescription = nama
-                    layoutParams = LinearLayout.LayoutParams(ctx.dp(72), ctx.dp(72))
+                    layoutParams = LinearLayout.LayoutParams(ctx.dp(84), ctx.dp(84))
                         .apply { rightMargin = ctx.dp(14) }
                     clipToOutline = true
                     outlineProvider = object : android.view.ViewOutlineProvider() {
@@ -275,7 +326,7 @@ class DeveloperFragment : Fragment() {
                     orientation = LinearLayout.VERTICAL
                     layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
                     addView(TextView(ctx).apply {
-                        text = nama; textSize = 18f
+                        text = nama; textSize = 19f
                         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                         setTextColor(ctx.color(R.color.text))
                     })
@@ -289,6 +340,22 @@ class DeveloperFragment : Fragment() {
                 card.riseIn()
                 return card
             }
+            val hero = ctx.heroCard()
+            hero.addView(ctx.eyebrow("Organisasi"))
+            hero.addView(TextView(ctx).apply {
+                text = "Nezha Valkyrie Soft"; textSize = 24f
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                setTextColor(ctx.color(R.color.text))
+            })
+            hero.addView(TextView(ctx).apply {
+                text = "Menyediakan aplikasi gratis dan berbayar untuk kebutuhan orang lain. NurQalam dibuat dan dirawat oleh tim kecil di bawah ini."
+                textSize = 14f; setLineSpacing(0f, 1.35f)
+                setTextColor(ctx.color(R.color.muted))
+                layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(6) }
+            })
+            hero.riseIn()
+            box.addView(hero)
+            box.addView(ctx.sectionHeader("Tim NurQalam", "3 orang"))
             box.addView(orang(
                 R.drawable.foto_dadan, "Dadan Hidayat", "Developer & Maintainer"))
             box.addView(orang(
