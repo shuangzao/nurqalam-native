@@ -24,9 +24,10 @@ import kotlin.math.sin
 
 class QiblaFragment : Fragment(), SensorEventListener {
     private var sensorManager: SensorManager? = null
-    private var arrow: TextView? = null
+    private var compass: CompassView? = null
     private var label: TextView? = null
     private var qiblaBearing = 295.0 // Sumedang bawaan
+    private var wasAligned = false
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         val view = inflater.inflate(R.layout.fragment_more, container, false)
@@ -47,12 +48,13 @@ class QiblaFragment : Fragment(), SensorEventListener {
         val distKm = haversineKm(lat, lon, 21.4225, 39.8262)
         root.addView(ctx.sub("$place • kiblat ${qiblaBearing.toInt()}° ${cardinal(qiblaBearing)} dari utara • jarak ke Ka'bah ${"%,d".format(distKm.toInt()).replace(',', '.')} km"))
         root.addView(ctx.sub("1. Pegang HP mendatar, layar ke langit.  2. Berputar perlahan di tempat.  3. Saat panah hijau, kamu sudah menghadap kiblat."))
-        arrow = TextView(ctx).apply {
-            text = "➤"; textSize = 110f; gravity = Gravity.CENTER
-            setTextColor(ContextCompat.getColor(ctx, R.color.accent))
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(32); bottomMargin = ctx.dp(16) }
+        compass = CompassView(ctx).apply {
+            qiblaBearing = this@QiblaFragment.qiblaBearing.toFloat()
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                gravity = Gravity.CENTER_HORIZONTAL; topMargin = ctx.dp(16); bottomMargin = ctx.dp(16)
+            }
         }
-        root.addView(arrow)
+        root.addView(compass)
         label = TextView(ctx).apply {
             textSize = 17f; gravity = Gravity.CENTER
             setTextColor(ContextCompat.getColor(ctx, R.color.text))
@@ -73,21 +75,31 @@ class QiblaFragment : Fragment(), SensorEventListener {
 
     override fun onResume() {
         super.onResume()
-        sensorManager?.getDefaultSensor(Sensor.TYPE_ORIENTATION)?.also {
-            sensorManager?.registerListener(this, it, SensorManager.SENSOR_DELAY_UI)
-        }
+        val sensor = sensorManager?.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR)
+            ?: sensorManager?.getDefaultSensor(Sensor.TYPE_ORIENTATION)
+        sensor?.also { sensorManager?.registerListener(this, it, SensorManager.SENSOR_DELAY_UI) }
     }
     override fun onPause() { super.onPause(); sensorManager?.unregisterListener(this) }
 
     override fun onSensorChanged(event: SensorEvent) {
-        val azimuth = event.values[0].toDouble() // 0 = utara
-        val rotate = (qiblaBearing - azimuth).toFloat()
-        arrow?.animate()?.rotation(rotate - 90f)?.setDuration(120)?.start()
+        val azimuth = if (event.sensor.type == Sensor.TYPE_ROTATION_VECTOR) {
+            val matrix = FloatArray(9); val orientation = FloatArray(3)
+            SensorManager.getRotationMatrixFromVector(matrix, event.values)
+            SensorManager.getOrientation(matrix, orientation)
+            (Math.toDegrees(orientation[0].toDouble()) + 360) % 360
+        } else event.values[0].toDouble()
+        val rotate = qiblaBearing - azimuth
         val diff = ((rotate + 540) % 360) - 180
         val aligned = kotlin.math.abs(diff) < 5
-        arrow?.setTextColor(ContextCompat.getColor(requireContext(), if (aligned) R.color.green else R.color.accent))
-        label?.text = if (aligned) "Sudah menghadap kiblat"
-            else "Putar ${if (diff > 0) "kanan" else "kiri"} ${kotlin.math.abs(diff).toInt()}°"
+        compass?.azimuth = azimuth.toFloat()
+        compass?.aligned = aligned
+        if (aligned && !wasAligned) {
+            try { requireContext().getSystemService(android.os.Vibrator::class.java)
+                ?.vibrate(android.os.VibrationEffect.createOneShot(120, android.os.VibrationEffect.DEFAULT_AMPLITUDE)) } catch (_: Exception) {}
+        }
+        wasAligned = aligned
+        label?.text = if (aligned) "Sudah menghadap kiblat ✓"
+            else "Putar ${if (diff > 0) "kanan" else "kiri"} ${kotlin.math.abs(diff).toInt()}° • arah HP ${azimuth.toInt()}°"
     }
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
 
