@@ -173,6 +173,26 @@ class MainActivity : AppCompatActivity() {
                 android.R.anim.fade_in, R.anim.slide_out_right)
             .replace(R.id.container, f).addToBackStack(null).commit()
     }
+    /** Pindah halaman dengan shared element animation dari view asal. */
+    fun pushShared(f: Fragment, shared: android.view.View, name: String) {
+        shared.transitionName = name
+        f.sharedElementEnterTransition =
+            androidx.transition.TransitionSet().apply {
+                addTransition(androidx.transition.ChangeBounds())
+                addTransition(androidx.transition.ChangeTransform())
+                duration = 380
+                interpolator = android.view.animation.DecelerateInterpolator()
+            }
+        f.enterTransition = androidx.transition.Fade().apply {
+            duration = 260; startDelay = 80
+        }
+        f.sharedElementReturnTransition =
+            androidx.transition.ChangeBounds().apply { duration = 320 }
+        supportFragmentManager.beginTransaction()
+            .setReorderingAllowed(true)
+            .addSharedElement(shared, name)
+            .replace(R.id.container, f).addToBackStack(null).commit()
+    }
     fun loading(on: Boolean) {
         val bar = binding.topProgress
         if (on) {

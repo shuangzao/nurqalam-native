@@ -19,11 +19,8 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import my.id.nurqalam.app.R
 import my.id.nurqalam.app.data.Repository
-import my.id.nurqalam.app.domain.GUIDES
+import my.id.nurqalam.app.domain.Content
 import my.id.nurqalam.app.domain.Guide
-import my.id.nurqalam.app.domain.HIJAIYAH
-import my.id.nurqalam.app.domain.KUIS
-import my.id.nurqalam.app.domain.NAMA_BAYI
 import my.id.nurqalam.app.presentation.components.NoorButton
 import my.id.nurqalam.app.presentation.components.NoorButtonStyle
 import my.id.nurqalam.app.presentation.components.NoorCheckRow
@@ -155,7 +152,7 @@ class LibraryFragment : Fragment() {
                     box.addView(ctx.featureGrid(shown.map { Feature(it.icon, it.label, it.open) }))
                 }
             }
-            GUIDES
+            Content.guides(ctx)
                 .filter { Repository(ctx).ramadhanVisible() || it.id != "itikaf" }
                 .groupBy { it.kategori }.forEach { (kategori, guides) ->
                 val shown = guides.filter { match(it.judul + " " + it.desc) }
@@ -182,7 +179,8 @@ class GuideFragment : Fragment() {
         val scroll = view as android.widget.ScrollView
         val ctx = requireContext()
         val repo = Repository(ctx)
-        val guide = GUIDES.firstOrNull { it.id == arguments?.getString("id") } ?: GUIDES.first()
+        val guides = Content.guides(ctx)
+        val guide = guides.firstOrNull { it.id == arguments?.getString("id") } ?: guides.first()
         root.addView(ctx.backBar("KEMBALI") { parentFragmentManager.popBackStack() })
         root.addView(ctx.pageHeader(guide.kategori, guide.judul, guide.desc, guideIcon(guide)))
 
@@ -269,6 +267,9 @@ class GuideFragment : Fragment() {
         }
 
         val sectionViews = mutableListOf<View>()
+        val sectionBodies = mutableListOf<View>()
+        val sectionChevrons = mutableListOf<ImageView>()
+        lateinit var focusSection: (Int) -> Unit
         // Daftar isi chips, ketuk lompat ke bagian
         root.addView(ctx.sectionHeader("Daftar Isi"))
         val tocScroll = android.widget.HorizontalScrollView(ctx).apply {
@@ -281,21 +282,7 @@ class GuideFragment : Fragment() {
             tocRow.addView(
                 my.id.nurqalam.app.presentation.components.NoorChip(
                     ctx, "${i + 1}. ${judulBagian(i, teks)}"
-                ) {
-                    val target = sectionViews.getOrNull(i) ?: return@NoorChip
-                    target.post {
-                        var y = 0; var v: View? = target
-                        while (v != null && v != root) {
-                            y += v.top; v = v.parent as? View
-                        }
-                        scroll.smoothScrollTo(0, (y - ctx.dp(16)).coerceAtLeast(0))
-                        target.scaleX = 0.98f; target.scaleY = 0.98f
-                        target.animate().scaleX(1f).scaleY(1f).setDuration(300)
-                            .setInterpolator(
-                                android.view.animation.OvershootInterpolator(1.6f))
-                            .start()
-                    }
-                }
+                ) { focusSection(i) }
             )
         }
         tocScroll.addView(tocRow)
@@ -349,15 +336,10 @@ class GuideFragment : Fragment() {
                 })
                 addView(chevron)
                 setOnClickListener {
-                    val expand = body.visibility != View.VISIBLE
-                    if (expand) {
-                        body.visibility = View.VISIBLE
-                        body.alpha = 0f; body.translationY = -ctx.dp(8).toFloat()
-                        body.animate().alpha(1f).translationY(0f)
-                            .setDuration(260).start()
-                    } else body.visibility = View.GONE
-                    chevron.animate().rotation(if (expand) 90f else 0f)
-                        .setDuration(260).start()
+                    if (body.visibility == View.VISIBLE) {
+                        body.visibility = View.GONE
+                        chevron.animate().rotation(0f).setDuration(260).start()
+                    } else focusSection(i)
                 }
             }
             card.addView(header)
@@ -398,7 +380,59 @@ class GuideFragment : Fragment() {
             card.addView(body)
             card.riseIn()
             sectionViews += card
+            sectionBodies += body
+            sectionChevrons += chevron
+            if (i > 0) {
+                body.visibility = View.GONE
+                chevron.rotation = 0f
+            }
+            card.transitionName = "guide_section_$i"
+            body.isClickable = true
+            body.setOnClickListener {
+                (requireActivity() as MainActivity).pushShared(
+                    GuideDetailFragment.newInstance(guide.id, i),
+                    card, "guide_section_$i"
+                )
+            }
             root.addView(card)
+        }
+        focusSection = { i ->
+            // Akordeon fokus: yang dituju langsung terbuka,
+            // yang lain menutup, scroll ke nomor + highlight sementara.
+            sectionBodies.forEachIndexed { j, b ->
+                val open = j == i
+                if (open && b.visibility != View.VISIBLE) {
+                    b.visibility = View.VISIBLE
+                    b.alpha = 0f; b.translationY = -ctx.dp(8).toFloat()
+                    b.animate().alpha(1f).translationY(0f)
+                        .setDuration(300)
+                        .setInterpolator(
+                            android.view.animation.DecelerateInterpolator())
+                        .start()
+                } else if (!open) b.visibility = View.GONE
+                sectionChevrons.getOrNull(j)?.animate()
+                    ?.rotation(if (open) 90f else 0f)?.setDuration(300)?.start()
+            }
+            val target = sectionViews.getOrNull(i)
+            target?.post {
+                var y = 0; var v: View? = target
+                while (v != null && v != root) {
+                    y += v.top; v = v.parent as? View
+                }
+                scroll.smoothScrollTo(0, (y - ctx.dp(16)).coerceAtLeast(0))
+                val card = target as? M3Card
+                card?.strokeColor = ctx.color(R.color.accent)
+                card?.strokeWidth = ctx.dp(2)
+                target.scaleX = 0.98f; target.scaleY = 0.98f
+                target.animate().scaleX(1f).scaleY(1f).setDuration(340)
+                    .setInterpolator(
+                        android.view.animation.OvershootInterpolator(1.6f))
+                    .start()
+                target.postDelayed({
+                    card?.strokeColor = ctx.color(R.color.hairline)
+                    card?.strokeWidth = ctx.dp(1)
+                }, 1800)
+            }
         }
         updateProgress()
         if (guide.id == "waris") root.addView(warisCalc())
@@ -676,7 +710,7 @@ class KuisFragment : Fragment() {
         root.setPadding(ctx.dp(16), ctx.dp(14), ctx.dp(16), ctx.dp(170))
 
         // Soal & pilihan diacak tiap sesi, kayak Duolingo
-        val soalList = KUIS.shuffled().map { k ->
+        val soalList = Content.kuis(ctx).shuffled().map { k ->
             val urutan = k.pilihan.indices.shuffled()
             Triple(k.soal, urutan.map { k.pilihan[it] }, urutan.indexOf(k.benar))
         }
@@ -961,7 +995,7 @@ class HijaiyahFragment : Fragment() {
         root.addView(besarCard)
         var selected: LinearLayout? = null
         var row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
-        HIJAIYAH.forEachIndexed { i, (huruf, nama) ->
+        Content.hijaiyah(ctx).forEachIndexed { i, (huruf, nama) ->
             if (i % 4 == 0 && i > 0) {
                 root.addView(row)
                 row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
@@ -1019,7 +1053,7 @@ class NamaBayiFragment : Fragment() {
         val box = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }; root.addView(box)
         fun render(f: String) {
             box.clear()
-            NAMA_BAYI.filter { it.contains(f, true) }.forEach { nama ->
+            Content.namaBayi(ctx).filter { it.contains(f, true) }.forEach { nama ->
                 val card = ctx.card()
                 card.addView(TextView(ctx).apply { text = nama; textSize = 16f; setTextColor(ContextCompat.getColor(ctx, R.color.text)) })
                 box.addView(card)
@@ -1792,6 +1826,124 @@ class HajiChecklistFragment : Fragment() {
                 .apply { topMargin = ctx.dp(12) }
         })
         render()
+        return view
+    }
+}
+
+// ── Detail bagian panduan: halaman baru shared element ──────────────────
+// Klik konten panduan membuka halaman ini; hero menerima shared element
+// dari kartu bagian, isi lengkap + sudah dibaca + prev/next bagian.
+class GuideDetailFragment : Fragment() {
+    companion object {
+        fun newInstance(id: String, section: Int) = GuideDetailFragment().apply {
+            arguments = Bundle().apply {
+                putString("id", id); putInt("section", section)
+            }
+        }
+    }
+
+    override fun onCreateView(
+        inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
+    ): View {
+        val (view, root) = scrollRoot(inflater, container)
+        val ctx = requireContext(); val repo = Repository(ctx)
+        val act = requireActivity() as MainActivity
+        val guides = Content.guides(ctx)
+        val guide = guides.firstOrNull {
+            it.id == arguments?.getString("id")
+        } ?: guides.first()
+        val i = (arguments?.getInt("section") ?: 0)
+            .coerceIn(0, guide.isi.lastIndex)
+        val teks = guide.isi[i]
+        val sebelum = teks.substringBefore(":").trim()
+        val judul = if (sebelum.length in 3..42 && sebelum != teks)
+            sebelum else "Bagian ${i + 1}"
+        val isi = if (sebelum.length in 3..42 && teks.contains(":"))
+            teks.substringAfter(":").trim() else teks
+
+        root.addView(ctx.backBar("KEMBALI") { parentFragmentManager.popBackStack() })
+        val hero = ctx.heroCard()
+        hero.transitionName = "guide_section_$i"
+        hero.addView(ctx.eyebrow("${guide.judul} • Bagian ${i + 1} dari ${guide.isi.size}"))
+        hero.addView(TextView(ctx).apply {
+            text = judul; textSize = 28f; setLineSpacing(0f, 1.2f)
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(ctx.color(R.color.text))
+        })
+        hero.addView(TextView(ctx).apply {
+            text = guide.desc; textSize = 14f; setLineSpacing(0f, 1.5f)
+            setTextColor(0xFFBFE3D2.toInt())
+            layoutParams = LinearLayout.LayoutParams(-1, -2)
+                .apply { topMargin = ctx.dp(6) }
+        })
+        root.addView(hero)
+
+        val card = ctx.card()
+        isi.split(Regex("(?<=\\.)\\s+|;\\s+"))
+            .map { it.trim() }.filter { it.isNotBlank() }
+            .forEachIndexed { pi, p ->
+                if (pi > 0) card.addView(ctx.hairline())
+                card.addView(LinearLayout(ctx).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    setPadding(0, ctx.dp(12), 0, ctx.dp(12))
+                    addView(View(ctx).apply {
+                        setBackgroundResource(R.drawable.bg_nav_indicator)
+                        layoutParams = LinearLayout.LayoutParams(ctx.dp(14), ctx.dp(3))
+                            .apply { topMargin = ctx.dp(10); rightMargin = ctx.dp(12) }
+                    })
+                    addView(TextView(ctx).apply {
+                        text = p; textSize = 16.5f; setLineSpacing(0f, 1.65f)
+                        setTextColor(ctx.color(R.color.text))
+                        layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+                    })
+                    alpha = 0f; translationY = ctx.dp(14).toFloat()
+                    animate().alpha(1f).translationY(0f)
+                        .setStartDelay(80L + pi * 70L).setDuration(360)
+                        .setInterpolator(
+                            android.view.animation.DecelerateInterpolator())
+                        .start()
+                })
+            }
+        root.addView(card)
+        val checkCard = ctx.card()
+        checkCard.addView(NoorCheckRow(
+            ctx, "Sudah dibaca",
+            checked = repo.trackerGet("guide_${guide.id}_$i")
+        ) { v -> repo.trackerSet("guide_${guide.id}_$i", v) })
+        root.addView(checkCard)
+
+        val nav = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+        }
+        fun navBtn(label: String, target: Int, enabled: Boolean) =
+            NoorButton(ctx, label, NoorButtonStyle.TONAL) {
+                act.push(GuideDetailFragment.newInstance(guide.id, target))
+            }.apply {
+                isEnabled = enabled
+                layoutParams = LinearLayout.LayoutParams(0, ctx.dp(52), 1f)
+            }
+        nav.addView(navBtn("‹ Bagian Sebelumnya", i - 1, i > 0).apply {
+            (layoutParams as LinearLayout.LayoutParams).rightMargin = ctx.dp(5)
+        })
+        nav.addView(navBtn("Bagian Berikutnya ›", i + 1, i < guide.isi.lastIndex)
+            .apply {
+                (layoutParams as LinearLayout.LayoutParams).leftMargin = ctx.dp(5)
+            })
+        root.addView(nav)
+        root.addView(NoorButton(ctx, "Bagikan Bagian Ini") {
+            startActivity(Intent.createChooser(
+                Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_SUBJECT, "${guide.judul} — $judul")
+                    putExtra(
+                        Intent.EXTRA_TEXT,
+                        "${guide.judul} — $judul\n\n$isi\n\n— NurQalam"
+                    )
+                }, "Bagikan panduan"))
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(52))
+                .apply { topMargin = ctx.dp(10) }
+        })
         return view
     }
 }
