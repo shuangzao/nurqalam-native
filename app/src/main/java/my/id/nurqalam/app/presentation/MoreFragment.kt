@@ -6,6 +6,7 @@ import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.fragment.app.Fragment
@@ -190,28 +191,114 @@ class DoaFragment : Fragment() {
 
 class TentangFragment : Fragment() {
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
-        moreScreen(inflater, container, "NurQalam", "Tentang & Pembaruan",
-            "Versi, sumber data & cek update", R.drawable.ic3d3_tentang) { box, act ->
+        moreScreen(inflater, container, "Nezha Valkyrie Soft", "Tentang & Pembaruan",
+            "Versi ${BuildConfig.VERSION_NAME}", R.drawable.ic3d3_tentang) { box, act ->
             val ctx = requireContext()
             val about = ctx.card()
+            about.addView(ctx.row("Organisasi", "Nezha Valkyrie Soft"))
+            about.addView(ctx.hairline())
             about.addView(ctx.row("Versi", BuildConfig.VERSION_NAME))
             about.addView(ctx.hairline())
             about.addView(ctx.row("Jadwal sholat", "Aladhan • Kemenag"))
             about.addView(ctx.hairline())
             about.addView(ctx.row("Data Qur'an", "equran.id"))
             about.addView(ctx.hairline())
-            about.addView(ctx.row("Murottal per ayat", "Al-Afasi • equran.id"))
-            about.addView(ctx.tonalButton("Cek Pembaruan") {
+            about.addView(ctx.row("Murottal per ayat", "Al-Afasi"))
+            about.addView(ctx.hairline())
+            about.addView(ctx.row("Data hadits", "9 kitab"))
+            about.addView(ctx.tonalButton("Halaman Developer") {
+                act.push(DeveloperFragment())
+            }.apply {
+                layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(52))
+                    .apply { topMargin = ctx.dp(14) }
+            })
+            about.addView(ctx.primaryButton("Cek Pembaruan") {
                 Updater.check(act, manual = true)
             }.apply {
-                layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(52)).apply { topMargin = ctx.dp(14) }
-            })
-            about.addView(TextView(ctx).apply {
-                text = "NurQalam — cahaya pena, menemani ibadah harian."
-                textSize = 13f; gravity = Gravity.CENTER
-                setTextColor(ctx.color(R.color.muted))
-                layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(8) }
+                layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(52))
+                    .apply { topMargin = ctx.dp(8); bottomMargin = 0 }
             })
             box.addView(about)
+        }
+}
+
+class DeveloperFragment : Fragment() {
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
+        moreScreen(inflater, container, "Nezha Valkyrie Soft", "Developer",
+            "Tim NurQalam", R.drawable.ic3d3_tentang) { box, act ->
+            val ctx = requireContext()
+            fun orang(foto: Int, nama: String, peran: String): View {
+                val card = ctx.card()
+                card.orientation = LinearLayout.HORIZONTAL
+                card.gravity = Gravity.CENTER_VERTICAL
+                card.addView(ImageView(ctx).apply {
+                    setImageResource(foto)
+                    scaleType = ImageView.ScaleType.CENTER_CROP
+                    contentDescription = nama
+                    layoutParams = LinearLayout.LayoutParams(ctx.dp(72), ctx.dp(72))
+                        .apply { rightMargin = ctx.dp(14) }
+                    clipToOutline = true
+                    outlineProvider = object : android.view.ViewOutlineProvider() {
+                        override fun getOutline(
+                            view: View, outline: android.graphics.Outline
+                        ) {
+                            outline.setRoundRect(
+                                0, 0, view.width, view.height, ctx.dp(20).toFloat())
+                        }
+                    }
+                })
+                card.addView(LinearLayout(ctx).apply {
+                    orientation = LinearLayout.VERTICAL
+                    layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+                    addView(TextView(ctx).apply {
+                        text = nama; textSize = 18f
+                        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                        setTextColor(ctx.color(R.color.text))
+                    })
+                    addView(TextView(ctx).apply {
+                        text = peran; textSize = 14f
+                        setTextColor(ctx.color(R.color.accent))
+                        layoutParams = LinearLayout.LayoutParams(-1, -2)
+                            .apply { topMargin = ctx.dp(3) }
+                    })
+                })
+                card.riseIn()
+                return card
+            }
+            box.addView(orang(
+                R.drawable.foto_dadan, "Dadan Hidayat", "Developer & Maintainer"))
+            box.addView(orang(
+                R.drawable.foto_nabila, "Nabila Putri Auliya", "UI/UX Designer"))
+            box.addView(orang(
+                R.drawable.foto_hendry, "Hendry Ramadhan", "Visual Designer"))
+
+            box.addView(ctx.sectionHeader("Donasi"))
+            val donasi = ctx.card()
+            fun salin(label: String, nomor: String) {
+                val cm = ctx.getSystemService(
+                    android.content.ClipboardManager::class.java)
+                cm.setPrimaryClip(android.content.ClipData.newPlainText(label, nomor))
+                box.snack("$label tersalin: $nomor")
+            }
+            listOf(
+                "Dana" to "08155292003",
+                "GoPay" to "08155292003",
+                "BRI" to "-",
+                "BCA" to "-",
+                "Jago" to "-"
+            ).forEachIndexed { i, (label, nomor) ->
+                if (i > 0) donasi.addView(ctx.hairline())
+                donasi.addView(ctx.listRow(null, label, nomor) {
+                    if (nomor != "-") salin(label, nomor)
+                })
+            }
+            box.addView(donasi)
+            box.addView(TextView(ctx).apply {
+                text = "Nezha Valkyrie Soft"
+                textSize = 13f; gravity = Gravity.CENTER
+                setTextColor(ctx.color(R.color.muted))
+                layoutParams = LinearLayout.LayoutParams(-1, -2)
+                    .apply { topMargin = ctx.dp(16) }
+            })
         }
 }
