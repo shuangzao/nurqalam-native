@@ -65,6 +65,7 @@ class AiChatFragment : Fragment() {
 
     override fun onDestroyView() {
         typingJob?.cancel()
+        tts?.stop(); tts?.shutdown(); tts = null
         (activity as? MainActivity)?.setBottomNavVisible(true)
         super.onDestroyView()
     }
@@ -351,10 +352,21 @@ class AiChatFragment : Fragment() {
         val ctx = requireContext()
         return LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            background = ctx.noorBg(R.color.surface, 20, R.color.hairline)
-            setPadding(ctx.dp(14), ctx.dp(13), ctx.dp(14), ctx.dp(13))
-            minimumHeight = ctx.dp(72)
+            background = ctx.noorBg(R.color.surface, 24, R.color.hairline)
+            setPadding(ctx.dp(16), ctx.dp(16), ctx.dp(16), ctx.dp(16))
+            minimumHeight = ctx.dp(118)
             isClickable = true; isFocusable = true; pressScale()
+            addView(FrameLayout(ctx).apply {
+                background = ctx.noorBg(R.color.surface2, 999, R.color.hairline)
+                layoutParams = LinearLayout.LayoutParams(ctx.dp(38), ctx.dp(38)).apply {
+                    bottomMargin = ctx.dp(12)
+                }
+                addView(ImageView(ctx).apply {
+                    setImageResource(R.drawable.ic_lucide_sparkles)
+                    setColorFilter(ctx.color(R.color.accent))
+                    layoutParams = FrameLayout.LayoutParams(ctx.dp(19), ctx.dp(19), Gravity.CENTER)
+                })
+            })
             addView(TextView(ctx).apply {
                 this.text = text; textSize = 13.5f
                 setLineSpacing(0f, 1.35f)
@@ -367,6 +379,7 @@ class AiChatFragment : Fragment() {
     private fun showMenu() {
         val ctx = requireContext()
         NoorSheet(ctx, "Tanya AI", "Modul terpisah • versi ${AiModule.pack(ctx)?.version ?: 1}")
+            .tonal("Pengaturan Chat") { showSettings() }
             .tonal("Bersihkan Chat") {
                 AiModule.clearHistory(ctx)
                 history.clear(); saved.clear()
@@ -392,6 +405,45 @@ class AiChatFragment : Fragment() {
                     }
                     .tonal("Batal") {}
                     .show()
+            }
+            .primary("Tutup") {}
+            .show()
+    }
+
+    private fun aiPrefs() = requireContext()
+        .getSharedPreferences("ai_settings", android.content.Context.MODE_PRIVATE)
+
+    private fun showSettings() {
+        val ctx = requireContext(); val prefs = aiPrefs()
+        fun cycle(key: String, label: String, options: List<String>) {
+            val cur = prefs.getString(key, options[0]) ?: options[0]
+            NoorSheet(ctx, label, "Sekarang: $cur")
+                .apply { options.forEach { opt ->
+                    tonal(opt) { prefs.edit().putString(key, opt).apply(); view?.snack("$label: $opt") }
+                } }
+                .primary("Tutup") {}.show()
+        }
+        NoorSheet(ctx, "Pengaturan Chat", null)
+            .tonal("Gaya Jawaban: " + prefs.getString("gaya", "Ringkas")) {
+                cycle("gaya", "Gaya Jawaban", listOf("Ringkas", "Detail", "Santai", "Formal"))
+            }
+            .tonal("Bahasa: " + prefs.getString("bahasa", "Indonesia")) {
+                cycle("bahasa", "Bahasa", listOf("Indonesia", "Sunda", "Inggris", "Arab"))
+            }
+            .tonal("Dalil: " + prefs.getString("dalil", "Selalu sertakan")) {
+                cycle("dalil", "Dalil", listOf("Selalu sertakan", "Bila perlu", "Tanpa dalil"))
+            }
+            .tonal("Riwayat: " + prefs.getString("riwayat", "Simpan")) {
+                cycle("riwayat", "Riwayat", listOf("Simpan", "Jangan simpan"))
+            }
+            .tonal("Suara Otomatis: " + prefs.getString("suara", "Mati")) {
+                cycle("suara", "Suara Otomatis", listOf("Mati", "Nyala"))
+            }
+            .tonal("Ukuran Teks: " + prefs.getString("ukuran", "Sedang")) {
+                cycle("ukuran", "Ukuran Teks", listOf("Kecil", "Sedang", "Besar"))
+            }
+            .tonal("Hapus Riwayat") {
+                AiModule.clearHistory(ctx); history.clear(); saved.clear(); rebuild()
             }
             .primary("Tutup") {}
             .show()
@@ -449,11 +501,14 @@ class AiChatFragment : Fragment() {
         wrap.addView(head)
         val body = TextView(ctx).apply {
             text = renderMarkdown(o.optString("text"))
-            textSize = 15f; setLineSpacing(0f, 1.55f)
+            textSize = when (aiPrefs().getString("ukuran", "Sedang")) {
+                "Kecil" -> 13.5f; "Besar" -> 17f; else -> 15f
+            }; setLineSpacing(0f, 1.55f)
             setTextColor(ctx.color(R.color.text))
             setPadding(ctx.dp(34), 0, 0, 0)
         }
         wrap.addView(body)
+        wrap.addView(actionRow(o.optString("text")))
 
         val extra = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
@@ -483,16 +538,24 @@ class AiChatFragment : Fragment() {
         // Saran pertanyaan lanjutan
         val sug = o.optJSONArray("suggestions") ?: JSONArray()
         if (sug.length() > 0) {
-            val col = FlowLayout(ctx).apply {
+            val hscroll = android.widget.HorizontalScrollView(ctx).apply {
+                isHorizontalScrollBarEnabled = false
+                overScrollMode = View.OVER_SCROLL_NEVER
                 layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
                     topMargin = ctx.dp(12)
                 }
             }
+            val col = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+            }
             for (i in 0 until sug.length()) {
                 val s = sug.getString(i)
-                col.addView(pillBtn(s, gold = false) { send(s) })
+                col.addView(sparkleChip(s) { send(s) }.apply {
+                    (layoutParams as LinearLayout.LayoutParams).rightMargin = ctx.dp(8)
+                })
             }
-            extra.addView(col)
+            hscroll.addView(col)
+            extra.addView(hscroll)
         }
         messagesBox.addView(wrap)
         if (animate) {
@@ -508,6 +571,92 @@ class AiChatFragment : Fragment() {
             }
         }
         return body
+    }
+
+    private var tts: android.speech.tts.TextToSpeech? = null
+    private fun actionRow(text: String): LinearLayout {
+        val ctx = requireContext()
+        return LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(ctx.dp(34), ctx.dp(8), 0, 0)
+            fun iconBtn(icon: Int, desc: String, onClick: (ImageView) -> Unit) {
+                addView(ImageView(ctx).apply {
+                    setImageResource(icon)
+                    setColorFilter(ctx.color(R.color.muted))
+                    contentDescription = desc
+                    setPadding(ctx.dp(7), ctx.dp(7), ctx.dp(7), ctx.dp(7))
+                    layoutParams = LinearLayout.LayoutParams(ctx.dp(34), ctx.dp(34)).apply {
+                        rightMargin = ctx.dp(4)
+                    }
+                    isClickable = true; isFocusable = true; pressScale()
+                    setOnClickListener { onClick(this) }
+                })
+            }
+            iconBtn(R.drawable.ic_lucide_copy, "Salin") {
+                val cm = ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE)
+                    as android.content.ClipboardManager
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("NurQalam AI", text))
+                view?.snack("Jawaban disalin")
+            }
+            iconBtn(R.drawable.ic_lucide_bookmark, "Simpan") { iv ->
+                val prefs = ctx.getSharedPreferences("ai_bookmarks", android.content.Context.MODE_PRIVATE)
+                val set = prefs.getStringSet("items", emptySet())!!.toMutableSet()
+                if (set.contains(text)) { set.remove(text); iv.setColorFilter(ctx.color(R.color.muted)); view?.snack("Bookmark dihapus") }
+                else { set.add(text); iv.setColorFilter(ctx.color(R.color.accent)); view?.snack("Jawaban disimpan") }
+                prefs.edit().putStringSet("items", set).apply()
+            }
+            iconBtn(R.drawable.ic_lucide_volume_2, "Dengarkan") {
+                if (tts == null) {
+                    tts = android.speech.tts.TextToSpeech(ctx) { status ->
+                        if (status == android.speech.tts.TextToSpeech.SUCCESS) {
+                            tts?.language = java.util.Locale("id", "ID")
+                            tts?.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "ai")
+                        }
+                    }
+                } else if (tts?.isSpeaking == true) tts?.stop()
+                else tts?.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "ai")
+            }
+            iconBtn(R.drawable.ic_lucide_rotate_ccw, "Buat ulang") {
+                val q = history.lastOrNull { it.first == "user" }?.second
+                if (q != null && !sending) send(q)
+            }
+            iconBtn(R.drawable.ic_lucide_ellipsis, "Lainnya") {
+                NoorSheet(ctx, "Jawaban AI", null)
+                    .tonal("Bagikan") {
+                        startActivity(android.content.Intent.createChooser(
+                            android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                                type = "text/plain"; putExtra(android.content.Intent.EXTRA_TEXT, text)
+                            }, "Bagikan jawaban"))
+                    }
+                    .primary("Tutup") {}
+                    .show()
+            }
+        }
+    }
+
+    private fun sparkleChip(label: String, onClick: () -> Unit): LinearLayout {
+        val ctx = requireContext()
+        return LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = ctx.noorBg(R.color.bg, 999, R.color.hairline)
+            setPadding(ctx.dp(14), ctx.dp(10), ctx.dp(16), ctx.dp(10))
+            isClickable = true; isFocusable = true; pressScale()
+            layoutParams = LinearLayout.LayoutParams(-2, -2)
+            addView(ImageView(ctx).apply {
+                setImageResource(R.drawable.ic_lucide_sparkles)
+                setColorFilter(ctx.color(R.color.accent))
+                layoutParams = LinearLayout.LayoutParams(ctx.dp(16), ctx.dp(16)).apply {
+                    rightMargin = ctx.dp(8)
+                }
+            })
+            addView(TextView(ctx).apply {
+                text = label; textSize = 13.5f; maxLines = 1; isSingleLine = true
+                includeFontPadding = false
+                setTextColor(ctx.color(R.color.text))
+            })
+            setOnClickListener { onClick() }
+        }
     }
 
     private fun pillBtn(label: String, gold: Boolean, onClick: () -> Unit): TextView {
@@ -656,7 +805,7 @@ class AiChatFragment : Fragment() {
         addUserBubble(question)
         history += "user" to question
         saved += JSONObject().put("role", "user").put("text", question)
-        AiModule.saveHistory(ctx, saved)
+        if (aiPrefs().getString("riwayat", "Simpan") == "Simpan") AiModule.saveHistory(ctx, saved)
         scrollToBottom()
 
         sending = true
@@ -674,8 +823,13 @@ class AiChatFragment : Fragment() {
                 // 2) Susun pesan: riwayat singkat + konteks + pertanyaan
                 val instruction = pack?.harnessInstruction?.ifBlank { null }
                     ?: "Kutip label referensi persis. Tag [[buka:kiblat]] untuk navigasi, [[saran:...]] saran lanjutan."
+                val sp = aiPrefs()
+                val styleNote = "Gaya: ${sp.getString("gaya", "Ringkas")}. " +
+                    "Bahasa: ${sp.getString("bahasa", "Indonesia")}. " +
+                    "Dalil: ${sp.getString("dalil", "Selalu sertakan")}."
                 val finalUser = buildString {
-                    append(instruction.take(900)); append("\n\n")
+                    append(styleNote); append("\n")
+                    append(instruction.take(800)); append("\n\n")
                     append(found.contextBlock.take(2100)); append("\n")
                     append("PERTANYAAN: "); append(question.take(600))
                 }.take(3900)
@@ -708,8 +862,16 @@ class AiChatFragment : Fragment() {
                 messagesBox.removeView(typing)
                 history += "assistant" to parsed.text
                 saved += o
-                AiModule.saveHistory(ctx, saved)
+                if (aiPrefs().getString("riwayat", "Simpan") == "Simpan") AiModule.saveHistory(ctx, saved)
                 addAiBubble(o)
+                if (aiPrefs().getString("suara", "Mati") == "Nyala") {
+                    if (tts == null) tts = android.speech.tts.TextToSpeech(ctx) { st ->
+                        if (st == android.speech.tts.TextToSpeech.SUCCESS) {
+                            tts?.language = java.util.Locale("id", "ID")
+                            tts?.speak(parsed.text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "ai")
+                        }
+                    } else tts?.speak(parsed.text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "ai")
+                }
                 // Respons tampil utuh sekali — tidak ada typewriter/scroll
                 // berulang yang membuat layar gerak-gerak.
                 scrollToBottom(false)
