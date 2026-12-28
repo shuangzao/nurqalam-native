@@ -64,7 +64,6 @@ open class NoorTextField(
         get() = edit.text.toString()
         set(v) { edit.setText(v) }
 
-    fun setText(v: String) { edit.setText(v) }
     fun digits(): Long = text.filter { it.isDigit() }.toLongOrNull() ?: 0L
     fun addTextChangedListener(w: TextWatcher) = edit.addTextChangedListener(w)
     fun focusInput() { edit.requestFocus() }
