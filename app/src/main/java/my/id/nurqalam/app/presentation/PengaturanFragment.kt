@@ -215,112 +215,225 @@ class PengaturanFragment : Fragment() {
             val sheet = NoorSheet(ctx, judul,
                 if (slot == "subuh") "Ash-shalatu khairum minan naum"
                 else "Dzuhur • Ashar • Maghrib • Isya")
-            // Player pratinjau sticky di atas daftar, gaya Spotify:
-            // equalizer animasi, judul, play/pause, progres berjalan.
+            // Player pratinjau sticky premium ala Spotify: artwork kiri,
+            // equalizer di atas artwork saat bunyi, judul + status/waktu,
+            // restart + play putih kecil, progres emas bisa diketuk (seek).
             val playerBar = LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL
-                background = ctx.noorBg(R.color.accent_soft, 20, R.color.hairline)
-                setPadding(ctx.dp(14), ctx.dp(12), ctx.dp(14), ctx.dp(12))
+                background = android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                    intArrayOf(ctx.color(R.color.emerald_deep),
+                        ctx.color(R.color.surface2))
+                ).apply {
+                    cornerRadius = ctx.dp(16).toFloat()
+                    setStroke(ctx.dp(1), ctx.color(R.color.hairline))
+                }
+                elevation = ctx.dp(6).toFloat()
+                setPadding(ctx.dp(10), ctx.dp(10), ctx.dp(10), ctx.dp(10))
                 layoutParams = LinearLayout.LayoutParams(-1, -2)
                     .apply { bottomMargin = ctx.dp(14) }
+                alpha = 0f; translationY = ctx.dp(14).toFloat()
+                animate().alpha(1f).translationY(0f).setDuration(380)
+                    .setInterpolator(android.view.animation.DecelerateInterpolator())
+                    .start()
             }
             val eqBars = mutableListOf<View>()
             val playerTitle = TextView(ctx).apply {
                 text = repo.adhanSelectedName(slot)
-                textSize = 15f; maxLines = 1
+                textSize = 14.5f; maxLines = 1
                 ellipsize = android.text.TextUtils.TruncateAt.END
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 setTextColor(ctx.color(R.color.text))
             }
             val playerSub = TextView(ctx).apply {
-                text = "Ketuk adzan untuk dengar pratinjau"
-                textSize = 12f
+                text = if (slot == "subuh") "Adzan Subuh • pratinjau"
+                    else "Adzan • pratinjau"
+                textSize = 11.5f; maxLines = 1
+                fontFeatureSettings = "tnum"
+                ellipsize = android.text.TextUtils.TruncateAt.END
                 setTextColor(ctx.color(R.color.muted))
+                layoutParams = LinearLayout.LayoutParams(-1, -2)
+                    .apply { topMargin = ctx.dp(2) }
+            }
+            fun fmtWaktu(ms: Int): String {
+                val d = (ms / 1000).coerceAtLeast(0)
+                return "%d:%02d".format(d / 60, d % 60)
             }
             val playIcon = ImageView(ctx).apply {
                 setImageResource(R.drawable.ic_lucide_play)
-                setColorFilter(ctx.color(R.color.on_accent))
+                setColorFilter(ctx.color(R.color.on_pill))
                 layoutParams = android.widget.FrameLayout.LayoutParams(
-                    ctx.dp(24), ctx.dp(24), Gravity.CENTER)
+                    ctx.dp(20), ctx.dp(20), Gravity.CENTER)
             }
             var eqAnimators = listOf<android.animation.ObjectAnimator>()
             fun setEq(playing: Boolean) {
-                eqAnimators.forEach { it.cancel() }
+                eqAnimators.forEach { it.cancel() }; eqAnimators = emptyList()
                 eqBars.forEachIndexed { i, bar ->
+                    bar.animate().cancel()
                     if (playing) {
-                        bar.pivotY = ctx.dp(22).toFloat()
+                        bar.pivotY = ctx.dp(14).toFloat()
                         eqAnimators += android.animation.ObjectAnimator
-                            .ofFloat(bar, "scaleY", 0.3f, 1f, 0.45f, 0.9f, 0.3f)
+                            .ofFloat(bar, "scaleY", 0.25f, 1f, 0.4f, 0.85f, 0.25f)
                             .apply {
-                                duration = 620L + i * 110L
+                                duration = 560L + i * 120L
                                 repeatCount =
                                     android.animation.ValueAnimator.INFINITE
                                 start()
                             }
-                    } else bar.animate().scaleY(0.3f).setDuration(200).start()
+                    } else bar.animate().scaleY(0.25f).setDuration(180).start()
                 }
             }
             val playerProgress = NoorProgress(ctx, max = 1000).apply {
-                layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(4))
+                layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(3))
                     .apply { topMargin = ctx.dp(10) }
+                isClickable = true
+                contentDescription = "Geser posisi pratinjau adzan"
+                setOnTouchListener { v, e ->
+                    val mp = preview
+                    if (mp != null && v.width > 0 &&
+                        e.action == android.view.MotionEvent.ACTION_UP) {
+                        runCatching {
+                            val frac = (e.x / v.width).coerceIn(0f, 1f)
+                            if (mp.duration > 0)
+                                mp.seekTo((mp.duration * frac).toInt())
+                            progress = (frac * 1000).toInt()
+                        }
+                        v.performClick()
+                    }
+                    true
+                }
             }
-            fun updatePlayIcon() {
-                val playing = preview?.isPlaying == true
-                playIcon.setImageResource(
-                    if (playing) R.drawable.ic_lucide_pause
-                    else R.drawable.ic_lucide_play)
+            fun setPlayUi(playing: Boolean) {
+                playIcon.animate().scaleX(0.7f).scaleY(0.7f)
+                    .setDuration(90).withEndAction {
+                        playIcon.setImageResource(
+                            if (playing) R.drawable.ic_lucide_pause
+                            else R.drawable.ic_lucide_play)
+                        playIcon.animate().scaleX(1f).scaleY(1f)
+                            .setDuration(160).start()
+                    }.start()
                 setEq(playing)
+            }
+            fun updatePlayIcon() = setPlayUi(preview?.isPlaying == true)
+            fun onPreviewDone() {
+                // Selesai: ikon wajib kembali play (bukan pause), eq berhenti.
+                playerSub.text = "Selesai • ketuk play untuk dengar lagi"
+                playerProgress.progress = 1000
+                setPlayUi(false)
+            }
+            fun startPreview(file: java.io.File, nama: String) {
+                stopPreview()
+                playerTitle.text = nama
+                playerSub.text = "Memuat pratinjau…"
+                playerProgress.progress = 0
+                preview = android.media.MediaPlayer().apply {
+                    setDataSource(file.absolutePath)
+                    setOnPreparedListener {
+                        it.start()
+                        playerSub.text = "Memutar • 0:00 / ${fmtWaktu(it.duration)}"
+                        setPlayUi(true)
+                    }
+                    setOnCompletionListener { onPreviewDone() }
+                    setOnErrorListener { _, _, _ ->
+                        playerSub.text = "Pratinjau gagal, coba lagi"
+                        setPlayUi(false); true
+                    }
+                    prepareAsync()
+                }
             }
             playerBar.addView(LinearLayout(ctx).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                addView(LinearLayout(ctx).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.BOTTOM
-                    layoutParams = LinearLayout.LayoutParams(ctx.dp(34), ctx.dp(22))
-                        .apply { rightMargin = ctx.dp(12) }
-                    repeat(5) {
-                        val bar = View(ctx).apply {
-                            background = ctx.noorBg(R.color.accent, 999)
-                            scaleY = 0.3f
-                            layoutParams = LinearLayout.LayoutParams(
-                                ctx.dp(4), ctx.dp(22)
-                            ).apply { rightMargin = ctx.dp(3) }
-                        }
-                        eqBars += bar
-                        addView(bar)
+                // Artwork + equalizer overlay
+                addView(android.widget.FrameLayout(ctx).apply {
+                    background = ctx.noorBg(R.color.emerald, 12)
+                    clipToOutline = true
+                    outlineProvider = object : android.view.ViewOutlineProvider() {
+                        override fun getOutline(v: View,
+                            o: android.graphics.Outline) =
+                            o.setRoundRect(0, 0, v.width, v.height,
+                                ctx.dp(12).toFloat())
                     }
+                    layoutParams = LinearLayout.LayoutParams(ctx.dp(52), ctx.dp(52))
+                        .apply { rightMargin = ctx.dp(12) }
+                    addView(ImageView(ctx).apply {
+                        setImageResource(R.drawable.ic3d2_masjid)
+                        scaleType = ImageView.ScaleType.CENTER_CROP
+                        layoutParams = android.widget.FrameLayout.LayoutParams(-1, -1)
+                    })
+                    addView(LinearLayout(ctx).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+                        setPadding(0, 0, 0, ctx.dp(6))
+                        background = android.graphics.drawable.GradientDrawable(
+                            android.graphics.drawable.GradientDrawable.Orientation
+                                .TOP_BOTTOM,
+                            intArrayOf(0x00000000, 0x99000000.toInt()))
+                        layoutParams = android.widget.FrameLayout.LayoutParams(
+                            -1, ctx.dp(24), Gravity.BOTTOM)
+                        repeat(4) {
+                            val bar = View(ctx).apply {
+                                background = ctx.noorBg(R.color.accent, 999)
+                                scaleY = 0.25f
+                                layoutParams = LinearLayout.LayoutParams(
+                                    ctx.dp(3), ctx.dp(14)
+                                ).apply { rightMargin = ctx.dp(3) }
+                            }
+                            eqBars += bar; addView(bar)
+                        }
+                    })
                 })
                 addView(LinearLayout(ctx).apply {
                     orientation = LinearLayout.VERTICAL
                     layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+                        .apply { rightMargin = ctx.dp(8) }
                     addView(playerTitle); addView(playerSub)
                 })
+                // Restart
                 addView(android.widget.FrameLayout(ctx).apply {
-                    setBackgroundResource(R.drawable.bg_circle_accent)
+                    isClickable = true; pressScale()
+                    contentDescription = "Ulang pratinjau dari awal"
+                    layoutParams = LinearLayout.LayoutParams(ctx.dp(38), ctx.dp(38))
+                    addView(ImageView(ctx).apply {
+                        setImageResource(R.drawable.ic_lucide_rotate_ccw)
+                        setColorFilter(ctx.color(R.color.muted))
+                        layoutParams = android.widget.FrameLayout.LayoutParams(
+                            ctx.dp(19), ctx.dp(19), Gravity.CENTER)
+                    })
+                    setOnClickListener {
+                        val mp = preview
+                        if (mp != null) runCatching {
+                            mp.seekTo(0); mp.start(); setPlayUi(true)
+                        } else repo.adhanFile(slot)?.let {
+                            startPreview(it, repo.adhanSelectedName(slot))
+                        }
+                    }
+                })
+                // Play/pause putih ala Spotify
+                addView(android.widget.FrameLayout(ctx).apply {
+                    background = ctx.noorBg(R.color.pill, 999)
+                    elevation = ctx.dp(3).toFloat()
                     isClickable = true; pressScale()
                     contentDescription = "Putar atau jeda pratinjau adzan"
-                    layoutParams = LinearLayout.LayoutParams(ctx.dp(48), ctx.dp(48))
+                    layoutParams = LinearLayout.LayoutParams(ctx.dp(44), ctx.dp(44))
                     addView(playIcon)
                     setOnClickListener {
                         val mp = preview
                         when {
-                            mp == null -> repo.adhanFile(slot)?.let { f ->
-                                playerTitle.text = repo.adhanSelectedName(slot)
-                                preview = android.media.MediaPlayer().apply {
-                                    setDataSource(f.absolutePath)
-                                    setOnPreparedListener {
-                                        it.start(); updatePlayIcon()
-                                    }
-                                    setOnCompletionListener {
-                                        playerSub.text = "Selesai"
-                                        updatePlayIcon()
-                                    }
-                                    prepareAsync()
+                            mp == null -> repo.adhanFile(slot)?.let {
+                                startPreview(it, repo.adhanSelectedName(slot))
+                            } ?: run {
+                                playerSub.text = "Pilih adzan di bawah dulu"
+                            }
+                            mp.isPlaying -> {
+                                mp.pause(); setPlayUi(false)
+                                runCatching {
+                                    playerSub.text = "Dijeda • " +
+                                        "${fmtWaktu(mp.currentPosition)} / " +
+                                        fmtWaktu(mp.duration)
                                 }
                             }
-                            mp.isPlaying -> { mp.pause(); updatePlayIcon() }
-                            else -> { mp.start(); updatePlayIcon() }
+                            else -> { mp.start(); setPlayUi(true) }
                         }
                     }
                 })
@@ -333,8 +446,13 @@ class PengaturanFragment : Fragment() {
                     val mp = preview
                     if (mp != null) runCatching {
                         val dur = mp.duration
-                        if (dur > 0) playerProgress.progress =
-                            (mp.currentPosition * 1000 / dur).coerceIn(0, 1000)
+                        if (dur > 0) {
+                            playerProgress.progress =
+                                (mp.currentPosition * 1000 / dur).coerceIn(0, 1000)
+                            if (mp.isPlaying) playerSub.text =
+                                "Memutar • ${fmtWaktu(mp.currentPosition)} / " +
+                                    fmtWaktu(dur)
+                        }
                     }
                     kotlinx.coroutines.delay(200)
                 }
@@ -371,20 +489,8 @@ class PengaturanFragment : Fragment() {
                                     "${item.nama} terpasang")
                                 refreshAdzan()
                                 // Pratinjau file terpasang di player sticky
-                                playerTitle.text = item.nama
-                                playerSub.text = "Memutar pratinjau…"
                                 repo.adhanFile(slot)?.let { f ->
-                                    preview = android.media.MediaPlayer().apply {
-                                        setDataSource(f.absolutePath)
-                                        setOnPreparedListener {
-                                            it.start(); updatePlayIcon()
-                                        }
-                                        setOnCompletionListener {
-                                            playerSub.text = "Selesai"
-                                            updatePlayIcon()
-                                        }
-                                        prepareAsync()
-                                    }
+                                    startPreview(f, item.nama)
                                 }
                             } catch (e: Exception) {
                                 status.failure("Unduhan gagal. Periksa koneksi, lalu coba lagi.")
