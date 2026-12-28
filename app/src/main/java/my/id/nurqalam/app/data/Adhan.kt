@@ -22,7 +22,7 @@ class AdhanReceiver : BroadcastReceiver() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val notif = NotificationCompat.Builder(ctx, "adhan")
             .setSmallIcon(R.drawable.ic_moon)
-            .setContentTitle("Waktu $name telah tiba")
+            .setContentTitle(if (name == "Sahur") "Alarm sahur — 30 menit sebelum imsak" else "Waktu $name telah tiba")
             .setContentText("NurQalam — jadwal metode Kemenag")
             .setContentIntent(open).setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH).build()
@@ -51,5 +51,26 @@ object AdhanScheduler {
                     else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cal.timeInMillis, pi)
                 } catch (_: SecurityException) { }
             }
+    }
+}
+
+object SahurAlarm {
+    fun schedule(ctx: Context, imsak: String, enabled: Boolean) {
+        val am = ctx.getSystemService(AlarmManager::class.java)
+        val pi = PendingIntent.getBroadcast(ctx, 200,
+            Intent(ctx, AdhanReceiver::class.java).putExtra("name", "Sahur"),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        if (!enabled) { am.cancel(pi); return }
+        val parts = imsak.split(":"); if (parts.size != 2) return
+        val cal = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, parts[0].toInt()); set(Calendar.MINUTE, parts[1].toInt())
+            set(Calendar.SECOND, 0); add(Calendar.MINUTE, -30)
+        }
+        if (cal.timeInMillis <= System.currentTimeMillis()) cal.add(Calendar.DAY_OF_YEAR, 1)
+        try {
+            if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms())
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cal.timeInMillis, pi)
+            else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cal.timeInMillis, pi)
+        } catch (_: SecurityException) { }
     }
 }

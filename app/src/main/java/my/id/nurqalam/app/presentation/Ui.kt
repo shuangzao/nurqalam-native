@@ -23,6 +23,8 @@ fun Context.sub(text: String): TextView = TextView(this).apply {
 }
 fun Context.card(): LinearLayout = LinearLayout(this).apply {
     orientation = LinearLayout.VERTICAL; setBackgroundResource(R.drawable.bg_card)
+    alpha = 0f; translationY = dp(14).toFloat()
+    post { animate().alpha(1f).translationY(0f).setDuration(280).setInterpolator(android.view.animation.DecelerateInterpolator()).start() }
     setPadding(dp(18), dp(16), dp(18), dp(16))
     layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) }
 }

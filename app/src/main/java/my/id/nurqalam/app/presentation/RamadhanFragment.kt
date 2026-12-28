@@ -8,6 +8,9 @@ import android.widget.CheckBox
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
+import android.widget.Button
+import android.widget.EditText
+import android.text.InputType
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import my.id.nurqalam.app.R
@@ -53,6 +56,37 @@ class RamadhanFragment : Fragment() {
             })
         }
         root.addView(amal)
+        // Target khatam
+        val khatam = ctx.card()
+        khatam.addView(ctx.title("Target Khatam", 19f))
+        val juzLabel = TextView(ctx).apply { textSize = 17f; setTextColor(ContextCompat.getColor(ctx, R.color.accent)) }
+        fun renderKhatam() {
+            val juz = repo.intGet("khatam_juz").coerceIn(0, 30)
+            juzLabel.text = "Sudah $juz dari 30 juz" + if (juz >= 30) " — khatam, alhamdulillah" else " • sisa ${30 - juz} juz"
+        }
+        khatam.addView(juzLabel)
+        val khatamRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
+        khatamRow.addView(Button(ctx).apply { text = "− Juz"; layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+            setOnClickListener { repo.intSet("khatam_juz", (repo.intGet("khatam_juz") - 1).coerceAtLeast(0)); renderKhatam() } })
+        khatamRow.addView(Button(ctx).apply { text = "+ Juz selesai"; layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+            setOnClickListener { repo.intSet("khatam_juz", (repo.intGet("khatam_juz") + 1).coerceAtMost(30)); renderKhatam() } })
+        khatam.addView(khatamRow)
+        khatam.addView(ctx.sub("Target: 1 juz per hari selama Ramadhan."))
+        root.addView(khatam); renderKhatam()
+        // Sedekah tracker
+        val sedekah = ctx.card()
+        sedekah.addView(ctx.title("Sedekah Tracker", 19f))
+        val sedekahLabel = TextView(ctx).apply { textSize = 17f; setTextColor(ContextCompat.getColor(ctx, R.color.accent)) }
+        fun renderSedekah() { sedekahLabel.text = "Total sedekah Ramadhan: " + rupiah(repo.intGet("sedekah_total").toLong()) }
+        sedekah.addView(sedekahLabel)
+        val nominal = EditText(ctx).apply { hint = "Nominal sedekah (Rp)"; inputType = InputType.TYPE_CLASS_NUMBER; setSingleLine() }
+        sedekah.addView(nominal)
+        sedekah.addView(Button(ctx).apply { text = "Catat Sedekah"
+            setOnClickListener {
+                val v = nominal.text.toString().filter { it.isDigit() }.toIntOrNull() ?: 0
+                if (v > 0) { repo.intSet("sedekah_total", repo.intGet("sedekah_total") + v); nominal.setText(""); renderSedekah() }
+            } })
+        root.addView(sedekah); renderSedekah()
         for (d in 1..30) {
             val card = ctx.card()
             card.addView(ctx.title("Hari ke-$d", 17f))

@@ -35,7 +35,7 @@ class MainActivity : AppCompatActivity() {
     }
     fun show(f: Fragment) {
         supportFragmentManager.beginTransaction()
-            .setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out)
+            .setCustomAnimations(android.R.anim.slide_in_left, android.R.anim.fade_out)
             .replace(R.id.container, f).commit()
     }
     fun push(f: Fragment) {

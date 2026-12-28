@@ -53,7 +53,10 @@ class DzikirFragment : Fragment() {
         val targetLabel = ctx.sub(""); targetLabel.gravity = Gravity.CENTER
         fun render() {
             arab.text = bacaan[index].second; latin.text = bacaan[index].first
-            counter.text = count.toString(); targetLabel.text = "target $target"
+            counter.text = count.toString()
+            counter.animate().scaleX(1.12f).scaleY(1.12f).setDuration(90).withEndAction {
+                counter.animate().scaleX(1f).scaleY(1f).setDuration(120).start()
+            }.start(); targetLabel.text = "target $target"
             repo.intSet("dzikir_index", index); repo.intSet("dzikir_count", count); repo.intSet("dzikir_target", target)
         }
         root.addView(arab); root.addView(latin); root.addView(counter); root.addView(targetLabel)

@@ -21,6 +21,8 @@ import my.id.nurqalam.app.NurQalamApp
 import my.id.nurqalam.app.R
 import my.id.nurqalam.app.data.AdhanScheduler
 import my.id.nurqalam.app.data.Repository
+import my.id.nurqalam.app.data.SahurAlarm
+import android.widget.Switch
 import java.util.Calendar
 
 class HomeFragment : Fragment() {
@@ -83,6 +85,44 @@ class HomeFragment : Fragment() {
                     card.addView(ctx.row(name, hm, bold = next?.first == name))
                 }
                 root.addView(card)
+                // Countdown buka puasa (Maghrib) + alarm sahur
+                val maghrib = day.times.firstOrNull { it.first == "Maghrib" }?.second
+                val imsak = day.times.firstOrNull { it.first == "Imsak" }?.second
+                if (maghrib != null) {
+                    val buka = ctx.card()
+                    buka.addView(ctx.sub("Countdown buka puasa (Maghrib $maghrib)"))
+                    val bukaText = ctx.title("—", 32f); buka.addView(bukaText)
+                    root.addView(buka)
+                    lifecycleScope.launch {
+                        val mp = maghrib.split(":")
+                        while (isAdded) {
+                            val target = Calendar.getInstance().apply {
+                                set(Calendar.HOUR_OF_DAY, mp[0].toInt()); set(Calendar.MINUTE, mp[1].toInt()); set(Calendar.SECOND, 0)
+                            }.timeInMillis
+                            val diff = (target - System.currentTimeMillis()) / 1000
+                            bukaText.text = if (diff <= 0) "Sudah waktu berbuka" else
+                                "%d jam %02d menit %02d detik".format(diff / 3600, diff % 3600 / 60, diff % 60)
+                            if (diff <= 0) break
+                            delay(1000)
+                        }
+                    }
+                }
+                if (imsak != null) {
+                    val repo = Repository(ctx)
+                    val sahurCard = ctx.card()
+                    sahurCard.addView(ctx.title("Alarm Sahur", 19f))
+                    sahurCard.addView(ctx.sub("Berbunyi 30 menit sebelum imsak ($imsak)"))
+                    sahurCard.addView(Switch(ctx).apply {
+                        text = "Aktifkan alarm sahur"; textSize = 16f
+                        setTextColor(ContextCompat.getColor(ctx, R.color.text))
+                        isChecked = repo.trackerGet("alarm_sahur")
+                        setOnCheckedChangeListener { _, v ->
+                            repo.trackerSet("alarm_sahur", v); SahurAlarm.schedule(ctx, imsak, v)
+                        }
+                    })
+                    if (repo.trackerGet("alarm_sahur")) SahurAlarm.schedule(ctx, imsak, true)
+                    root.addView(sahurCard)
+                }
                 root.addView(Button(ctx).apply {
                     text = "Muat ulang jadwal"
                     setOnClickListener { act.show(HomeFragment()) }

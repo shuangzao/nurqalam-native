@@ -66,6 +66,11 @@ class MoreFragment : Fragment() {
         zakat.addView(ctx.sub("Nisab 85 gram emas, kadar 2,5%. Fitrah 2,5 kg beras per jiwa."))
         root.addView(zakat)
 
+        root.addView(Button(ctx).apply {
+            text = "Arah Kiblat (Kompas)"
+            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(56)).apply { bottomMargin = ctx.dp(16) }
+            setOnClickListener { act.push(QiblaFragment()) }
+        })
         root.addView(ctx.title("Doa Harian", 21f))
         DOA_HARIAN.forEach { doa ->
             val card = ctx.card()
