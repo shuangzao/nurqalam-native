@@ -95,6 +95,36 @@ fun Context.noorMarkdown(
             continue
         }
 
+        // Sitasi yang ditulis AI di baris sendiri tepat setelah kutipan/
+        // paragraf (mis. > "..." lalu > [QS 2:153], atau "..." lalu
+        // [QS 2:153]) BUKAN blok baru: gabung inline sebaris di akhir
+        // kutipan dengan satu spasi, tanpa newline sama sekali.
+        val citationOnly = s.replace(Regex("^>+\\s*"), "")
+        if (!first && out.isNotEmpty() &&
+            citationOnly.matches(
+                Regex("^\\[(?:QS|HR\\.?|HR)[^\\]]*\\][.!]?$")
+            ) &&
+            prevKind in setOf("para", "quote", "list", "numbered")
+        ) {
+            pendingBlank = false
+            out.append(" ")
+            appendInlineTo(out, citationOnly)
+            if (prevKind == "quote" && quoteStart >= 0) {
+                // Perpanjang blok kutipan agar sitasi tetap di dalam
+                // latar/bar blockquote yang sama, sebaris dengan teksnya.
+                quoteSpan?.let { out.removeSpan(it) }
+                val span = NoorQuoteSpan(
+                    color(R.color.accent), color(R.color.surface),
+                    dp(3).toFloat(), dp(12).toFloat(), dp(6).toFloat(),
+                    quoteStart, out.length
+                )
+                quoteSpan = span
+                out.span(span, quoteStart)
+                prevWasQuote = true
+            }
+            continue
+        }
+
         // Garis pemisah ---
         if (s.matches(Regex("^(-{3,}|\\*{3,}|_{3,})$"))) {
             newline()
