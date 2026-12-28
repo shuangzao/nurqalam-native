@@ -316,7 +316,10 @@ class AiChatFragment : Fragment() {
             visibility = if (history.isEmpty()) View.GONE else View.VISIBLE
             isHorizontalScrollBarEnabled = false
             overScrollMode = View.OVER_SCROLL_NEVER
-            setPadding(ctx.dp(8), ctx.dp(6), ctx.dp(8), ctx.dp(2))
+            isHorizontalFadingEdgeEnabled = true
+            setFadingEdgeLength(ctx.dp(28))
+            clipToPadding = false
+            setPadding(ctx.dp(10), ctx.dp(4), ctx.dp(10), ctx.dp(0))
         }
         val sugRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
         (pack?.suggestions?.ifEmpty { null } ?: suggestions).forEach { s ->
@@ -331,7 +334,7 @@ class AiChatFragment : Fragment() {
         root.addView(ctx.hairline())
         val inputRow = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.BOTTOM
-            setPadding(ctx.dp(10), ctx.dp(8), ctx.dp(10), ctx.dp(10))
+            setPadding(ctx.dp(10), ctx.dp(6), ctx.dp(10), ctx.dp(10))
         }
         input = EditText(ctx).apply {
             hint = "Tanya seputar Islam…"
@@ -673,7 +676,7 @@ class AiChatFragment : Fragment() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             background = ctx.noorBg(R.color.bg, 999, R.color.hairline)
-            setPadding(ctx.dp(14), ctx.dp(10), ctx.dp(16), ctx.dp(10))
+            setPadding(ctx.dp(12), ctx.dp(8), ctx.dp(14), ctx.dp(8))
             isClickable = true; isFocusable = true; pressScale()
             layoutParams = LinearLayout.LayoutParams(-2, -2)
             addView(ImageView(ctx).apply {

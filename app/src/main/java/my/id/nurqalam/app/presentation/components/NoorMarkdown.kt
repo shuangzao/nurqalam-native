@@ -59,9 +59,9 @@ fun Context.noorMarkdown(
     var menuInsertPos = -1
 
     /** Pindah blok. Baris kosong di sumber TIDAK jadi baris kosong penuh,
-     *  hanya spacer kecil (0,35× ukuran teks) agar paragraf compact.
+     *  hanya spacer kecil (0,22× ukuran teks) agar paragraf compact.
      *  Tanpa baris kosong antar-blok (mis. antar-item list) cukup 1 newline. */
-    fun breakBefore(gap: Float = 0.35f, forceGap: Boolean = false) {
+    fun breakBefore(gap: Float = 0.22f, forceGap: Boolean = false) {
         if (first) { first = false; pendingBlank = false; return }
         out.append("\n")
         if (pendingBlank || forceGap) {
@@ -157,7 +157,7 @@ fun Context.noorMarkdown(
         // Heading # ## ### (spasi setelah # opsional, # penutup dibuang)
         val heading = Regex("^(#{1,3})(?:\\s+|(?=[A-Z]))(.+?)\\s*#*$").find(s)
         if (heading != null) {
-            breakBefore(0.5f, forceGap = prevKind != "heading")
+            breakBefore(0.35f, forceGap = prevKind != "heading")
             val hLevel = heading.groupValues[1].length
             val start = out.length
             appendInlineTo(out, heading.groupValues[2])
