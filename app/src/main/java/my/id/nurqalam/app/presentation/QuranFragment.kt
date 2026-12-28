@@ -1012,8 +1012,9 @@ class TafsirFragment : Fragment() {
                         isiBox.addView(TextView(ctx).apply {
                             text = p; textSize = 16.5f
                             setLineSpacing(0f, 1.78f)
-                            justificationMode =
-                                android.text.Layout.JUSTIFICATION_MODE_INTER_WORD
+                            if (android.os.Build.VERSION.SDK_INT >= 29)
+                                justificationMode = android.graphics.text
+                                    .LineBreaker.JUSTIFICATION_MODE_INTER_WORD
                             setTextColor(ctx.color(R.color.text))
                             layoutParams = LinearLayout.LayoutParams(-1, -2)
                                 .apply {
