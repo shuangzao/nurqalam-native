@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?><menu xmlns:android="http://schemas.android.com/apk/res/android">
+<item android:id="@+id/nav_home" android:title="Beranda" android:icon="@drawable/ic_home"/>
+<item android:id="@+id/nav_quran" android:title="Qur'an" android:icon="@drawable/ic_book"/>
+<item android:id="@+id/nav_ramadhan" android:title="Ramadhan" android:icon="@drawable/ic_moon"/>
+<item android:id="@+id/nav_dzikir" android:title="Dzikir" android:icon="@drawable/ic_counter"/>
+<item android:id="@+id/nav_more" android:title="Lainnya" android:icon="@drawable/ic_more"/>
+</menu>

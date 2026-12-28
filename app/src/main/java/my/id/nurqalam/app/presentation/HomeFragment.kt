@@ -1,0 +1,101 @@
+package my.id.nurqalam.app.presentation
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.location.LocationManager
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import my.id.nurqalam.app.NurQalamApp
+import my.id.nurqalam.app.R
+import my.id.nurqalam.app.data.AdhanScheduler
+import my.id.nurqalam.app.data.Repository
+import java.util.Calendar
+
+class HomeFragment : Fragment() {
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+        val view = inflater.inflate(R.layout.fragment_home, container, false)
+        val root = view.findViewById<LinearLayout>(R.id.root)
+        val ctx = requireContext()
+        val act = requireActivity() as MainActivity
+        NurQalamApp.checkCrash(act)
+        root.addView(ctx.title("NurQalam"))
+        root.addView(ctx.sub("Edisi Ramadhan — imsakiyah & adzan metode Kemenag"))
+        val status = ctx.sub("Memuat jadwal…"); root.addView(status)
+        repeat(3) { root.addView(ctx.skeleton()) }
+        act.loading(true)
+
+        var lat = -6.85; var lon = 107.92; var place = "Sumedang (bawaan)"
+        if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_COARSE_LOCATION)
+            == PackageManager.PERMISSION_GRANTED) {
+            val lm = ctx.getSystemService(LocationManager::class.java)
+            val loc = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+                .firstNotNullOfOrNull { p -> try { lm.getLastKnownLocation(p) } catch (_: Exception) { null } }
+            if (loc != null) { lat = loc.latitude; lon = loc.longitude; place = "Lokasi kamu" }
+        } else requestPermissions(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION), 2)
+
+        lifecycleScope.launch {
+            try {
+                val day = withContext(Dispatchers.IO) { Repository(ctx).prayerDay(lat, lon) }
+                AdhanScheduler.schedule(ctx, day.times)
+                while (root.childCount > 2) root.removeViewAt(2)
+                status.text = "$place • ${day.gregorian} • ${day.hijri}"
+                val now = Calendar.getInstance()
+                val nowMin = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
+                val next = day.times.firstOrNull {
+                    val p = it.second.split(":"); p[0].toInt() * 60 + p[1].toInt() > nowMin
+                }
+                val hero = ctx.card()
+                hero.addView(ctx.sub(if (next != null) "Berikutnya: ${next.first}" else "Jadwal hari ini selesai"))
+                hero.addView(ctx.title(next?.second ?: "—", 44f))
+                val countdown = TextView(ctx).apply {
+                    textSize = 15f; setTextColor(ContextCompat.getColor(ctx, R.color.accent))
+                }
+                hero.addView(countdown)
+                root.addView(hero)
+                if (next != null) lifecycleScope.launch {
+                    val p = next.second.split(":")
+                    while (isAdded) {
+                        val target = Calendar.getInstance().apply {
+                            set(Calendar.HOUR_OF_DAY, p[0].toInt()); set(Calendar.MINUTE, p[1].toInt()); set(Calendar.SECOND, 0)
+                        }.timeInMillis
+                        val diff = (target - System.currentTimeMillis()) / 1000
+                        if (diff < 0) break
+                        countdown.text = "dalam %d jam %02d menit %02d detik".format(diff / 3600, diff % 3600 / 60, diff % 60)
+                        delay(1000)
+                    }
+                }
+                val card = ctx.card()
+                card.addView(ctx.title("Imsakiyah hari ini", 19f))
+                day.times.forEachIndexed { i, (name, hm) ->
+                    if (i > 0) card.addView(ctx.hairline())
+                    card.addView(ctx.row(name, hm, bold = next?.first == name))
+                }
+                root.addView(card)
+                root.addView(Button(ctx).apply {
+                    text = "Muat ulang jadwal"
+                    setOnClickListener { act.show(HomeFragment()) }
+                })
+                root.addView(ctx.sub("Sumber: Aladhan API, metode 20 (Kemenag RI). Notifikasi adzan aktif untuk 5 waktu."))
+            } catch (e: Exception) {
+                while (root.childCount > 2) root.removeViewAt(2)
+                status.text = "Gagal memuat jadwal: ${e.message}"
+                root.addView(Button(ctx).apply {
+                    text = "Coba lagi"; setOnClickListener { act.show(HomeFragment()) }
+                })
+            } finally { act.loading(false) }
+        }
+        return view
+    }
+}
