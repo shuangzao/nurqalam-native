@@ -432,6 +432,89 @@ class SurahFragment : Fragment() {
                 }
                 hero.addView(status)
                 headBox.addView(hero)
+                // Pengaturan baca global (berlaku semua surat)
+                headBox.addView(
+                    my.id.nurqalam.app.presentation.components.NoorButton(
+                        ctx, "Aa  Pengaturan Baca",
+                        my.id.nurqalam.app.presentation.components.NoorButtonStyle.TONAL
+                    ) {
+                        var arab = ReadingSettings.arabSize(ctx).toInt()
+                        var latin = ReadingSettings.latinSize(ctx).toInt()
+                        var arti = ReadingSettings.artiSize(ctx).toInt()
+                        var latinOn = ReadingSettings.showLatin(ctx)
+                        var artiOn = ReadingSettings.showArti(ctx)
+                        var tajwidOn = ReadingSettings.tajwid(ctx)
+                        val preview = ctx.arabText(
+                            "بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ", arab.toFloat())
+                        fun refreshPreview() {
+                            preview.textSize = arab.toFloat()
+                            preview.text = if (tajwidOn)
+                                ReadingSettings.tajwidColorize(ctx,
+                                    "بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ")
+                            else "بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ"
+                        }
+                        refreshPreview()
+                        fun rowLabel(t: String) = TextView(ctx).apply {
+                            text = t; textSize = 14.5f
+                            setTextColor(ctx.color(R.color.text))
+                            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+                        }
+                        fun stepperRow(label: String, init: Int, min: Int,
+                                       max: Int, on: (Int) -> Unit) =
+                            LinearLayout(ctx).apply {
+                                orientation = LinearLayout.HORIZONTAL
+                                gravity = Gravity.CENTER_VERTICAL
+                                setPadding(0, ctx.dp(8), 0, ctx.dp(8))
+                                addView(rowLabel(label))
+                                addView(my.id.nurqalam.app.presentation
+                                    .components.NoorStepper(ctx, init, min, max,
+                                        { "$it" }) { on(it); refreshPreview() })
+                            }
+                        fun switchRow(label: String, init: Boolean,
+                                      on: (Boolean) -> Unit) =
+                            LinearLayout(ctx).apply {
+                                orientation = LinearLayout.HORIZONTAL
+                                gravity = Gravity.CENTER_VERTICAL
+                                setPadding(0, ctx.dp(8), 0, ctx.dp(8))
+                                addView(rowLabel(label))
+                                addView(my.id.nurqalam.app.presentation
+                                    .components.NoorSwitch(ctx, init) {
+                                        on(it); refreshPreview()
+                                    })
+                            }
+                        my.id.nurqalam.app.presentation.components
+                            .NoorSheet(ctx, "Pengaturan Baca",
+                                "Berlaku sama di semua surat.")
+                            .add(preview)
+                            .add(stepperRow("Ukuran huruf Arab", arab, 22, 42) { arab = it })
+                            .add(stepperRow("Ukuran latin", latin, 11, 22) { latin = it })
+                            .add(stepperRow("Ukuran terjemahan", arti, 11, 22) { arti = it })
+                            .add(switchRow("Tampilkan latin", latinOn) { latinOn = it })
+                            .add(switchRow("Tampilkan terjemahan", artiOn) { artiOn = it })
+                            .add(switchRow("Warna tajwid", tajwidOn) { tajwidOn = it })
+                            .add(TextView(ctx).apply {
+                                text = "Hijau ghunnah • merah qalqalah • " +
+                                    "emas mad • biru tanda waqaf"
+                                textSize = 12.5f
+                                setTextColor(ctx.color(R.color.muted))
+                                setPadding(0, ctx.dp(6), 0, ctx.dp(14))
+                            })
+                            .primary("Terapkan ke Semua Surat") {
+                                ReadingSettings.save(ctx, arab.toFloat(),
+                                    latin.toFloat(), arti.toFloat(),
+                                    latinOn, artiOn, tajwidOn)
+                                parentFragmentManager.beginTransaction()
+                                    .replace(R.id.container,
+                                        SurahFragment.newInstance(nomor, startAyat))
+                                    .commit()
+                            }
+                            .tonal("Batal")
+                            .show()
+                    }.apply {
+                        layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(52))
+                            .apply { topMargin = ctx.dp(10) }
+                    }
+                )
                 // ── Unduh audio surah ini (offline, progres + stop) ──────
                 val dlCard = ctx.card()
                 dlCard.addView(LinearLayout(ctx).apply {
@@ -760,15 +843,20 @@ class SurahFragment : Fragment() {
                             }
                         })
                     })
-                    card.addView(ctx.arabText(a.arab, 29f))
+                    card.addView(ctx.arabText(a.arab, ReadingSettings.arabSize(ctx)).apply {
+                        if (ReadingSettings.tajwid(ctx))
+                            text = ReadingSettings.tajwidColorize(ctx, a.arab)
+                    })
                     card.addView(ctx.ornament())
-                    card.addView(TextView(ctx).apply {
-                        text = a.latin; textSize = 14.5f; setLineSpacing(0f, 1.5f)
+                    if (ReadingSettings.showLatin(ctx)) card.addView(TextView(ctx).apply {
+                        text = a.latin; textSize = ReadingSettings.latinSize(ctx)
+                        setLineSpacing(0f, 1.5f)
                         typeface = Typeface.create("sans-serif", Typeface.ITALIC)
                         setTextColor(ctx.color(R.color.accent))
                     })
-                    card.addView(TextView(ctx).apply {
-                        text = a.arti; textSize = 14.5f; setLineSpacing(0f, 1.55f)
+                    if (ReadingSettings.showArti(ctx)) card.addView(TextView(ctx).apply {
+                        text = a.arti; textSize = ReadingSettings.artiSize(ctx)
+                        setLineSpacing(0f, 1.55f)
                         setTextColor(ctx.color(R.color.muted))
                         layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(6) }
                     })
