@@ -40,5 +40,6 @@ dependencies {
     implementation(libs.room.runtime); implementation(libs.room.ktx); ksp(libs.room.compiler)
     implementation(libs.work.runtime.ktx); implementation(libs.datastore.preferences)
     implementation(libs.retrofit); implementation(libs.retrofit.gson); implementation(libs.coil)
+    implementation(libs.androidx.media)
     testImplementation(libs.junit)
 }

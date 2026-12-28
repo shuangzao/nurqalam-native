@@ -106,7 +106,7 @@ class NoorCheckRow(
 
     init {
         orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-        isClickable = true; isFocusable = true; pressScale()
+        isClickable = true; isFocusable = true
         minimumHeight = ctx.dp(56)
         setPadding(0, ctx.dp(10), 0, ctx.dp(10))
         contentDescription = label
@@ -154,12 +154,30 @@ class NoorCheckRow(
             ctx.noorBg(R.color.accent, 9)
         else
             ctx.noorBg(R.color.surface2, 9, R.color.hairline)
-        checkIcon.visibility = if (isChecked) View.VISIBLE else View.INVISIBLE
-        labelView.alpha = if (isChecked) 0.65f else 1f
         if (animate) {
-            box.scaleX = 0.8f; box.scaleY = 0.8f
-            box.animate().scaleX(1f).scaleY(1f).setDuration(220)
-                .setInterpolator(OvershootInterpolator(2.2f)).start()
+            // Halus di tempat: kotak memantul kecil, centang muncul membesar,
+            // label meredup — tanpa rebuild/flicker.
+            box.animate().cancel()
+            box.scaleX = 0.88f; box.scaleY = 0.88f
+            box.animate().scaleX(1f).scaleY(1f).setDuration(240)
+                .setInterpolator(OvershootInterpolator(2.4f)).start()
+            checkIcon.animate().cancel()
+            if (isChecked) {
+                checkIcon.visibility = View.VISIBLE
+                checkIcon.alpha = 0f; checkIcon.scaleX = 0.4f; checkIcon.scaleY = 0.4f
+                checkIcon.animate().alpha(1f).scaleX(1f).scaleY(1f)
+                    .setDuration(220).setInterpolator(OvershootInterpolator(2.4f)).start()
+            } else {
+                checkIcon.animate().alpha(0f).scaleX(0.4f).scaleY(0.4f)
+                    .setDuration(140)
+                    .withEndAction { checkIcon.visibility = View.INVISIBLE }.start()
+            }
+            labelView.animate().alpha(if (isChecked) 0.65f else 1f)
+                .setDuration(200).start()
+        } else {
+            checkIcon.visibility = if (isChecked) View.VISIBLE else View.INVISIBLE
+            checkIcon.alpha = 1f; checkIcon.scaleX = 1f; checkIcon.scaleY = 1f
+            labelView.alpha = if (isChecked) 0.65f else 1f
         }
     }
 }

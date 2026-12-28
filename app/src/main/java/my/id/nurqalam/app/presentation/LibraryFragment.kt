@@ -1,6 +1,7 @@
 package my.id.nurqalam.app.presentation
 
 import android.content.Intent
+import android.graphics.Typeface
 import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Bundle
@@ -367,17 +368,60 @@ class HijaiyahFragment : Fragment() {
         root.addView(ctx.backBar("KEMBALI") { parentFragmentManager.popBackStack() })
         root.addView(ctx.pageHeader("NurQalam", "Mode Anak — Hijaiyah", null, R.drawable.ic3d3_hijaiyah))
         root.addView(ctx.sub("Ketuk huruf untuk melihat namanya besar"))
-        val besar = ctx.title("ا — Alif", 44f); root.addView(besar)
+        // Layar huruf besar di kartu emerald
+        val besarCard = ctx.heroCard()
+        val besar = TextView(ctx).apply {
+            text = "ا — Alif"; textSize = 42f; gravity = Gravity.CENTER
+            setTextColor(ctx.color(R.color.text))
+            setPadding(0, ctx.dp(10), 0, ctx.dp(10))
+        }
+        besarCard.addView(besar)
+        root.addView(besarCard)
+        var selected: LinearLayout? = null
         var row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
         HIJAIYAH.forEachIndexed { i, (huruf, nama) ->
-            if (i % 4 == 0 && i > 0) { root.addView(row); row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL } }
-            row.addView(NoorButton(ctx, huruf, NoorButtonStyle.TONAL).apply {
-                textSizeSp = 26f
-                layoutParams = LinearLayout.LayoutParams(0, ctx.dp(72), 1f).apply { setMargins(3, 3, 3, 3) }
-                setOnClickListener { besar.text = "$huruf — $nama"; besar.animate().scaleX(1.15f).scaleY(1.15f).setDuration(150).withEndAction { besar.animate().scaleX(1f).scaleY(1f).setDuration(150).start() }.start() }
-            })
+            if (i % 4 == 0 && i > 0) {
+                root.addView(row)
+                row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
+            }
+            // Tile kecil rapi: huruf + nama, jarak antar tile cukup
+            val tile = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+                setBackgroundResource(R.drawable.bg_card)
+                setPadding(0, ctx.dp(10), 0, ctx.dp(8))
+                isClickable = true; pressScale()
+                contentDescription = "$huruf $nama"
+                layoutParams = LinearLayout.LayoutParams(0, ctx.dp(76), 1f).apply {
+                    setMargins(ctx.dp(4), ctx.dp(4), ctx.dp(4), ctx.dp(4))
+                }
+                addView(TextView(ctx).apply {
+                    text = huruf; textSize = 26f; gravity = Gravity.CENTER
+                    setTextColor(ctx.color(R.color.text))
+                })
+                addView(TextView(ctx).apply {
+                    text = nama; textSize = 11f; gravity = Gravity.CENTER
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                    setTextColor(ctx.color(R.color.muted))
+                    layoutParams = LinearLayout.LayoutParams(-1, -2)
+                        .apply { topMargin = ctx.dp(3) }
+                })
+            }
+            tile.setOnClickListener {
+                selected?.setBackgroundResource(R.drawable.bg_card)
+                selected = tile
+                tile.setBackgroundResource(R.drawable.bg_tile_selected)
+                besar.text = "$huruf — $nama"
+                besar.scaleX = 0.85f; besar.scaleY = 0.85f; besar.alpha = 0.4f
+                besar.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(260)
+                    .setInterpolator(android.view.animation.OvershootInterpolator(1.8f))
+                    .start()
+            }
+            tile.riseIn()
+            row.addView(tile)
         }
-        root.addView(row)
+                root.addView(row)
         return view
     }
 }
@@ -407,33 +451,268 @@ class NamaBayiFragment : Fragment() {
 }
 
 class RadioFragment : Fragment() {
-    private var player: MediaPlayer? = null
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
-        val (view, root) = scrollRoot(inflater, container)
+        val (scrollView, root) = scrollRoot(inflater, container)
         val ctx = requireContext()
+        root.setPadding(ctx.dp(12), ctx.dp(14), ctx.dp(12), ctx.dp(132))
         root.addView(ctx.backBar("KEMBALI") { parentFragmentManager.popBackStack() })
-        root.addView(ctx.pageHeader("NurQalam", "Radio Murottal", null, R.drawable.ic3d2_radio))
-        root.addView(ctx.sub("Murottal Mishary Alafasy — ketuk surah untuk memutar"))
-        val status = ctx.sub(""); root.addView(status)
-        listOf(1 to "Al-Fatihah", 18 to "Al-Kahf", 36 to "Ya-Sin", 55 to "Ar-Rahman", 56 to "Al-Waqi'ah", 67 to "Al-Mulk", 78 to "An-Naba", 112 to "Al-Ikhlas").forEach { (nomor, nama) ->
-            root.addView(NoorButton(ctx, "Putar $nama", NoorButtonStyle.TONAL).apply {
-                layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(54)).apply { bottomMargin = ctx.dp(8) }
-                setOnClickListener {
-                    player?.release()
-                    status.text = "Memuat $nama…"
-                    player = MediaPlayer().apply {
-                        setDataSource("https://cdn.islamic.network/quran/audio-surah/128/ar.alafasy/$nomor.mp3")
-                        setOnPreparedListener { it.start(); status.text = "Memutar $nama" }
-                        setOnErrorListener { _, _, _ -> status.text = "Gagal memutar, cek koneksi."; true }
-                        prepareAsync()
-                    }
-                }
-            })
+        root.addView(ctx.pageHeader("NurQalam", "Radio Murottal",
+            "114 surah • per ayat Al-Afasi • lanjut otomatis", R.drawable.ic3d2_radio))
+
+        // ── Hero player: equalizer animated ──────────────────────────────
+        val hero = ctx.heroCard()
+        val eqRow = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(44))
+                .apply { topMargin = ctx.dp(6) }
         }
-        root.addView(NoorButton(ctx, "Berhenti") { player?.release(); player = null; status.text = "Berhenti." })
-        return view
+        val eqBars = (0 until 7).map { i ->
+            View(ctx).apply {
+                setBackgroundResource(R.drawable.bg_nav_indicator)
+                layoutParams = LinearLayout.LayoutParams(ctx.dp(5), ctx.dp(34))
+                    .apply { leftMargin = ctx.dp(3); rightMargin = ctx.dp(3) }
+                scaleY = 0.25f
+                pivotY = ctx.dp(34).toFloat()
+            }.also { eqRow.addView(it) }
+        }
+        hero.addView(eqRow)
+        val heroTitle = TextView(ctx).apply {
+            text = "Pilih surah untuk memutar"; textSize = 20f
+            gravity = Gravity.CENTER
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(ctx.color(R.color.text))
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(10) }
+        }
+        hero.addView(heroTitle)
+        val heroSub = TextView(ctx).apply {
+            text = "Tetap memutar di latar • kontrol dari notifikasi kayak Spotify"
+            textSize = 13f; gravity = Gravity.CENTER
+            setTextColor(0xFFBFE3D2.toInt())
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(4) }
+        }
+        hero.addView(heroSub)
+        root.addView(hero)
+
+        val search = NoorSearchField(ctx, "Cari surah…")
+        root.addView(search)
+        root.addView(ctx.sectionHeader("Semua Surah", "Ketuk untuk memutar dari ayat 1"))
+        val listBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(listBox)
+        repeat(5) { listBox.addView(ctx.skeleton(64)) }
+
+        // ── Sticky player bawah ──────────────────────────────────────────
+        val frame = android.widget.FrameLayout(ctx).apply {
+            setBackgroundColor(ctx.color(R.color.bg))
+            addView(scrollView)
+        }
+        lateinit var barTitle: TextView
+        lateinit var barSub: TextView
+        lateinit var playIcon: ImageView
+        fun roundBtn(iconRes: Int, size: Int, gold: Boolean, desc: String,
+                     onTap: () -> Unit): android.widget.FrameLayout =
+            android.widget.FrameLayout(ctx).apply {
+                setBackgroundResource(
+                    if (gold) R.drawable.bg_circle_accent else R.drawable.bg_circle
+                )
+                isClickable = true; pressScale(); contentDescription = desc
+                layoutParams = LinearLayout.LayoutParams(ctx.dp(size), ctx.dp(size))
+                val icon = ImageView(ctx).apply {
+                    setImageResource(iconRes)
+                    setColorFilter(ctx.color(if (gold) R.color.on_accent else R.color.text))
+                    layoutParams = android.widget.FrameLayout.LayoutParams(
+                        ctx.dp(size / 2), ctx.dp(size / 2), Gravity.CENTER
+                    )
+                }
+                if (gold) playIcon = icon
+                addView(icon)
+                setOnClickListener { onTap() }
+            }
+        val playerBar = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setBackgroundResource(R.drawable.bg_card)
+            elevation = ctx.dp(10).toFloat()
+            setPadding(ctx.dp(14), ctx.dp(10), ctx.dp(10), ctx.dp(10))
+            layoutParams = android.widget.FrameLayout.LayoutParams(
+                -1, -2, Gravity.BOTTOM
+            ).apply {
+                leftMargin = ctx.dp(12); rightMargin = ctx.dp(12)
+                bottomMargin = ctx.dp(12)
+            }
+        }
+        playerBar.addView(LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+                .apply { rightMargin = ctx.dp(8) }
+            barTitle = TextView(ctx).apply {
+                text = "Radio Murottal"; textSize = 15f; maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                setTextColor(ctx.color(R.color.text))
+            }
+            addView(barTitle)
+            barSub = TextView(ctx).apply {
+                text = "Pilih surah di daftar"; textSize = 12f; maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setTextColor(ctx.color(R.color.muted))
+                layoutParams = LinearLayout.LayoutParams(-1, -2)
+                    .apply { topMargin = ctx.dp(2) }
+            }
+            addView(barSub)
+        })
+        playerBar.addView(roundBtn(R.drawable.ic_lucide_chevron_left, 44, false,
+            "Ayat sebelumnya") {
+            my.id.nurqalam.app.data.RadioService.send(
+                ctx, my.id.nurqalam.app.data.RadioService.ACTION_PREV)
+        })
+        playerBar.addView(roundBtn(R.drawable.ic_lucide_play, 54, true,
+            "Putar atau jeda") {
+            if (my.id.nurqalam.app.data.RadioState.active)
+                my.id.nurqalam.app.data.RadioService.send(
+                    ctx, my.id.nurqalam.app.data.RadioService.ACTION_TOGGLE)
+            else my.id.nurqalam.app.data.RadioService.playSurah(ctx, 1)
+        }.apply {
+            (layoutParams as LinearLayout.LayoutParams).apply {
+                leftMargin = ctx.dp(6); rightMargin = ctx.dp(6)
+            }
+        })
+        playerBar.addView(roundBtn(R.drawable.ic_lucide_chevron_right, 44, false,
+            "Ayat berikutnya") {
+            my.id.nurqalam.app.data.RadioService.send(
+                ctx, my.id.nurqalam.app.data.RadioService.ACTION_NEXT)
+        })
+        frame.addView(playerBar)
+        playerBar.alpha = 0f
+        playerBar.translationY = ctx.dp(90).toFloat()
+        playerBar.animate().alpha(1f).translationY(0f).setDuration(480)
+            .setStartDelay(120)
+            .setInterpolator(android.view.animation.OvershootInterpolator(1.1f))
+            .start()
+
+        // Daftar 114 surah
+        val rowViews = mutableMapOf<Int, LinearLayout>()
+        lifecycleScope.launch {
+            val surahs = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching { Repository(ctx).surahList() }.getOrDefault(emptyList())
+            }
+            fun render(filter: String) {
+                listBox.clear(); rowViews.clear()
+                val shown = surahs.filter {
+                    it.latin.contains(filter, true) || it.arti.contains(filter, true)
+                }
+                shown.forEachIndexed { i, s ->
+                    if (i > 0) listBox.addView(ctx.hairline())
+                    val row = LinearLayout(ctx).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                        setPadding(ctx.dp(6), ctx.dp(12), ctx.dp(6), ctx.dp(12))
+                        isClickable = true; pressScale()
+                        contentDescription = "Putar ${s.latin}"
+                        setOnClickListener {
+                            my.id.nurqalam.app.data.RadioService.playSurah(ctx, s.nomor)
+                        }
+                        addView(android.widget.FrameLayout(ctx).apply {
+                            layoutParams = LinearLayout.LayoutParams(ctx.dp(46), ctx.dp(46))
+                                .apply { rightMargin = ctx.dp(12) }
+                            addView(RosetteView(ctx).apply {
+                                layoutParams = android.widget.FrameLayout.LayoutParams(
+                                    ctx.dp(44), ctx.dp(44), Gravity.CENTER)
+                            })
+                            addView(TextView(ctx).apply {
+                                text = "${s.nomor}"; textSize = 14f
+                                gravity = Gravity.CENTER; fontFeatureSettings = "tnum"
+                                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                                setTextColor(ctx.color(R.color.accent))
+                                layoutParams = android.widget.FrameLayout.LayoutParams(
+                                    -1, -1, Gravity.CENTER)
+                            })
+                        })
+                        addView(LinearLayout(ctx).apply {
+                            orientation = LinearLayout.VERTICAL
+                            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+                            addView(TextView(ctx).apply {
+                                text = s.latin; textSize = 17f
+                                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                                setTextColor(ctx.color(R.color.text))
+                            })
+                            addView(TextView(ctx).apply {
+                                text = "${s.arti} • ${s.ayat} ayat"
+                                textSize = 13f; setTextColor(ctx.color(R.color.muted))
+                                layoutParams = LinearLayout.LayoutParams(-1, -2)
+                                    .apply { topMargin = ctx.dp(2) }
+                            })
+                        })
+                        addView(TextView(ctx).apply {
+                            text = s.nama; textSize = 22f
+                            setTextColor(ctx.color(R.color.text))
+                            layoutParams = LinearLayout.LayoutParams(-2, -2)
+                                .apply { rightMargin = ctx.dp(10) }
+                        })
+                        addView(ImageView(ctx).apply {
+                            setImageResource(R.drawable.ic_lucide_play)
+                            setColorFilter(ctx.color(R.color.accent))
+                            layoutParams = LinearLayout.LayoutParams(ctx.dp(22), ctx.dp(22))
+                        })
+                    }
+                    rowViews[s.nomor] = row
+                    listBox.addView(row)
+                }
+                if (shown.isEmpty()) listBox.addView(ctx.sub(
+                    if (surahs.isEmpty()) "Data Qur'an belum terunduh, buka menu Qur'an dulu."
+                    else "Tidak ada surah cocok."))
+            }
+            render("")
+            search.onTextChanged = { render(it) }
+        }
+
+        // Sinkron UI dengan keadaan service + animasi equalizer
+        lifecycleScope.launch {
+            var tick = 0
+            while (isAdded) {
+                val st = my.id.nurqalam.app.data.RadioState
+                if (st.active) {
+                    heroTitle.text = "${st.surahLatin} • Ayat ${st.ayat} dari ${st.totalAyat}"
+                    barTitle.text = heroTitle.text
+                    val sub = when {
+                        st.error != null -> st.error!!
+                        st.loading -> "Memuat audio…"
+                        st.playing -> "Mishary Al-Afasi • memutar di latar"
+                        else -> "Mishary Al-Afasi • jeda"
+                    }
+                    heroSub.text = sub; barSub.text = sub
+                }
+                val iconRes = if (st.playing) R.drawable.ic_lucide_pause
+                    else R.drawable.ic_lucide_play
+                if (playIcon.tag != iconRes) {
+                    playIcon.tag = iconRes
+                    playIcon.setImageResource(iconRes)
+                    playIcon.scaleX = 0.6f; playIcon.scaleY = 0.6f
+                    playIcon.animate().scaleX(1f).scaleY(1f).setDuration(240)
+                        .setInterpolator(
+                            android.view.animation.OvershootInterpolator(2.2f))
+                        .start()
+                }
+                eqBars.forEachIndexed { i, bar ->
+                    val target = if (st.playing)
+                        0.3f + 0.7f * kotlin.math.abs(
+                            kotlin.math.sin((tick + i * 2) * 0.55).toFloat())
+                    else 0.25f
+                    bar.animate().scaleY(target).setDuration(220).start()
+                }
+                rowViews.forEach { (nomor, row) ->
+                    row.setBackgroundColor(
+                        if (nomor == st.surahNomor && st.active)
+                            ctx.color(R.color.accent_soft)
+                        else android.graphics.Color.TRANSPARENT
+                    )
+                }
+                tick++
+                kotlinx.coroutines.delay(240)
+            }
+        }
+        return frame
     }
-    override fun onDestroyView() { player?.release(); player = null; super.onDestroyView() }
 }
 
 class BookmarkFragment : Fragment() {

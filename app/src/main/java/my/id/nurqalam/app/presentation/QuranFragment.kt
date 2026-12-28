@@ -16,6 +16,7 @@ import android.widget.TextView
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import my.id.nurqalam.app.R
@@ -55,12 +56,52 @@ class QuranFragment : Fragment() {
         Repository(ctx).strGet("last_read")?.split(":")?.let { parts ->
             val sn = parts.getOrNull(0)?.toIntOrNull(); val sa = parts.getOrNull(1)?.toIntOrNull()
             if (sn != null && sa != null) {
+                // Compact premium: satu baris ketuk, tanpa tombol emas besar
                 val lanjut = ctx.card()
-                lanjut.addView(ctx.eyebrow("Lanjut Baca"))
-                lanjut.addView(ctx.title("${parts.getOrNull(2) ?: "Surah $sn"} • Ayat $sa", 19f))
-                lanjut.addView(ctx.goldButton("Lanjut dari Ayat $sa") {
-                    act.push(SurahFragment.newInstance(sn, sa))
+                lanjut.orientation = LinearLayout.HORIZONTAL
+                lanjut.gravity = Gravity.CENTER_VERTICAL
+                lanjut.isClickable = true; lanjut.pressScale()
+                lanjut.contentDescription = "Lanjut baca ayat $sa"
+                lanjut.setOnClickListener { act.push(SurahFragment.newInstance(sn, sa)) }
+                lanjut.addView(ImageView(ctx).apply {
+                    setImageResource(R.drawable.ic3d3_khatam)
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    layoutParams = LinearLayout.LayoutParams(ctx.dp(46), ctx.dp(46))
+                        .apply { rightMargin = ctx.dp(12) }
                 })
+                lanjut.addView(LinearLayout(ctx).apply {
+                    orientation = LinearLayout.VERTICAL
+                    layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+                    addView(ctx.eyebrow("Lanjut Baca"))
+                    addView(TextView(ctx).apply {
+                        text = parts.getOrNull(2) ?: "Surah $sn"
+                        textSize = 17f; maxLines = 1
+                        ellipsize = android.text.TextUtils.TruncateAt.END
+                        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                        setTextColor(ctx.color(R.color.text))
+                        layoutParams = LinearLayout.LayoutParams(-1, -2)
+                            .apply { topMargin = ctx.dp(2) }
+                    })
+                    addView(TextView(ctx).apply {
+                        text = "Terakhir dibaca ayat $sa"
+                        textSize = 13f; setTextColor(ctx.color(R.color.muted))
+                    })
+                })
+                lanjut.addView(TextView(ctx).apply {
+                    text = "Ayat $sa"; textSize = 12f
+                    fontFeatureSettings = "tnum"
+                    typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                    setTextColor(ctx.color(R.color.accent))
+                    setBackgroundResource(R.drawable.bg_chip_pill)
+                    setPadding(ctx.dp(12), ctx.dp(6), ctx.dp(12), ctx.dp(6))
+                })
+                lanjut.addView(ImageView(ctx).apply {
+                    setImageResource(R.drawable.ic_lucide_chevron_right)
+                    setColorFilter(ctx.color(R.color.muted))
+                    layoutParams = LinearLayout.LayoutParams(ctx.dp(20), ctx.dp(20))
+                        .apply { leftMargin = ctx.dp(6) }
+                })
+                lanjut.riseIn()
                 root.addView(lanjut)
             }
         }
@@ -189,7 +230,8 @@ class SurahFragment : Fragment() {
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         val view = inflater.inflate(R.layout.fragment_surah, container, false)
-        val scroll = view as android.widget.ScrollView
+        val frame = view as FrameLayout
+        val scroll = view.findViewById<android.widget.ScrollView>(R.id.scroll)
         val root = view.findViewById<LinearLayout>(R.id.root)
         val ctx = requireContext(); val act = requireActivity() as MainActivity
         val nomor = arguments?.getInt("nomor") ?: 1
@@ -208,8 +250,68 @@ class SurahFragment : Fragment() {
                 val (surah, allAyat) = withContext(Dispatchers.IO) { Repository(ctx).ayatList(nomor) }
                 val ayat = allAyat.filter { it.nomor >= startAyat }
                 val cards = mutableListOf<M3Card>()
-                lateinit var playBtn: my.id.nurqalam.app.presentation.components.NoorButton
                 lateinit var status: TextView
+                // ── Sticky audio player di bawah (kayak app Qur'an lain) ──
+                lateinit var playerTitle: TextView
+                lateinit var playerSub: TextView
+                lateinit var playIcon: ImageView
+                lateinit var prevBtn: FrameLayout
+                lateinit var nextBtn: FrameLayout
+                lateinit var progressFill: View
+                var progressAnimator: android.animation.ValueAnimator? = null
+
+                fun setProgress(fraction: Float, animate: Boolean = true) {
+                    val track = progressFill.parent as? View ?: return
+                    val target = (track.width * fraction.coerceIn(0f, 1f)).toInt()
+                    progressAnimator?.cancel()
+                    if (animate && track.width > 0) {
+                        val start = progressFill.layoutParams.width.coerceAtLeast(0)
+                        progressAnimator = android.animation.ValueAnimator
+                            .ofInt(start, target).apply {
+                                duration = 350
+                                interpolator = android.view.animation.DecelerateInterpolator()
+                                addUpdateListener {
+                                    progressFill.layoutParams =
+                                        progressFill.layoutParams.apply {
+                                            width = it.animatedValue as Int
+                                        }
+                                }
+                                start()
+                            }
+                    } else {
+                        progressFill.layoutParams =
+                            progressFill.layoutParams.apply { width = target }
+                    }
+                }
+
+                fun updatePlayer() {
+                    val playing = player?.isPlaying == true
+                    val idx = playingIndex
+                    playerTitle.text = if (idx in ayat.indices)
+                        "${surah.latin} • Ayat ${ayat[idx].nomor} dari ${surah.ayat}"
+                    else "${surah.latin} • ${surah.ayat} ayat"
+                    playerSub.text = when {
+                        playing -> "Murottal Al-Afasi • otomatis pindah ayat"
+                        paused && idx >= 0 -> "Jeda • ketuk play untuk lanjut"
+                        idx >= 0 -> "Memuat audio ayat ${ayat[idx].nomor}…"
+                        else -> "Murottal per ayat • Al-Afasi"
+                    }
+                    val iconRes = if (playing) R.drawable.ic_lucide_pause
+                        else R.drawable.ic_lucide_play
+                    if (playIcon.tag != iconRes) {
+                        playIcon.tag = iconRes
+                        playIcon.setImageResource(iconRes)
+                        playIcon.scaleX = 0.6f; playIcon.scaleY = 0.6f; playIcon.alpha = 0.4f
+                        playIcon.animate().scaleX(1f).scaleY(1f).alpha(1f)
+                            .setDuration(240)
+                            .setInterpolator(
+                                android.view.animation.OvershootInterpolator(2.2f)
+                            ).start()
+                    }
+                    prevBtn.alpha = if (idx > 0) 1f else 0.35f
+                    nextBtn.alpha = if (idx < ayat.lastIndex) 1f else 0.35f
+                    if (idx < 0) setProgress(0f)
+                }
 
                 fun highlight(index: Int, scrollTo: Boolean) {
                     cards.forEachIndexed { i, card ->
@@ -237,7 +339,7 @@ class SurahFragment : Fragment() {
                     player?.release()
                     player = android.media.MediaPlayer().apply {
                         setDataSource(file.absolutePath)
-                        setOnPreparedListener { it.start() }
+                        setOnPreparedListener { it.start(); updatePlayer() }
                         setOnCompletionListener { playAtRef(index + 1) }
                         setOnErrorListener { _, _, _ ->
                             status.text = "Audio ayat ${a.nomor} gagal, lanjut ayat berikutnya…"
@@ -253,16 +355,16 @@ class SurahFragment : Fragment() {
                     if (index !in ayat.indices) {
                         playingIndex = -1; paused = false
                         highlight(-1, false)
-                        playBtn.text = "Putar Murottal per Ayat"
                         status.text = "Murottal selesai. Barakallahu fiik."
+                        updatePlayer(); setProgress(1f)
                         return
                     }
                     val a = ayat[index]
                     if (a.audio.isBlank()) { playAt(index + 1); return }
                     playingIndex = index; paused = false
                     highlight(index, true)
-                    playBtn.text = "Jeda Murottal"
                     status.text = "Memutar ayat ${a.nomor} dari ${surah.ayat} • Al-Afasi"
+                    updatePlayer()
                     Repository(ctx).strSet(
                         "last_read", "${surah.nomor}:${a.nomor}:${surah.latin}"
                     )
@@ -280,7 +382,7 @@ class SurahFragment : Fragment() {
                         player?.release()
                         player = android.media.MediaPlayer().apply {
                             setDataSource(a.audio)
-                            setOnPreparedListener { it.start() }
+                            setOnPreparedListener { it.start(); updatePlayer() }
                             setOnCompletionListener { playAtRef(index + 1) }
                             setOnErrorListener { _, _, _ -> playAtRef(index + 1); true }
                             prepareAsync()
@@ -317,42 +419,129 @@ class SurahFragment : Fragment() {
                     }
                 }
                 hero.addView(status)
-                playBtn = ctx.primaryButton("Putar Murottal per Ayat") {
-                    when {
-                        player?.isPlaying == true -> {
-                            player?.pause(); paused = true
-                            playBtn.text = "Lanjut Murottal"
-                            status.text = "Jeda di ayat ${ayat.getOrNull(playingIndex)?.nomor ?: "-"}"
-                        }
-                        paused && player != null -> {
-                            player?.start(); paused = false
-                            playBtn.text = "Jeda Murottal"
-                            status.text = "Memutar ayat ${ayat.getOrNull(playingIndex)?.nomor ?: "-"} dari ${surah.ayat} • Al-Afasi"
-                        }
-                        else -> playAt(if (playingIndex >= 0) playingIndex else 0)
+                headBox.addView(hero)
+
+                // ── Sticky player: nempel bawah, selalu terjangkau jempol ──
+                fun roundBtn(iconRes: Int, size: Int, gold: Boolean, desc: String,
+                             onTap: () -> Unit): FrameLayout = FrameLayout(ctx).apply {
+                    setBackgroundResource(
+                        if (gold) R.drawable.bg_circle_accent else R.drawable.bg_circle
+                    )
+                    isClickable = true; pressScale(); contentDescription = desc
+                    layoutParams = LinearLayout.LayoutParams(ctx.dp(size), ctx.dp(size))
+                    val icon = ImageView(ctx).apply {
+                        setImageResource(iconRes)
+                        setColorFilter(ctx.color(if (gold) R.color.on_accent else R.color.text))
+                        layoutParams = FrameLayout.LayoutParams(
+                            ctx.dp(size / 2), ctx.dp(size / 2), Gravity.CENTER
+                        )
+                    }
+                    if (gold) playIcon = icon
+                    addView(icon)
+                    setOnClickListener { onTap() }
+                }
+                val playerBar = LinearLayout(ctx).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setBackgroundResource(R.drawable.bg_card)
+                    elevation = ctx.dp(10).toFloat()
+                    setPadding(ctx.dp(14), ctx.dp(10), ctx.dp(10), ctx.dp(10))
+                    layoutParams = FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply {
+                        leftMargin = ctx.dp(12); rightMargin = ctx.dp(12)
+                        bottomMargin = ctx.dp(12)
                     }
                 }
-                playBtn.layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(52))
-                hero.addView(playBtn)
-                hero.addView(LinearLayout(ctx).apply {
+                // Progres posisi ayat (berjalan mengikuti audio)
+                val track = FrameLayout(ctx).apply {
+                    setBackgroundColor(ctx.color(R.color.hairline))
+                    layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(3))
+                        .apply { bottomMargin = ctx.dp(10); rightMargin = ctx.dp(4) }
+                }
+                progressFill = View(ctx).apply {
+                    setBackgroundColor(ctx.color(R.color.accent))
+                    layoutParams = FrameLayout.LayoutParams(0, -1)
+                }
+                track.addView(progressFill)
+                playerBar.addView(track)
+                playerBar.addView(LinearLayout(ctx).apply {
                     orientation = LinearLayout.HORIZONTAL
-                    layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(8) }
-                    addView(ctx.tonalButton("‹ Ayat Sebelumnya") {
-                        playAt((playingIndex - 1).coerceAtLeast(0))
+                    gravity = Gravity.CENTER_VERTICAL
+                    addView(LinearLayout(ctx).apply {
+                        orientation = LinearLayout.VERTICAL
+                        layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+                            .apply { rightMargin = ctx.dp(8) }
+                        playerTitle = TextView(ctx).apply {
+                            textSize = 15f; maxLines = 1
+                            ellipsize = android.text.TextUtils.TruncateAt.END
+                            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                            setTextColor(ctx.color(R.color.text))
+                        }
+                        addView(playerTitle)
+                        playerSub = TextView(ctx).apply {
+                            textSize = 12f; maxLines = 1
+                            ellipsize = android.text.TextUtils.TruncateAt.END
+                            setTextColor(ctx.color(R.color.muted))
+                            layoutParams = LinearLayout.LayoutParams(-1, -2)
+                                .apply { topMargin = ctx.dp(2) }
+                        }
+                        addView(playerSub)
+                    })
+                    prevBtn = roundBtn(R.drawable.ic_lucide_chevron_left, 44, false,
+                        "Ayat sebelumnya") {
+                        if (playingIndex > 0) playAt(playingIndex - 1)
+                    }
+                    addView(prevBtn)
+                    addView(roundBtn(R.drawable.ic_lucide_play, 54, true,
+                        "Putar atau jeda murottal") {
+                        when {
+                            player?.isPlaying == true -> {
+                                player?.pause(); paused = true
+                                status.text = "Jeda di ayat ${ayat.getOrNull(playingIndex)?.nomor ?: "-"}"
+                                updatePlayer()
+                            }
+                            paused && player != null -> {
+                                player?.start(); paused = false
+                                status.text = "Memutar ayat ${ayat.getOrNull(playingIndex)?.nomor ?: "-"} dari ${surah.ayat} • Al-Afasi"
+                                updatePlayer()
+                            }
+                            else -> playAt(if (playingIndex >= 0) playingIndex else 0)
+                        }
                     }.apply {
-                        layoutParams = LinearLayout.LayoutParams(0, ctx.dp(48), 1f).apply {
-                            rightMargin = ctx.dp(4); bottomMargin = 0
+                        (layoutParams as LinearLayout.LayoutParams).apply {
+                            leftMargin = ctx.dp(6); rightMargin = ctx.dp(6)
                         }
                     })
-                    addView(ctx.tonalButton("Ayat Berikutnya ›") {
-                        playAt(playingIndex + 1)
-                    }.apply {
-                        layoutParams = LinearLayout.LayoutParams(0, ctx.dp(48), 1f).apply {
-                            leftMargin = ctx.dp(4); bottomMargin = 0
-                        }
-                    })
+                    nextBtn = roundBtn(R.drawable.ic_lucide_chevron_right, 44, false,
+                        "Ayat berikutnya") {
+                        playAt(if (playingIndex < 0) 0 else playingIndex + 1)
+                    }
+                    addView(nextBtn)
                 })
-                headBox.addView(hero)
+                frame.addView(playerBar)
+                // Masuk meluncur naik dengan overshoot halus
+                playerBar.alpha = 0f
+                playerBar.translationY = ctx.dp(90).toFloat()
+                playerBar.animate().alpha(1f).translationY(0f)
+                    .setDuration(480).setStartDelay(120)
+                    .setInterpolator(android.view.animation.OvershootInterpolator(1.1f))
+                    .start()
+                updatePlayer()
+                // Progres halus mengikuti posisi audio di dalam ayat
+                lifecycleScope.launch {
+                    while (isAdded) {
+                        val p = player
+                        if (p != null && playingIndex in ayat.indices) {
+                            runCatching {
+                                val dur = p.duration
+                                if (dur > 0) {
+                                    val frac = (playingIndex +
+                                        p.currentPosition.toFloat() / dur) / ayat.size
+                                    setProgress(frac, animate = false)
+                                }
+                            }
+                        }
+                        delay(250)
+                    }
+                }
 
                 if (surah.deskripsi.isNotBlank()) {
                     val about = ctx.card()

@@ -307,18 +307,38 @@ class HomeFragment : Fragment() {
                         strip.addView(LinearLayout(ctx).apply {
                             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
                             layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-                            if (active) setBackgroundResource(R.drawable.bg_chip_pill)
-                            setPadding(0, ctx.dp(8), 0, ctx.dp(8))
+                            setPadding(0, ctx.dp(8), 0, ctx.dp(2))
                             addView(TextView(ctx).apply {
                                 text = name; textSize = 11f; gravity = Gravity.CENTER
+                                letterSpacing = 0.04f
+                                typeface = Typeface.create(
+                                    if (active) "sans-serif-medium" else "sans-serif",
+                                    Typeface.NORMAL
+                                )
                                 setTextColor(if (active) ctx.color(R.color.accent) else 0xFF9FC4B2.toInt())
                             })
                             addView(TextView(ctx).apply {
-                                text = hm; textSize = 14f; gravity = Gravity.CENTER
+                                text = hm; textSize = if (active) 15f else 14f
+                                gravity = Gravity.CENTER
                                 fontFeatureSettings = "tnum"
                                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                                setTextColor(0xFFF7F3EA.toInt())
-                                layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(2) }
+                                setTextColor(
+                                    if (active) 0xFFFFFFFF.toInt() else 0xFFD8E6DE.toInt()
+                                )
+                                layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(3) }
+                            })
+                            // Indikator aktif: titik emas kecil + garis tipis, tanpa oval
+                            addView(View(ctx).apply {
+                                setBackgroundResource(R.drawable.bg_nav_indicator)
+                                alpha = if (active) 1f else 0f
+                                layoutParams = LinearLayout.LayoutParams(ctx.dp(18), ctx.dp(3))
+                                    .apply { topMargin = ctx.dp(7) }
+                                if (active) {
+                                    scaleX = 0.2f
+                                    animate().scaleX(1f).setDuration(450)
+                                        .setInterpolator(android.view.animation.DecelerateInterpolator())
+                                        .start()
+                                }
                             })
                         })
                     }

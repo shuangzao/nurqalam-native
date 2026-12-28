@@ -639,7 +639,8 @@ class AmalFragment : Fragment() {
         }
         val listBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
 
-        fun refresh() {
+        // Progres saja — tanpa rebuild daftar, jadi centang tidak flicker
+        fun updateProgress() {
             val key = dateKey(offset)
             val done = AMAL_ITEMS.count { repo.trackerGet("amal_${key}_${it.first}") }
             progress.progress = done
@@ -649,6 +650,11 @@ class AmalFragment : Fragment() {
                 done == 0 -> "Belum ada yang dicentang."
                 else -> "$done dari ${AMAL_ITEMS.size} amal selesai."
             }
+        }
+
+        fun refresh() {
+            val key = dateKey(offset)
+            updateProgress()
             listBox.clear()
             val card = ctx.card()
             AMAL_ITEMS.forEachIndexed { i, (item, desc) ->
@@ -658,7 +664,7 @@ class AmalFragment : Fragment() {
                     checked = repo.trackerGet("amal_${key}_$item")
                 ) { v ->
                     repo.trackerSet("amal_${key}_$item", v)
-                    refresh()
+                    updateProgress()
                 })
             }
             listBox.addView(card)

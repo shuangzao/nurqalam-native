@@ -1,0 +1,283 @@
+package my.id.nurqalam.app.data
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.media.MediaMetadata
+import android.media.MediaPlayer
+import android.media.session.MediaSession
+import android.media.session.PlaybackState
+import android.os.Build
+import android.os.IBinder
+import androidx.core.app.NotificationCompat
+import my.id.nurqalam.app.R
+import my.id.nurqalam.app.domain.Ayat
+import my.id.nurqalam.app.domain.Surah
+import my.id.nurqalam.app.presentation.MainActivity
+import java.util.concurrent.Executors
+
+/** Keadaan radio yang dibaca UI (player tetap hidup di service). */
+object RadioState {
+    @Volatile var surahNomor: Int = 0
+    @Volatile var surahLatin: String = ""
+    @Volatile var surahArab: String = ""
+    @Volatile var ayat: Int = 0
+    @Volatile var totalAyat: Int = 0
+    @Volatile var playing: Boolean = false
+    @Volatile var loading: Boolean = false
+    @Volatile var error: String? = null
+    val active: Boolean get() = surahNomor > 0
+}
+
+/**
+ * Radio Murottal: foreground service + MediaSession, notifikasi player
+ * kayak Spotify (prev/play/next, judul surah & ayat). Memutar murottal
+ * per ayat Al-Afasi untuk semua 114 surah, otomatis lanjut ayat dan
+ * surah berikutnya; audio tercache offline sesudah pernah diputar.
+ */
+class RadioService : Service() {
+    private var player: MediaPlayer? = null
+    private var session: MediaSession? = null
+    private val io = Executors.newSingleThreadExecutor()
+    private var surah: Surah? = null
+    private var ayatList: List<Ayat> = emptyList()
+    private var index: Int = 0
+    private var paused: Boolean = false
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        val nm = getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL, "Radio Murottal", NotificationManager.IMPORTANCE_LOW)
+        )
+        session = MediaSession(this, "NurQalamRadio").apply {
+            setCallback(object : MediaSession.Callback() {
+                override fun onPlay() = toggle(play = true)
+                override fun onPause() = toggle(play = false)
+                override fun onSkipToNext() = step(1)
+                override fun onSkipToPrevious() = step(-1)
+                override fun onStop() = stopRadio()
+            })
+            isActive = true
+        }
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            ACTION_PLAY_SURAH -> playSurah(intent.getIntExtra(EXTRA_SURAH, 1))
+            ACTION_TOGGLE -> toggle()
+            ACTION_NEXT -> step(1)
+            ACTION_PREV -> step(-1)
+            ACTION_STOP -> stopRadio()
+        }
+        return START_STICKY
+    }
+
+    private fun playSurah(nomor: Int) {
+        RadioState.loading = true; RadioState.error = null
+        startForegroundCompat(buildNotification("Memuat murottal…"))
+        io.execute {
+            try {
+                val (s, ayat) = Repository(this).ayatList(nomor)
+                surah = s; ayatList = ayat; index = 0
+                playIndex(0)
+            } catch (e: Exception) {
+                RadioState.loading = false
+                RadioState.error = "Gagal memuat surah: ${e.message}"
+                updateNotification()
+            }
+        }
+    }
+
+    private fun playIndex(i: Int) {
+        val s = surah ?: return
+        if (i !in ayatList.indices) {
+            // Lanjut surah berikutnya, sesudah An-Nas kembali ke Al-Fatihah
+            playSurah(if (s.nomor >= 114) 1 else s.nomor + 1)
+            return
+        }
+        index = i; paused = false
+        val a = ayatList[i]
+        RadioState.apply {
+            surahNomor = s.nomor; surahLatin = s.latin; surahArab = s.nama
+            ayat = a.nomor; totalAyat = s.ayat; loading = true; playing = false
+        }
+        updateSession(); updateNotification()
+        val repo = Repository(this)
+        val cached = repo.cachedAyahAudio(s.nomor, a.nomor)
+        if (cached == null && a.audio.isNotBlank()) {
+            io.execute { runCatching { repo.downloadAyahAudio(s.nomor, a.nomor, a.audio) } }
+        }
+        player?.release()
+        player = MediaPlayer().apply {
+            setDataSource(cached?.absolutePath ?: a.audio)
+            setOnPreparedListener {
+                it.start()
+                RadioState.loading = false; RadioState.playing = true
+                updateSession(); updateNotification()
+            }
+            setOnCompletionListener { playIndex(index + 1) }
+            setOnErrorListener { _, _, _ ->
+                RadioState.error = "Audio ayat ${a.nomor} gagal, lanjut berikutnya."
+                playIndex(index + 1); true
+            }
+            prepareAsync()
+        }
+    }
+
+    private fun toggle(play: Boolean? = null) {
+        val p = player ?: run {
+            if (RadioState.active) playSurah(RadioState.surahNomor)
+            return
+        }
+        val wantPlay = play ?: !p.isPlaying
+        if (wantPlay && !p.isPlaying) {
+            p.start(); paused = false; RadioState.playing = true
+        } else if (!wantPlay && p.isPlaying) {
+            p.pause(); paused = true; RadioState.playing = false
+        }
+        updateSession(); updateNotification()
+    }
+
+    private fun step(delta: Int) {
+        if (ayatList.isEmpty()) return
+        playIndex(index + delta)
+    }
+
+    private fun stopRadio() {
+        player?.release(); player = null
+        RadioState.apply {
+            surahNomor = 0; ayat = 0; playing = false; loading = false
+        }
+        session?.isActive = false
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
+    override fun onDestroy() {
+        player?.release(); player = null
+        session?.release()
+        io.shutdown()
+        super.onDestroy()
+    }
+
+    private fun updateSession() {
+        val s = surah ?: return
+        session?.setMetadata(
+            MediaMetadata.Builder()
+                .putString(MediaMetadata.METADATA_KEY_TITLE,
+                    "${s.latin} • Ayat ${RadioState.ayat} dari ${s.ayat}")
+                .putString(MediaMetadata.METADATA_KEY_ARTIST, "Mishary Al-Afasi")
+                .putString(MediaMetadata.METADATA_KEY_ALBUM, "NurQalam Radio Murottal")
+                .build()
+        )
+        val state = if (RadioState.playing) PlaybackState.STATE_PLAYING
+            else PlaybackState.STATE_PAUSED
+        session?.setPlaybackState(
+            PlaybackState.Builder()
+                .setActions(
+                    PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or
+                        PlaybackState.ACTION_SKIP_TO_NEXT or
+                        PlaybackState.ACTION_SKIP_TO_PREVIOUS or
+                        PlaybackState.ACTION_STOP
+                )
+                .setState(state, PlaybackState.PLAYBACK_POSITION_UNKNOWN, 1f)
+                .build()
+        )
+    }
+
+    private fun pending(action: String, code: Int): PendingIntent {
+        val intent = Intent(this, RadioService::class.java).setAction(action)
+        return PendingIntent.getService(
+            this, code, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
+    private fun buildNotification(statusOverride: String? = null): Notification {
+        val open = PendingIntent.getActivity(
+            this, 0, Intent(this, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val title = if (RadioState.active)
+            "${RadioState.surahLatin} • Ayat ${RadioState.ayat} dari ${RadioState.totalAyat}"
+        else "Radio Murottal"
+        val text = statusOverride ?: when {
+            RadioState.loading -> "Memuat audio…"
+            RadioState.playing -> "Mishary Al-Afasi • memutar"
+            else -> "Mishary Al-Afasi • jeda"
+        }
+        return NotificationCompat.Builder(this, CHANNEL)
+            .setSmallIcon(R.drawable.ic_lucide_moon_star)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setSubText("NurQalam")
+            .setContentIntent(open)
+            .setOngoing(RadioState.playing)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .addAction(R.drawable.ic_lucide_chevron_left, "Sebelumnya",
+                pending(ACTION_PREV, 1))
+            .addAction(
+                if (RadioState.playing) R.drawable.ic_lucide_pause
+                else R.drawable.ic_lucide_play,
+                if (RadioState.playing) "Jeda" else "Putar",
+                pending(ACTION_TOGGLE, 2)
+            )
+            .addAction(R.drawable.ic_lucide_chevron_right, "Berikutnya",
+                pending(ACTION_NEXT, 3))
+            .addAction(R.drawable.ic_lucide_x, "Berhenti", pending(ACTION_STOP, 4))
+            .setStyle(
+                androidx.media.app.NotificationCompat.MediaStyle()
+                    .setMediaSession(session?.sessionToken)
+                    .setShowActionsInCompactView(0, 1, 2)
+            )
+            .build()
+    }
+
+    private fun updateNotification() {
+        val nm = getSystemService(NotificationManager::class.java)
+        nm.notify(NOTIF_ID, buildNotification())
+    }
+
+    private fun startForegroundCompat(notif: Notification) {
+        if (Build.VERSION.SDK_INT >= 29) {
+            startForeground(
+                NOTIF_ID, notif,
+                if (Build.VERSION.SDK_INT >= 34)
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK else 0
+            )
+        } else startForeground(NOTIF_ID, notif)
+    }
+
+    companion object {
+        private const val CHANNEL = "radio_murottal"
+        private const val NOTIF_ID = 77
+        const val ACTION_PLAY_SURAH = "my.id.nurqalam.RADIO_PLAY_SURAH"
+        const val ACTION_TOGGLE = "my.id.nurqalam.RADIO_TOGGLE"
+        const val ACTION_NEXT = "my.id.nurqalam.RADIO_NEXT"
+        const val ACTION_PREV = "my.id.nurqalam.RADIO_PREV"
+        const val ACTION_STOP = "my.id.nurqalam.RADIO_STOP"
+        const val EXTRA_SURAH = "surah"
+
+        fun playSurah(ctx: Context, nomor: Int) {
+            val intent = Intent(ctx, RadioService::class.java)
+                .setAction(ACTION_PLAY_SURAH).putExtra(EXTRA_SURAH, nomor)
+            if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(intent)
+            else ctx.startService(intent)
+        }
+
+        fun send(ctx: Context, action: String) {
+            val intent = Intent(ctx, RadioService::class.java).setAction(action)
+            if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(intent)
+            else ctx.startService(intent)
+        }
+    }
+}
