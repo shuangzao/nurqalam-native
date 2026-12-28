@@ -1004,13 +1004,16 @@ class TafsirFragment : Fragment() {
                     "Tafsir belum bisa dimuat. Periksa koneksi, " +
                         "kembali lalu ketuk lagi."))
             } else {
-                // Paragraf berjarak lega, stagger halus
-                teks.split(Regex("\\n{2,}|(?<=\\.)\\s+(?=[A-Z])"))
+                // Paragraf utuh (bukan per kalimat), line height enak
+                // dibaca, rata kiri-kanan, glyph kotak dibersihkan.
+                cleanGlyphs(teks).split(Regex("\\n{2,}"))
                     .map { it.trim() }.filter { it.isNotBlank() }
                     .forEachIndexed { pi, p ->
                         isiBox.addView(TextView(ctx).apply {
-                            text = p; textSize = 16f
-                            setLineSpacing(0f, 1.85f)
+                            text = p; textSize = 16.5f
+                            setLineSpacing(0f, 1.78f)
+                            justificationMode =
+                                android.text.Layout.JUSTIFICATION_MODE_INTER_WORD
                             setTextColor(ctx.color(R.color.text))
                             layoutParams = LinearLayout.LayoutParams(-1, -2)
                                 .apply {
