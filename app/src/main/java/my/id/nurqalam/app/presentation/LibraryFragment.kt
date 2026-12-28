@@ -434,7 +434,7 @@ class CariAyatFragment : Fragment() {
         root.addView(Button(ctx).apply { text = "Cari"; layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(52)).apply { bottomMargin = ctx.dp(12) }
             setOnClickListener { vm.cari(input.text.toString().trim()) } })
         val box = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }; root.addView(box)
-        androidx.lifecycle.lifecycleScope.launch {
+        lifecycleScope.launch {
             vm.state.collect { state ->
                 box.clear()
                 when (state) {
