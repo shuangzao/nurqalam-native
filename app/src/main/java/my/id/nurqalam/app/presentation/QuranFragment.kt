@@ -346,10 +346,30 @@ class SurahFragment : Fragment() {
                         highlight(-1, false)
                         status.text = "Murottal selesai. Barakallahu fiik."
                         updatePlayer(); setProgress(1f)
+                        (frame.getChildAt(frame.childCount - 1))?.let { bar ->
+                            bar.animate().alpha(0f)
+                                .translationY(ctx.dp(90).toFloat())
+                                .setDuration(320)
+                                .withEndAction { bar.visibility = View.GONE }
+                                .start()
+                        }
                         return
                     }
                     val a = ayat[index]
                     if (a.audio.isBlank()) { playAt(index + 1); return }
+                    // Player hanya muncul saat play diklik
+                    (frame.getChildAt(frame.childCount - 1))?.let { bar ->
+                        if (bar.visibility != View.VISIBLE) {
+                            bar.visibility = View.VISIBLE
+                            bar.alpha = 0f
+                            bar.translationY = ctx.dp(90).toFloat()
+                            bar.animate().alpha(1f).translationY(0f)
+                                .setDuration(360)
+                                .setInterpolator(
+                                    android.view.animation.DecelerateInterpolator())
+                                .start()
+                        }
+                    }
                     playingIndex = index; paused = false
                     highlight(index, true)
                     status.text = "Memutar ayat ${a.nomor} dari ${surah.ayat} • Al-Afasi"
@@ -432,6 +452,15 @@ class SurahFragment : Fragment() {
                 }
                 hero.addView(status)
                 headBox.addView(hero)
+                // Putar semua ayat dari atas
+                headBox.addView(
+                    my.id.nurqalam.app.presentation.components.NoorButton(
+                        ctx, "▶  Putar Semua Ayat"
+                    ) { playAt(0) }.apply {
+                        layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(54))
+                            .apply { topMargin = ctx.dp(12) }
+                    }
+                )
                 // Pengaturan baca global (berlaku semua surat)
                 headBox.addView(
                     my.id.nurqalam.app.presentation.components.NoorButton(
@@ -797,14 +826,32 @@ class SurahFragment : Fragment() {
                     cards[index] = card
                     card.addView(LinearLayout(ctx).apply {
                         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                        // Badge ayat: rosette ornamen islami + nomor
+                        addView(FrameLayout(ctx).apply {
+                            layoutParams = LinearLayout.LayoutParams(
+                                ctx.dp(52), ctx.dp(52))
+                            addView(RosetteView(ctx), FrameLayout.LayoutParams(-1, -1))
+                            addView(TextView(ctx).apply {
+                                text = "${a.nomor}"; textSize = 14f
+                                gravity = Gravity.CENTER
+                                fontFeatureSettings = "tnum"
+                                typeface = Typeface.create(
+                                    "sans-serif-medium", Typeface.NORMAL)
+                                setTextColor(ctx.color(R.color.accent))
+                                layoutParams = FrameLayout.LayoutParams(
+                                    -1, -1, Gravity.CENTER)
+                            })
+                        })
                         addView(TextView(ctx).apply {
-                            text = "${surah.nomor} : ${a.nomor}"; textSize = 12f
-                            letterSpacing = 0.08f
-                            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                            text = "۞ ${surah.latin} : ${a.nomor} ۞"
+                            textSize = 12f; letterSpacing = 0.08f
+                            typeface = Typeface.create(
+                                "sans-serif-medium", Typeface.NORMAL)
                             setTextColor(ctx.color(R.color.accent))
                             setBackgroundResource(R.drawable.bg_chip_pill)
                             setPadding(ctx.dp(12), ctx.dp(5), ctx.dp(12), ctx.dp(5))
                             layoutParams = LinearLayout.LayoutParams(-2, -2)
+                                .apply { leftMargin = ctx.dp(8) }
                         })
                         addView(View(ctx).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) })
                         // Putar dari ayat ini
