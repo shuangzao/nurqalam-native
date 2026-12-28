@@ -91,17 +91,17 @@ fun Context.arabText(text: String, size: Float = 28f): TextView = TextView(this)
 }
 
 // ── Page header: eyebrow + big title + 3D icon in gold circle ────────────
-fun Context.pageHeader(eyebrow: String, title: String, sub: String? = null, icon: Int? = null): LinearLayout =
+fun Context.pageHeader(eyebrowText: String, titleText: String, subText: String? = null, icon: Int? = null): LinearLayout =
     LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(20) }
         addView(LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-            addView(eyebrow(eyebrow))
-            addView(title(title, 32f).apply { layoutParams = LinearLayout.LayoutParams(-1, -2) })
-            if (sub != null) addView(TextView(context).apply {
-                text = sub; textSize = 14f; setTextColor(color(R.color.muted))
+            addView(eyebrow(eyebrowText))
+            addView(title(titleText, 32f).apply { layoutParams = LinearLayout.LayoutParams(-1, -2) })
+            if (subText != null) addView(TextView(context).apply {
+                text = subText; textSize = 14f; setTextColor(color(R.color.muted))
                 setLineSpacing(0f, 1.4f)
                 layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) }
             })
@@ -394,7 +394,7 @@ fun Context.skeleton(heightDp: Int = 76): View = View(this).apply {
 
 fun View.snack(text: String) = Snackbar.make(this, text, Snackbar.LENGTH_SHORT).show()
 
-fun Context.bottomSheet(title: String, body: String) {
+fun Context.bottomSheet(sheetTitle: String, body: String) {
     val sheet = BottomSheetDialog(this)
     val content = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
@@ -405,7 +405,7 @@ fun Context.bottomSheet(title: String, body: String) {
                 gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = dp(20)
             }
         })
-        addView(title(title, 22f))
+        addView(title(sheetTitle, 22f))
         addView(sub(body))
         addView(primaryButton("Tutup") { sheet.dismiss() })
     }
