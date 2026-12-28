@@ -1443,7 +1443,7 @@ class KalenderFragment : Fragment() {
             "Ramadhan", "Syawal", "Dzulqaidah", "Dzulhijjah"
         )
         val hariNama = listOf("Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min")
-        val peristiwa = mapOf(
+        val peristiwa: Map<Pair<Int, Int>, String> = mapOf(
             (1 to 1) to "Tahun Baru Hijriah",
             (1 to 10) to "Hari Asyura",
             (3 to 12) to "Maulid Nabi Muhammad ﷺ",
