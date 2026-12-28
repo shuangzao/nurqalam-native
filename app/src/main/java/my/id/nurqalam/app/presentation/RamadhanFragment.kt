@@ -361,8 +361,8 @@ class KhatamFragment : Fragment() {
         val label = ctx.sub("")
         box.addView(label)
 
-        lateinit var stepper: NoorStepper
-        lateinit var grid: NoorDayGrid
+        var stepper: NoorStepper? = null
+        var grid: NoorDayGrid? = null
 
         fun refresh() {
             val juz = repo.intGet("khatam_juz").coerceIn(0, 30)
@@ -384,8 +384,8 @@ class KhatamFragment : Fragment() {
                 else -> "Sisa ${30 - juz} juz. Agar khatam tepat waktu, " +
                     "baca sekitar ${String.format(Locale.US, "%.1f", perHari).replace('.', ',')} juz per hari."
             }
-            if (::stepper.isInitialized && stepper.value != juz) stepper.value = juz
-            if (::grid.isInitialized) grid.render()
+            stepper?.let { if (it.value != juz) it.value = juz }
+            grid?.render()
         }
 
         box.addView(ctx.sectionHeader("Juz Selesai"))
@@ -396,7 +396,7 @@ class KhatamFragment : Fragment() {
             repo.intSet("khatam_juz", v)
             refresh()
         }
-        box.addView(stepper)
+        box.addView(stepper!!)
 
         box.addView(ctx.sectionHeader("Peta 30 Juz", "Ketuk juz terakhir yang selesai"))
         grid = NoorDayGrid(
@@ -407,7 +407,7 @@ class KhatamFragment : Fragment() {
             repo.intSet("khatam_juz", if (juz == now) juz - 1 else juz)
             refresh()
         }
-        box.addView(grid)
+        box.addView(grid!!)
         refresh()
 
         box.addView(NoorButton(ctx, "Buka Al-Qur'an", NoorButtonStyle.GOLD) {
