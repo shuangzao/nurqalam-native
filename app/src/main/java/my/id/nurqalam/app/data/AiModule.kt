@@ -78,8 +78,8 @@ object AiModule {
     }
 
     fun remove(ctx: Context) {
+        // Riwayat chat TIDAK ikut hilang saat modul dihapus/diperbarui.
         dir(ctx).listFiles()?.forEach { it.delete() }
-        clearHistory(ctx)
     }
 
     private fun deviceId(ctx: Context): String {
@@ -153,9 +153,9 @@ object AiModule {
 
     fun saveHistory(ctx: Context, items: List<JSONObject>) {
         val arr = JSONArray()
-        items.takeLast(24).forEach { arr.put(it) }
+        items.takeLast(100).forEach { arr.put(it) }
         ctx.getSharedPreferences("nurqalam", Context.MODE_PRIVATE)
-            .edit().putString("ai_history", arr.toString()).apply()
+            .edit().putString("ai_history", arr.toString()).commit()
     }
 
     fun loadHistory(ctx: Context): List<JSONObject> {
@@ -169,6 +169,6 @@ object AiModule {
 
     fun clearHistory(ctx: Context) {
         ctx.getSharedPreferences("nurqalam", Context.MODE_PRIVATE)
-            .edit().remove("ai_history").apply()
+            .edit().remove("ai_history").commit()
     }
 }

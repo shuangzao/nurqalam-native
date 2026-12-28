@@ -104,14 +104,18 @@ fun Context.noorMarkdown(
             if (level >= 2) out.span(ForegroundColorSpan(color(R.color.accent)), start)
             continue
         }
-        // Kutipan > ...
+        // Kutipan > ... — blok rapi: bar aksen membulat + latar lembut
         if (s.startsWith(">")) {
             newline()
             val start = out.length
             appendInlineTo(out, s.removePrefix(">").trim())
-            out.span(QuoteSpan(color(R.color.accent)), start)
-            out.span(StyleSpan(Typeface.ITALIC), start)
-            out.span(ForegroundColorSpan(color(R.color.muted)), start)
+            out.span(
+                NoorQuoteSpan(
+                    color(R.color.accent), color(R.color.surface),
+                    dp(3).toFloat(), dp(12).toFloat(), dp(6).toFloat()
+                ), start
+            )
+            out.span(ForegroundColorSpan(color(R.color.text)), start)
             continue
         }
         // Checkbox - [ ] / - [x]
@@ -203,15 +207,16 @@ private fun Context.appendInlineTo(out: SpannableStringBuilder, s: String) {
                 out.span(ForegroundColorSpan(color(R.color.accent)), start)
                 out.span(UnderlineSpan(), start)
             }
-            t.startsWith("[") -> { // sitasi dalil: pill emas membulat, bisa diklik
+            t.startsWith("[") -> { // sitasi dalil: pill dark netral membulat, bisa diklik
                 val label = "۞ " + t.trim('[', ']').trim()
                 out.append(label)
                 out.span(
                     CitationPillSpan(
                         label,
-                        color(R.color.accent_soft),
-                        color(R.color.accent),
-                        dp(9).toFloat(), dp(3).toFloat()
+                        color(R.color.surface2),
+                        color(R.color.text),
+                        color(R.color.hairline),
+                        dp(7).toFloat(), dp(2).toFloat()
                     ), start
                 )
                 val qs = Regex("QS\\.?\\s*(\\d{1,3})\\s*[:.]\\s*(\\d{1,3})")
@@ -267,18 +272,19 @@ private fun Context.appendPlain(out: SpannableStringBuilder, s: String) {
     if (pos < s.length) out.append(s.substring(pos))
 }
 
-/** Pill emas membulat untuk sitasi [QS]/[HR]: bg lembut, stroke emas
- *  tipis, teks emas tebal — bukan kotak highlight polos. */
+/** Pill dark netral membulat untuk sitasi [QS]/[HR]: bg surface2,
+ *  stroke hairline tipis, teks terang tebal — matching bg chat. */
 private class CitationPillSpan(
     private val label: String,
     private val bg: Int,
     private val fg: Int,
+    private val stroke: Int,
     private val padH: Float,
     private val padV: Float
 ) : ReplacementSpan() {
     private fun styled(paint: Paint): Paint = Paint(paint).apply {
         typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        textSize = paint.textSize * 0.88f
+        textSize = paint.textSize * 0.82f
         isAntiAlias = true
     }
 
@@ -310,8 +316,7 @@ private class CitationPillSpan(
             color = bg; style = Paint.Style.FILL
         })
         canvas.drawRoundRect(rect, r, r, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = fg; style = Paint.Style.STROKE; strokeWidth = padV * 0.45f
-            alpha = 160
+            color = stroke; style = Paint.Style.STROKE; strokeWidth = padV * 0.45f
         })
         p.color = fg
         canvas.drawText(label, x + padH, y.toFloat(), p)
@@ -323,3 +328,41 @@ private class ArabicSpan(private val typeface: Typeface) : MetricAffectingSpan()
     override fun updateMeasureState(paint: TextPaint) { paint.typeface = typeface }
 }
 
+
+/** Blockquote premium: latar surface membulat + bar aksen kiri,
+ *  teks menjorok rapi mengikuti baris berikutnya (hanging indent). */
+private class NoorQuoteSpan(
+    private val bar: Int,
+    private val bg: Int,
+    private val barWidth: Float,
+    private val gap: Float,
+    private val padV: Float
+) : LeadingMarginSpan {
+    override fun getLeadingMargin(first: Boolean): Int = (barWidth + gap).toInt()
+
+    override fun drawLeadingMargin(
+        c: Canvas, p: Paint, x: Int, dir: Int, top: Int, baseline: Int,
+        bottom: Int, text: CharSequence?, start: Int, end: Int,
+        first: Boolean, layout: android.text.Layout?
+    ) {
+        val left = if (dir > 0) x.toFloat() else x - barWidth - gap
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        // Latar lembut selebar area teks
+        paint.color = bg; paint.style = Paint.Style.FILL
+        val w = (layout?.width ?: 0).toFloat()
+        if (w > 0) {
+            val r = padV * 1.6f
+            c.drawRoundRect(
+                RectF(left, top.toFloat(), left + w, bottom.toFloat()),
+                r, r, paint
+            )
+        }
+        // Bar aksen membulat
+        paint.color = bar
+        val r = barWidth / 2f
+        c.drawRoundRect(
+            RectF(left, top + padV * 0.4f, left + barWidth, bottom - padV * 0.4f),
+            r, r, paint
+        )
+    }
+}

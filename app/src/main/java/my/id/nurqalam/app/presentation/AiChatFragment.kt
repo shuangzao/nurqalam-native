@@ -52,6 +52,25 @@ class AiChatFragment : Fragment() {
     private val history = mutableListOf<Pair<String, String>>()
     private val saved = mutableListOf<JSONObject>()
     private val harnessCache = mutableMapOf<String, AiHarness.Result>()
+    private var sugBar: android.widget.HorizontalScrollView? = null
+    private var sugRow: LinearLayout? = null
+
+    /** Satu bar saran saja (tidak dobel): isi diganti saran pendalaman. */
+    private fun updateSuggestions(items: List<String>) {
+        val row = sugRow ?: return
+        val ctx = context ?: return
+        val clean = items.map { it.trim() }.filter { it.isNotBlank() }
+            .distinct().take(4)
+        if (clean.isEmpty()) return
+        row.removeAllViews()
+        clean.forEach { q ->
+            row.addView(sparkleChip(q) { send(q) }.apply {
+                (layoutParams as LinearLayout.LayoutParams).rightMargin = ctx.dp(8)
+            })
+        }
+        sugBar?.visibility = View.VISIBLE
+        sugBar?.scrollTo(0, 0)
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
@@ -63,6 +82,7 @@ class AiChatFragment : Fragment() {
     }
 
     override fun onDestroyView() {
+        context?.let { if (saved.isNotEmpty()) AiModule.saveHistory(it, saved) }
         typingJob?.cancel()
         tts?.stop(); tts?.shutdown(); tts = null
         (activity as? MainActivity)?.setBottomNavVisible(true)
@@ -290,8 +310,10 @@ class AiChatFragment : Fragment() {
         }
         scroll.post { scrollToBottom(false) }
 
-        // Suggestion selalu ada di atas input (horizontal scroll)
+        // Satu bar saran di atas input; sembunyi saat kartu awal tampil
+        // (agar tidak dobel), muncul setelah chat berjalan.
         val sugBar = android.widget.HorizontalScrollView(ctx).apply {
+            visibility = if (history.isEmpty()) View.GONE else View.VISIBLE
             isHorizontalScrollBarEnabled = false
             overScrollMode = View.OVER_SCROLL_NEVER
             setPadding(ctx.dp(8), ctx.dp(6), ctx.dp(8), ctx.dp(2))
@@ -303,6 +325,7 @@ class AiChatFragment : Fragment() {
             })
         }
         sugBar.addView(sugRow)
+        this.sugBar = sugBar; this.sugRow = sugRow
         root.addView(sugBar)
         // Input pill + tombol kirim lingkaran emas
         root.addView(ctx.hairline())
@@ -432,10 +455,9 @@ class AiChatFragment : Fragment() {
             }
             .tonal("Hapus Modul AI") {
                 NoorSheet(ctx, "Hapus Modul AI?",
-                    "Fitur Tanya Nura dan riwayat chat akan dihapus dari perangkat.")
+                    "Fitur Tanya Nura akan dihapus. Riwayat chat tetap tersimpan.")
                     .primary("Ya, Hapus") {
                         AiModule.remove(ctx)
-                        history.clear(); saved.clear()
                         rebuild()
                     }
                     .tonal("Batal") {}
@@ -572,28 +594,6 @@ class AiChatFragment : Fragment() {
                 row.addView(pillBtn(label, gold = true) { openAction(key) })
             }
             extra.addView(row)
-        }
-        // Saran pertanyaan lanjutan
-        val sug = o.optJSONArray("suggestions") ?: JSONArray()
-        if (sug.length() > 0) {
-            val hscroll = android.widget.HorizontalScrollView(ctx).apply {
-                isHorizontalScrollBarEnabled = false
-                overScrollMode = View.OVER_SCROLL_NEVER
-                layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
-                    topMargin = ctx.dp(8)
-                }
-            }
-            val col = LinearLayout(ctx).apply {
-                orientation = LinearLayout.HORIZONTAL
-            }
-            for (i in 0 until sug.length()) {
-                val s = sug.getString(i)
-                col.addView(sparkleChip(s) { send(s) }.apply {
-                    (layoutParams as LinearLayout.LayoutParams).rightMargin = ctx.dp(8)
-                })
-            }
-            hscroll.addView(col)
-            extra.addView(hscroll)
         }
         messagesBox.addView(wrap)
         if (animate) {
@@ -742,7 +742,7 @@ class AiChatFragment : Fragment() {
         }
         val chevron = ImageView(ctx).apply {
             setImageResource(R.drawable.ic_lucide_chevron_right)
-            setColorFilter(ctx.color(R.color.accent))
+            setColorFilter(ctx.color(R.color.muted))
             rotation = 90f
             layoutParams = LinearLayout.LayoutParams(ctx.dp(18), ctx.dp(18)).apply {
                 leftMargin = ctx.dp(6)
@@ -760,8 +760,8 @@ class AiChatFragment : Fragment() {
             addView(TextView(ctx).apply {
                 text = "$openLabel  ›"; textSize = 12.5f
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                setTextColor(ctx.color(R.color.on_accent))
-                background = ctx.noorBg(R.color.accent, 999)
+                setTextColor(ctx.color(R.color.on_pill))
+                background = ctx.noorBg(R.color.pill, 999)
                 setPadding(ctx.dp(14), ctx.dp(7), ctx.dp(14), ctx.dp(7))
                 isClickable = true; isFocusable = true; pressScale()
                 layoutParams = LinearLayout.LayoutParams(-2, -2).apply {
@@ -773,9 +773,9 @@ class AiChatFragment : Fragment() {
         var expanded = false
         return LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            background = ctx.noorBg(
-                if (kind == "ayat") R.color.emerald_deep else R.color.surface,
-                18, 0xFF3A2E14.toInt())
+            // Dark netral matching bg chat: semua jenis kartu sama,
+            // tanpa hijau emerald / border coklat yang tidak nyambung.
+            background = ctx.noorBg(R.color.surface, 18, R.color.hairline)
             setPadding(ctx.dp(10), ctx.dp(9), ctx.dp(10), ctx.dp(9))
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
                 topMargin = ctx.dp(6)
@@ -786,13 +786,13 @@ class AiChatFragment : Fragment() {
                 isClickable = true; isFocusable = true; pressScale()
                 contentDescription = o.optString("title")
                 addView(FrameLayout(ctx).apply {
-                    background = ctx.noorBg(R.color.accent_soft, 999, 0xFF3A2E14.toInt())
+                    background = ctx.noorBg(R.color.surface2, 999, R.color.hairline)
                     layoutParams = LinearLayout.LayoutParams(ctx.dp(38), ctx.dp(38)).apply {
                         rightMargin = ctx.dp(10)
                     }
                     addView(ImageView(ctx).apply {
                         setImageResource(icon)
-                        setColorFilter(ctx.color(R.color.accent))
+                        setColorFilter(ctx.color(R.color.text))
                         layoutParams = FrameLayout.LayoutParams(
                             ctx.dp(18), ctx.dp(18), Gravity.CENTER)
                     })
@@ -808,8 +808,8 @@ class AiChatFragment : Fragment() {
                             textSize = 10.5f; letterSpacing = 0.04f
                             includeFontPadding = false
                             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                            setTextColor(ctx.color(R.color.accent))
-                            background = ctx.noorBg(R.color.accent_soft, 999, 0xFF3A2E14.toInt())
+                            setTextColor(ctx.color(R.color.text))
+                            background = ctx.noorBg(R.color.surface2, 999, R.color.hairline)
                             setPadding(ctx.dp(8), ctx.dp(3), ctx.dp(8), ctx.dp(3))
                         })
                         addView(TextView(ctx).apply {
@@ -906,6 +906,7 @@ class AiChatFragment : Fragment() {
         if (question.isBlank()) return
         input.setText("")
         emptyBox.visibility = View.GONE
+        sugBar?.visibility = View.VISIBLE
         addUserBubble(question)
         // Perintah "buka kiblat" dsb: fitur langsung terbuka otomatis
         val cmd = Regex(
@@ -924,15 +925,14 @@ class AiChatFragment : Fragment() {
             }
             history += "user" to question
             saved += JSONObject().put("role", "user").put("text", question)
-            if (aiPrefs().getString("riwayat", "Simpan") == "Simpan")
-                AiModule.saveHistory(ctx, saved)
+            AiModule.saveHistory(ctx, saved)
             scrollToBottom(false)
             openAction(key)
             return
         }
         history += "user" to question
         saved += JSONObject().put("role", "user").put("text", question)
-        if (aiPrefs().getString("riwayat", "Simpan") == "Simpan") AiModule.saveHistory(ctx, saved)
+        AiModule.saveHistory(ctx, saved)
         scrollToBottom()
 
         sending = true
@@ -983,6 +983,15 @@ class AiChatFragment : Fragment() {
                     cited.any { it.first == r.surah && it.second == r.ayat }
                 }.take(4)
                 val actions = (parsed.actions + found.actions).distinct().take(3)
+                // Pendalaman tidak boleh kosong: fallback bila AI lupa tag saran
+                val followUps = parsed.suggestions.ifEmpty {
+                    listOf(
+                        "Jelaskan lebih dalam",
+                        "Apa dalil lengkapnya?",
+                        "Contoh praktiknya gimana?",
+                        "Ada pendapat ulama lain?"
+                    )
+                }
                 val o = JSONObject()
                     .put("role", "assistant")
                     .put("text", parsed.text)
@@ -999,13 +1008,14 @@ class AiChatFragment : Fragment() {
                         }
                     })
                     .put("actions", JSONArray(actions))
-                    .put("suggestions", JSONArray(parsed.suggestions))
+                    .put("suggestions", JSONArray(followUps))
                 if (!isAdded) return@launch
                 messagesBox.removeView(typing)
                 history += "assistant" to parsed.text
                 saved += o
-                if (aiPrefs().getString("riwayat", "Simpan") == "Simpan") AiModule.saveHistory(ctx, saved)
+                AiModule.saveHistory(ctx, saved)
                 addAiBubble(o)
+                updateSuggestions(followUps)
                 if (aiPrefs().getString("suara", "Mati") == "Nyala") {
                     if (tts == null) tts = android.speech.tts.TextToSpeech(ctx) { st ->
                         if (st == android.speech.tts.TextToSpeech.SUCCESS) {
