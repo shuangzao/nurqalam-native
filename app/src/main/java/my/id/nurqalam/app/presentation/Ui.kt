@@ -101,9 +101,9 @@ fun Context.arabText(text: String, size: Float = 28f): TextView = TextView(this)
     this.text = text; textSize = size; gravity = Gravity.END
     typeface = arabTypeface()
     includeFontPadding = true
-    setLineSpacing(0f, 2.0f); setTextColor(color(R.color.text))
+    setLineSpacing(0f, 1.55f); setTextColor(color(R.color.text))
     layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
-        topMargin = dp(10); bottomMargin = dp(10)
+        topMargin = dp(6); bottomMargin = dp(6)
     }
 }
 
