@@ -250,30 +250,37 @@ class NoorDownloadStatus(ctx: Context) : LinearLayout(ctx) {
         addView(percentView); addView(detailView); addView(bar); addView(statusView)
     }
 
-    private fun paint(percent: Int, detail: String, status: String) {
-        val pct = percent.coerceIn(0, 100)
-        percentView.text = "$pct%"
-        bar.progress = pct * 10
+    private fun paint(percent: Float, detail: String, status: String) {
+        val pct = percent.coerceIn(0f, 100f)
+        // Desimal 1 angka: 55/6.236 = 0,9% (bukan 0% bug integer).
+        percentView.text = if (pct >= 100f) "100%"
+            else "%.1f%%".format(pct).replace('.', ',')
+        bar.progress = (pct * 10).toInt().coerceAtLeast(
+            if (pct > 0f) 4 else 0)
         detailView.text = detail
         statusView.text = status
     }
+    private fun paint(percent: Int, detail: String, status: String) =
+        paint(percent.toFloat(), detail, status)
 
     /** Progres byte real: persen + "1,2 MB dari 3,8 MB". */
     fun showBytes(done: Long, total: Long, label: String) {
         if (total > 0) paint(
-            (done * 100 / total).toInt(),
+            done * 100f / total,
             "${formatBytes(done)} dari ${formatBytes(total)}", label
         ) else paint(0, "${formatBytes(done)} terunduh", label)
     }
 
     /** Progres hitungan real: persen + "1.240 dari 6.236 ayat". */
     fun showCount(done: Int, total: Int, unit: String, label: String) {
-        val pct = if (total > 0) done * 100 / total else 0
+        val pct = if (total > 0) done * 100f / total else 0f
         val fmt = java.text.NumberFormat.getInstance(java.util.Locale("id", "ID"))
         paint(pct, "${fmt.format(done)} dari ${fmt.format(total)} $unit", label)
     }
 
     fun showPercent(percent: Int, detail: String, label: String) =
+        paint(percent, detail, label)
+    fun showPercent(percent: Float, detail: String, label: String) =
         paint(percent, detail, label)
 
     fun success(detail: String, label: String) {
