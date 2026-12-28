@@ -280,7 +280,7 @@ class TrackerFragment : Fragment() {
                 root.addView(ctx.sub("Tiga hal yang kamu syukuri hari ini"))
                 val inputs = (1..3).map { i ->
                     NoorTextField(ctx, "Syukur $i…", label = "Syukur $i").apply {
-                        setText(repo.strGet("jurnal_${today}_$i") ?: "")
+                        text = repo.strGet("jurnal_${today}_$i") ?: ""
                     }.also { root.addView(it) }
                 }
                 val status = ctx.sub("")
