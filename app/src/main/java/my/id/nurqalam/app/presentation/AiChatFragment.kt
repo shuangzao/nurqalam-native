@@ -185,12 +185,8 @@ class AiChatFragment : Fragment() {
         header.addView(circleBtn(R.drawable.ic_lucide_chevron_left, "Kembali") {
             parentFragmentManager.popBackStack()
         })
-        header.addView(ImageView(ctx).apply {
-            setImageResource(R.drawable.ic3d3_ai)
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            layoutParams = LinearLayout.LayoutParams(ctx.dp(42), ctx.dp(42)).apply {
-                leftMargin = ctx.dp(12)
-            }
+        header.addView(nuraAvatar(42, "idle").apply {
+            (layoutParams as LinearLayout.LayoutParams).leftMargin = ctx.dp(12)
         })
         header.addView(LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
@@ -238,12 +234,10 @@ class AiChatFragment : Fragment() {
 
         // Empty state: sambutan + saran pertanyaan dari modul
         emptyBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
-        emptyBox.addView(ImageView(ctx).apply {
-            setImageResource(R.drawable.ic3d3_ai)
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            layoutParams = LinearLayout.LayoutParams(ctx.dp(88), ctx.dp(88)).apply {
+        emptyBox.addView(nuraAvatar(96, "idle").apply {
+            (layoutParams as LinearLayout.LayoutParams).apply {
                 gravity = Gravity.CENTER_HORIZONTAL
-                topMargin = ctx.dp(18); bottomMargin = ctx.dp(12)
+                topMargin = ctx.dp(14); bottomMargin = ctx.dp(10)
             }
         })
         emptyBox.addView(ctx.title("Assalamu'alaikum", 26f).apply {
@@ -328,6 +322,28 @@ class AiChatFragment : Fragment() {
         inputRow.addView(sendBtn)
         root.addView(inputRow)
         return root
+    }
+
+    /** Avatar Nura GIF per state: idle | thinking | confused | happy.
+     *  AnimatedImageDrawable (API 28+), fallback gambar statis. */
+    private fun nuraAvatar(sizeDp: Int, state: String = "idle"): ImageView {
+        val ctx = requireContext()
+        return ImageView(ctx).apply {
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            contentDescription = "Nura"
+            layoutParams = LinearLayout.LayoutParams(ctx.dp(sizeDp), ctx.dp(sizeDp))
+            val gif = if (android.os.Build.VERSION.SDK_INT >= 28) runCatching {
+                val source = android.graphics.ImageDecoder.createSource(
+                    ctx.assets, "nura/$state.gif")
+                android.graphics.ImageDecoder.decodeDrawable(source)
+                    as? android.graphics.drawable.AnimatedImageDrawable
+            }.getOrNull() else null
+            if (gif != null) {
+                gif.repeatCount =
+                    android.graphics.drawable.AnimatedImageDrawable.REPEAT_INFINITE
+                setImageDrawable(gif); gif.start()
+            } else setImageResource(R.drawable.ic3d3_ai)
+        }
     }
 
     private fun circleBtn(icon: Int, desc: String, onClick: () -> Unit): FrameLayout {
@@ -482,11 +498,7 @@ class AiChatFragment : Fragment() {
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
                 bottomMargin = ctx.dp(6)
             }
-            addView(ImageView(ctx).apply {
-                setImageResource(R.drawable.ic3d3_ai)
-                scaleType = ImageView.ScaleType.FIT_CENTER
-                layoutParams = LinearLayout.LayoutParams(ctx.dp(26), ctx.dp(26))
-            })
+            addView(nuraAvatar(30, if (animate) "happy" else "idle"))
             addView(TextView(ctx).apply {
                 text = "Nura"; textSize = 13f
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
@@ -983,6 +995,9 @@ class AiChatFragment : Fragment() {
                 bottomMargin = ctx.dp(14)
             }
         }
+        row.addView(nuraAvatar(40, "thinking").apply {
+            (layoutParams as LinearLayout.LayoutParams).rightMargin = ctx.dp(10)
+        })
         val dots = (0..2).map {
             View(ctx).apply {
                 background = ctx.noorBg(R.color.accent, 999)
@@ -1025,6 +1040,7 @@ class AiChatFragment : Fragment() {
                 bottomMargin = ctx.dp(18)
             }
         }
+        wrap.addView(nuraAvatar(44, "confused"))
         wrap.addView(TextView(ctx).apply {
             text = message; textSize = 14.5f
             setLineSpacing(0f, 1.5f)
