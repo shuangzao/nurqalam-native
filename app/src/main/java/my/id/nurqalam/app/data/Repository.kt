@@ -172,6 +172,13 @@ class Repository @javax.inject.Inject constructor(
         db.dao().insert(BookmarkEntity(key)); return true
     }
 
+    /** Mode uji coba Lock Ramadhan, default AKTIF sekarang. */
+    fun ramadhanTrial(): Boolean = prefs.getBoolean("ramadhan_trial", true)
+    fun setRamadhanTrial(v: Boolean) =
+        prefs.edit().putBoolean("ramadhan_trial", v).apply()
+    fun ramadhanLockActive(): Boolean =
+        my.id.nurqalam.app.domain.RamadhanLock.isActive(ramadhanTrial())
+
     fun trackerGet(key: String): Boolean = prefs.getBoolean(key, false)
     fun trackerSet(key: String, v: Boolean) = prefs.edit().putBoolean(key, v).apply()
     fun intGet(key: String, def: Int = 0) = prefs.getInt(key, def)

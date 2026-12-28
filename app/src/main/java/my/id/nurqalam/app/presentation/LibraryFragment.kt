@@ -87,7 +87,7 @@ class LibraryFragment : Fragment() {
                     Item(R.drawable.ic3d2_quran, "Al-Qur'an", "quran surah juz") { act.push(QuranFragment()) },
                     Item(R.drawable.ic3d2_buku, "Cari Ayat", "cari ayat kata kunci") { act.push(CariAyatFragment()) },
                     Item(R.drawable.ic3d2_buku, "Bookmark Ayat", "bookmark ayat tersimpan") { act.push(BookmarkFragment()) },
-                    Item(R.drawable.ic3d2_kuis, "Kuis Islami", "kuis islami sambung ayat") { act.push(KuisFragment()) },
+                    Item(R.drawable.ic3d2_kuis, "Kuis Islami", "kuis islami sambung ayat") { if (Repository(ctx).ramadhanLockActive()) root.snack("Terkunci selama Lock Ramadhan, fokus ibadah dulu") else act.push(KuisFragment()) },
                     Item(R.drawable.ic3d2_radio, "Radio Murottal", "radio murottal audio") { act.push(RadioFragment()) }
                 ),
                 "Tracker & Jurnal" to listOf(
@@ -98,7 +98,7 @@ class LibraryFragment : Fragment() {
                 ),
                 "Keluarga & Anak" to listOf(
                     Item(R.drawable.ic3d2_buku, "Hijaiyah Anak", "anak hijaiyah huruf") { act.push(HijaiyahFragment()) },
-                    Item(R.drawable.ic3d2_bayi, "Nama Bayi", "nama bayi islami") { act.push(NamaBayiFragment()) }
+                    Item(R.drawable.ic3d2_bayi, "Nama Bayi", "nama bayi islami") { if (Repository(ctx).ramadhanLockActive()) root.snack("Terkunci selama Lock Ramadhan, fokus ibadah dulu") else act.push(NamaBayiFragment()) }
                 )
             )
             groups.forEach { (kategori, items) ->

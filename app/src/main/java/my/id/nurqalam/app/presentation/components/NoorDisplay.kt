@@ -69,6 +69,7 @@ class NoorProgress(ctx: Context, max: Int = 100) : FrameLayout(ctx) {
 class NoorDayGrid(
     ctx: Context,
     private val isDone: (Int) -> Boolean,
+    private val today: Int = 0,
     private val onToggle: (Int) -> Unit
 ) : LinearLayout(ctx) {
 
@@ -124,10 +125,11 @@ class NoorDayGrid(
                 chunk.forEach { day ->
                     val done = isDone(day)
                     addView(FrameLayout(ctx).apply {
-                        background = if (done)
-                            ctx.noorBg(R.color.accent, 14)
-                        else
-                            ctx.noorBg(R.color.surface2, 14, R.color.hairline)
+                        background = when {
+                            done -> ctx.noorBg(R.color.accent, 14)
+                            day == today -> ctx.noorBg(R.color.accent_soft, 14, R.color.accent, 2)
+                            else -> ctx.noorBg(R.color.surface2, 14, R.color.hairline)
+                        }
                         isClickable = true; isFocusable = true; pressScale()
                         contentDescription = "Hari ke-$day" +
                             if (done) ", selesai" else ", belum"

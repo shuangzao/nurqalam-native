@@ -22,6 +22,8 @@ import my.id.nurqalam.app.presentation.components.NoorDayGrid
 import my.id.nurqalam.app.presentation.components.NoorProgress
 import my.id.nurqalam.app.presentation.components.NoorSegmented
 import my.id.nurqalam.app.presentation.components.NoorStepper
+import my.id.nurqalam.app.domain.RamadhanLock
+import my.id.nurqalam.app.presentation.components.NoorSwitch
 import my.id.nurqalam.app.presentation.components.statRow
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -179,6 +181,37 @@ class RamadhanFragment : Fragment() {
             }))
         })
 
+        // Lock Ramadhan: otomatis aktif bulan puasa, uji coba aktif sekarang
+        val lockActive = repo.ramadhanLockActive()
+        val hijri = RamadhanLock.hijri()
+        val lockBox = ctx.sectionBox(topDp = 14)
+        val lockCard = ctx.card()
+        lockCard.addView(LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            addView(LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+                addView(ctx.eyebrow(if (lockActive) "Lock Ramadhan Aktif" else "Lock Ramadhan"))
+                addView(TextView(ctx).apply {
+                    text = when {
+                        RamadhanLock.isRamadhan() ->
+                            "Bulan puasa • hari ke-${RamadhanLock.ramadhanDay()} Ramadhan ${hijri.first} H"
+                        repo.ramadhanTrial() ->
+                            "Mode uji coba aktif sekarang • ${hijri.third}/${hijri.second}/${hijri.first} H"
+                        else -> "Aktif otomatis saat 1 Ramadhan, tanpa server"
+                    }
+                    textSize = 14f; setLineSpacing(0f, 1.4f)
+                    setTextColor(ctx.color(R.color.muted))
+                })
+            })
+            addView(NoorSwitch(ctx, checked = repo.ramadhanTrial()) { v ->
+                repo.setRamadhanTrial(v)
+                root.snack(if (v) "Mode uji coba Lock Ramadhan aktif" else "Mode uji coba mati, lock hanya saat Ramadhan")
+            })
+        })
+        lockBox.addView(lockCard)
+        root.addView(lockBox)
+
         // Menu 5 layar
         val menuBox = ctx.sectionBox(bottomDp = 8)
         menuBox.addView(ctx.sectionHeader("Menu Ramadhan", "Tiap fitur layarnya sendiri"))
@@ -270,7 +303,7 @@ class PuasaFragment : Fragment() {
 
         box.addView(ctx.sectionHeader("Catatan 30 Hari"))
         lateinit var grid: NoorDayGrid
-        grid = NoorDayGrid(ctx, isDone = { repo.trackerGet("puasa_$it") }) { day ->
+        grid = NoorDayGrid(ctx, isDone = { repo.trackerGet("puasa_$it") }, today = RamadhanLock.ramadhanDay().takeIf { it > 0 } ?: Calendar.getInstance().get(Calendar.DAY_OF_MONTH)) { day ->
             repo.trackerSet("puasa_$day", !repo.trackerGet("puasa_$day"))
             refresh()
         }
@@ -343,7 +376,7 @@ class TarawihFragment : Fragment() {
 
         box.addView(ctx.sectionHeader("Catatan 30 Malam"))
         lateinit var grid: NoorDayGrid
-        grid = NoorDayGrid(ctx, isDone = { repo.trackerGet("tarawih_$it") }) { day ->
+        grid = NoorDayGrid(ctx, isDone = { repo.trackerGet("tarawih_$it") }, today = RamadhanLock.ramadhanDay().takeIf { it > 0 } ?: Calendar.getInstance().get(Calendar.DAY_OF_MONTH)) { day ->
             repo.trackerSet("tarawih_$day", !repo.trackerGet("tarawih_$day"))
             refresh()
         }
