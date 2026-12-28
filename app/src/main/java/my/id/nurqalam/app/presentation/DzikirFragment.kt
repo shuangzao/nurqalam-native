@@ -15,6 +15,7 @@ import android.widget.TextView
 import androidx.fragment.app.Fragment
 import my.id.nurqalam.app.R
 import my.id.nurqalam.app.data.Repository
+import my.id.nurqalam.app.presentation.components.noorBg
 
 class DzikirFragment : Fragment() {
     private val bacaan = listOf(
