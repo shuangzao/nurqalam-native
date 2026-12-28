@@ -68,11 +68,14 @@ class Repository(ctx: Context) {
         }
         val o = JSONObject(raw).getJSONObject("data")
         val surah = Surah(o.getInt("nomor"), o.getString("nama"), o.getString("namaLatin"),
-            o.getInt("jumlahAyat"), o.getString("arti"), o.getString("tempatTurun"))
+            o.getInt("jumlahAyat"), o.getString("arti"), o.getString("tempatTurun"),
+            o.optString("deskripsi").replace(Regex("<[^>]+>"), ""))
         val arr = o.getJSONArray("ayat")
         val ayat = (0 until arr.length()).map {
             val a = arr.getJSONObject(it)
-            Ayat(a.getInt("nomorAyat"), a.getString("teksArab"), a.getString("teksLatin"), a.getString("teksIndonesia"))
+            Ayat(a.getInt("nomorAyat"), a.getString("teksArab"), a.getString("teksLatin"),
+                a.getString("teksIndonesia"),
+                a.optJSONObject("audio")?.optString("05") ?: "")
         }
         return surah to ayat
     }

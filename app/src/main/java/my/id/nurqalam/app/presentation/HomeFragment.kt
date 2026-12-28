@@ -38,7 +38,7 @@ class HomeFragment : Fragment() {
         val repo = Repository(ctx)
 
         // ── App bar: logo + nama + lokasi ────────────────────────────────
-        val appBarBox = ctx.sectionBox(topDp = 18, bottomDp = 20)
+        val appBarBox = ctx.sectionBox(topDp = 14, bottomDp = 16)
         root.addView(appBarBox)
         appBarBox.addView(LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
@@ -165,7 +165,7 @@ class HomeFragment : Fragment() {
         root.addView(ctx.sectionBox().apply { addView(hadits) })
 
         // ── Jadwal lengkap + alat Ramadhan (diisi setelah data) ──────────
-        val detailBox = ctx.sectionBox(bottomDp = 28)
+        val detailBox = ctx.sectionBox(bottomDp = 44)
         root.addView(detailBox)
 
         var lat = -6.85; var lon = 107.92; var place = "Sumedang"
@@ -194,7 +194,7 @@ class HomeFragment : Fragment() {
                     layoutParams = LinearLayout.LayoutParams(-1, -2)
                     inner.background = androidx.core.content.ContextCompat.getDrawable(
                         ctx, R.drawable.bg_hero_full)
-                    inner.setPadding(ctx.dp(22), ctx.dp(24), ctx.dp(22), ctx.dp(22))
+                    inner.setPadding(ctx.dp(18), ctx.dp(20), ctx.dp(18), ctx.dp(18))
                 }
                 hero.addView(LinearLayout(ctx).apply {
                     orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL

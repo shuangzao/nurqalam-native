@@ -93,7 +93,7 @@ fun Context.arabText(text: String, size: Float = 28f): TextView = TextView(this)
 fun Context.pageHeader(eyebrowText: String, titleText: String, subText: String? = null, icon: Int? = null): LinearLayout =
     LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(20) }
+        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(16) }
         addView(LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
@@ -149,7 +149,7 @@ fun Context.backBar(label: String, onBack: () -> Unit): LinearLayout =
 class M3Card(ctx: Context) : MaterialCardView(ctx) {
     val inner = LinearLayout(ctx).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(ctx.dp(20), ctx.dp(18), ctx.dp(20), ctx.dp(18))
+        setPadding(ctx.dp(16), ctx.dp(14), ctx.dp(16), ctx.dp(14))
     }
     var orientation: Int
         get() = inner.orientation
@@ -181,7 +181,7 @@ fun Context.heroCard(): M3Card = M3Card(this).apply {
     setCardBackgroundColor(android.graphics.Color.TRANSPARENT)
     strokeColor = color(R.color.emerald)
     inner.background = ContextCompat.getDrawable(context, R.drawable.bg_hero)
-    inner.setPadding(dp(22), dp(22), dp(22), dp(20))
+    inner.setPadding(dp(18), dp(18), dp(18), dp(16))
 }
 
 // ── Section header with gold rule ─────────────────────────────────────────
@@ -189,7 +189,7 @@ fun Context.sectionHeader(text: String, desc: String? = null): LinearLayout =
     LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
-            topMargin = dp(24); bottomMargin = dp(12)
+            topMargin = dp(20); bottomMargin = dp(10)
         }
         addView(LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
@@ -399,7 +399,7 @@ fun Context.bottomSheet(sheetTitle: String, body: String) {
 fun Context.sectionBox(topDp: Int = 0, bottomDp: Int = 0): LinearLayout =
     LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(dp(20), dp(topDp), dp(20), dp(bottomDp))
+        setPadding(dp(16), dp(topDp), dp(16), dp(bottomDp))
         layoutParams = LinearLayout.LayoutParams(-1, -2)
     }
 

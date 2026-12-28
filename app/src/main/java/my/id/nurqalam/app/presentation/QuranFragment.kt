@@ -51,6 +51,20 @@ class QuranFragment : Fragment() {
         })
         root.addView(basmalah)
 
+        // Lanjut baca terakhir
+        Repository(ctx).strGet("last_read")?.split(":")?.let { parts ->
+            val sn = parts.getOrNull(0)?.toIntOrNull(); val sa = parts.getOrNull(1)?.toIntOrNull()
+            if (sn != null && sa != null) {
+                val lanjut = ctx.card()
+                lanjut.addView(ctx.eyebrow("Lanjut Baca"))
+                lanjut.addView(ctx.title("${parts.getOrNull(2) ?: "Surah $sn"} • Ayat $sa", 19f))
+                lanjut.addView(ctx.goldButton("Lanjut dari Ayat $sa") {
+                    act.push(SurahFragment.newInstance(sn, sa))
+                })
+                root.addView(lanjut)
+            }
+        }
+
         // Search pill + cari ayat
         val search = NoorSearchField(ctx, "Cari surah…")
         root.addView(search)
@@ -159,10 +173,16 @@ class SurahFragment : Fragment() {
     }
 
     private var player: android.media.MediaPlayer? = null
-    override fun onDestroyView() { player?.release(); player = null; super.onDestroyView() }
+    private var playingIndex = -1
+    private var paused = false
+    override fun onDestroyView() {
+        player?.release(); player = null; playingIndex = -1
+        super.onDestroyView()
+    }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         val view = inflater.inflate(R.layout.fragment_surah, container, false)
+        val scroll = view as android.widget.ScrollView
         val root = view.findViewById<LinearLayout>(R.id.root)
         val ctx = requireContext(); val act = requireActivity() as MainActivity
         val nomor = arguments?.getInt("nomor") ?: 1
@@ -178,15 +198,69 @@ class SurahFragment : Fragment() {
 
         lifecycleScope.launch {
             try {
-                val (surah, ayat) = withContext(Dispatchers.IO) { Repository(ctx).ayatList(nomor) }
+                val (surah, allAyat) = withContext(Dispatchers.IO) { Repository(ctx).ayatList(nomor) }
+                val ayat = allAyat.filter { it.nomor >= startAyat }
+                val cards = mutableListOf<M3Card>()
+                lateinit var playBtn: my.id.nurqalam.app.presentation.components.NoorButton
+                lateinit var status: TextView
+
+                fun highlight(index: Int, scrollTo: Boolean) {
+                    cards.forEachIndexed { i, card ->
+                        val active = i == index
+                        card.strokeColor = ctx.color(if (active) R.color.accent else R.color.hairline)
+                        card.strokeWidth = ctx.dp(if (active) 2 else 1)
+                        card.setCardBackgroundColor(
+                            ctx.color(if (active) R.color.accent_soft else R.color.surface)
+                        )
+                    }
+                    if (scrollTo && index in cards.indices) {
+                        val card = cards[index]
+                        card.post {
+                            var y = 0; var v: View? = card
+                            while (v != null && v != root) { y += v.top; v = v.parent as? View }
+                            scroll.smoothScrollTo(0, (y - ctx.dp(84)).coerceAtLeast(0))
+                        }
+                    }
+                }
+
+                fun playAt(index: Int) {
+                    if (index !in ayat.indices) {
+                        playingIndex = -1; paused = false
+                        highlight(-1, false)
+                        playBtn.text = "Putar Murottal per Ayat"
+                        status.text = "Murottal selesai. Barakallahu fiik."
+                        return
+                    }
+                    val a = ayat[index]
+                    if (a.audio.isBlank()) { playAt(index + 1); return }
+                    playingIndex = index; paused = false
+                    highlight(index, true)
+                    playBtn.text = "Jeda Murottal"
+                    status.text = "Memutar ayat ${a.nomor} dari ${surah.ayat} • Al-Afasi"
+                    Repository(ctx).strSet(
+                        "last_read", "${surah.nomor}:${a.nomor}:${surah.latin}"
+                    )
+                    player?.release()
+                    player = android.media.MediaPlayer().apply {
+                        setDataSource(a.audio)
+                        setOnPreparedListener { it.start() }
+                        setOnCompletionListener { playAt(index + 1) }
+                        setOnErrorListener { _, _, _ ->
+                            status.text = "Audio ayat ${a.nomor} gagal, lanjut ayat berikutnya…"
+                            playAt(index + 1); true
+                        }
+                        prepareAsync()
+                    }
+                }
+
                 headBox.clear()
                 val hero = ctx.heroCard()
                 hero.addView(TextView(ctx).apply {
-                    text = surah.nama; textSize = 40f; gravity = Gravity.CENTER
+                    text = surah.nama; textSize = 38f; gravity = Gravity.CENTER
                     setLineSpacing(0f, 1.5f); setTextColor(ctx.color(R.color.text))
                 })
                 hero.addView(TextView(ctx).apply {
-                    text = surah.latin; textSize = 22f; gravity = Gravity.CENTER
+                    text = surah.latin; textSize = 21f; gravity = Gravity.CENTER
                     typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                     setTextColor(ctx.color(R.color.text))
                 })
@@ -197,33 +271,81 @@ class SurahFragment : Fragment() {
                     setTextColor(0xFFBFE3D2.toInt())
                     layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(4) }
                 })
-                val audioBtn = ctx.primaryButton("Putar Audio Surah • Alafasy") {}
-                audioBtn.layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(52)).apply {
-                    topMargin = ctx.dp(16)
-                }
-                audioBtn.setOnClickListener {
-                    when {
-                        player?.isPlaying == true -> { player?.pause(); audioBtn.text = "Lanjut Audio Surah" }
-                        player != null -> { player?.start(); audioBtn.text = "Jeda Audio" }
-                        else -> {
-                            audioBtn.text = "Memuat audio…"
-                            player = android.media.MediaPlayer().apply {
-                                setDataSource("https://cdn.islamic.network/quran/audio-surah/128/ar.alafasy/${surah.nomor}.mp3")
-                                setOnPreparedListener { it.start(); audioBtn.text = "Jeda Audio" }
-                                setOnErrorListener { _, _, _ ->
-                                    audioBtn.text = "Gagal memutar, ketuk coba lagi"; player = null; true
-                                }
-                                prepareAsync()
-                            }
-                        }
+                status = TextView(ctx).apply {
+                    text = "Murottal per ayat, otomatis pindah & menyorot ayat aktif"
+                    textSize = 12.5f; gravity = Gravity.CENTER
+                    setTextColor(0xFFBFE3D2.toInt())
+                    layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                        topMargin = ctx.dp(12); bottomMargin = ctx.dp(8)
                     }
                 }
-                hero.addView(audioBtn)
+                hero.addView(status)
+                playBtn = ctx.primaryButton("Putar Murottal per Ayat") {
+                    when {
+                        player?.isPlaying == true -> {
+                            player?.pause(); paused = true
+                            playBtn.text = "Lanjut Murottal"
+                            status.text = "Jeda di ayat ${ayat.getOrNull(playingIndex)?.nomor ?: "-"}"
+                        }
+                        paused && player != null -> {
+                            player?.start(); paused = false
+                            playBtn.text = "Jeda Murottal"
+                            status.text = "Memutar ayat ${ayat.getOrNull(playingIndex)?.nomor ?: "-"} dari ${surah.ayat} • Al-Afasi"
+                        }
+                        else -> playAt(if (playingIndex >= 0) playingIndex else 0)
+                    }
+                }
+                playBtn.layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(52))
+                hero.addView(playBtn)
+                hero.addView(LinearLayout(ctx).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(8) }
+                    addView(ctx.tonalButton("‹ Ayat Sebelumnya") {
+                        playAt((playingIndex - 1).coerceAtLeast(0))
+                    }.apply {
+                        layoutParams = LinearLayout.LayoutParams(0, ctx.dp(48), 1f).apply {
+                            rightMargin = ctx.dp(4); bottomMargin = 0
+                        }
+                    })
+                    addView(ctx.tonalButton("Ayat Berikutnya ›") {
+                        playAt(playingIndex + 1)
+                    }.apply {
+                        layoutParams = LinearLayout.LayoutParams(0, ctx.dp(48), 1f).apply {
+                            leftMargin = ctx.dp(4); bottomMargin = 0
+                        }
+                    })
+                })
                 headBox.addView(hero)
 
-                ayat.filter { it.nomor >= startAyat }.forEach { a ->
+                if (surah.deskripsi.isNotBlank()) {
+                    val about = ctx.card()
+                    about.addView(ctx.eyebrow("Tentang Surah"))
+                    val desc = TextView(ctx).apply {
+                        text = surah.deskripsi; textSize = 14f
+                        setLineSpacing(0f, 1.55f)
+                        setTextColor(ctx.color(R.color.muted))
+                        maxLines = 4
+                        ellipsize = android.text.TextUtils.TruncateAt.END
+                    }
+                    about.addView(desc)
+                    about.addView(TextView(ctx).apply {
+                        text = "Baca selengkapnya"; textSize = 13f
+                        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                        setTextColor(ctx.color(R.color.accent))
+                        setPadding(0, ctx.dp(8), 0, 0)
+                        isClickable = true; pressScale()
+                        setOnClickListener {
+                            val expand = desc.maxLines == 4
+                            desc.maxLines = if (expand) Int.MAX_VALUE else 4
+                            text = if (expand) "Tutup" else "Baca selengkapnya"
+                        }
+                    })
+                    headBox.addView(about)
+                }
+
+                ayat.forEachIndexed { index, a ->
                     val card = ctx.card()
-                    // Header ayat: ref chip + bookmark
+                    cards += card
                     card.addView(LinearLayout(ctx).apply {
                         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
                         addView(TextView(ctx).apply {
@@ -236,6 +358,21 @@ class SurahFragment : Fragment() {
                             layoutParams = LinearLayout.LayoutParams(-2, -2)
                         })
                         addView(View(ctx).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) })
+                        // Putar dari ayat ini
+                        addView(FrameLayout(ctx).apply {
+                            setBackgroundResource(R.drawable.bg_circle)
+                            isClickable = true; pressScale()
+                            contentDescription = "Putar murottal ayat ${a.nomor}"
+                            layoutParams = LinearLayout.LayoutParams(ctx.dp(40), ctx.dp(40)).apply {
+                                rightMargin = ctx.dp(8)
+                            }
+                            addView(ImageView(ctx).apply {
+                                setImageResource(R.drawable.ic_lucide_play)
+                                setColorFilter(ctx.color(R.color.accent))
+                                layoutParams = FrameLayout.LayoutParams(ctx.dp(18), ctx.dp(18), Gravity.CENTER)
+                            })
+                            setOnClickListener { playAt(index) }
+                        })
                         val repo = Repository(ctx)
                         val key = "${surah.nomor}:${a.nomor}:${surah.latin}"
                         val saved = (repo.strGet("bookmarks") ?: "").split(";").contains(key)
@@ -259,15 +396,15 @@ class SurahFragment : Fragment() {
                             }
                         })
                     })
-                    card.addView(ctx.arabText(a.arab, 30f))
+                    card.addView(ctx.arabText(a.arab, 29f))
                     card.addView(ctx.ornament())
                     card.addView(TextView(ctx).apply {
-                        text = a.latin; textSize = 15f; setLineSpacing(0f, 1.5f)
+                        text = a.latin; textSize = 14.5f; setLineSpacing(0f, 1.5f)
                         typeface = Typeface.create("sans-serif", Typeface.ITALIC)
                         setTextColor(ctx.color(R.color.accent))
                     })
                     card.addView(TextView(ctx).apply {
-                        text = a.arti; textSize = 15f; setLineSpacing(0f, 1.55f)
+                        text = a.arti; textSize = 14.5f; setLineSpacing(0f, 1.55f)
                         setTextColor(ctx.color(R.color.muted))
                         layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(6) }
                     })

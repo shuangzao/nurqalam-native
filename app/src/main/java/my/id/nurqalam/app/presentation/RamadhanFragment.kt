@@ -68,7 +68,7 @@ private fun Fragment.ramadhanScreen(
     val view = inflater.inflate(R.layout.fragment_ramadhan, container, false)
     val root = view.findViewById<LinearLayout>(R.id.root)
     val ctx = requireContext(); val repo = Repository(ctx)
-    val headBox = ctx.sectionBox(topDp = 18)
+    val headBox = ctx.sectionBox(topDp = 14)
     headBox.addView(ctx.backBar("Ramadhan") { parentFragmentManager.popBackStack() })
     headBox.addView(ctx.pageHeader(eyebrow, title, sub, icon))
     root.addView(headBox)
@@ -83,7 +83,7 @@ private fun Context.heroBand(build: LinearLayout.() -> Unit): LinearLayout =
     LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         setBackgroundResource(R.drawable.bg_hero_full)
-        setPadding(dp(20), dp(22), dp(20), dp(22))
+        setPadding(dp(16), dp(18), dp(16), dp(18))
         layoutParams = LinearLayout.LayoutParams(-1, -2)
         build()
         riseIn()
@@ -119,7 +119,7 @@ class RamadhanFragment : Fragment() {
         val ctx = requireContext(); val repo = Repository(ctx)
         val act = requireActivity() as MainActivity
 
-        val headBox = ctx.sectionBox(topDp = 18, bottomDp = 20)
+        val headBox = ctx.sectionBox(topDp = 14, bottomDp = 20)
         headBox.addView(ctx.pageHeader(
             "Bulan Suci", "Ramadhan",
             "Puasa, tarawih, khatam, sedekah & amal — tersimpan di HP kamu",

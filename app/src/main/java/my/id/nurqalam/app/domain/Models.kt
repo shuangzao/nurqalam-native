@@ -1,8 +1,8 @@
 package my.id.nurqalam.app.domain
 
 data class PrayerDay(val hijri: String, val gregorian: String, val times: List<Pair<String, String>>)
-data class Surah(val nomor: Int, val nama: String, val latin: String, val ayat: Int, val arti: String, val turun: String)
-data class Ayat(val nomor: Int, val arab: String, val latin: String, val arti: String)
+data class Surah(val nomor: Int, val nama: String, val latin: String, val ayat: Int, val arti: String, val turun: String, val deskripsi: String = "")
+data class Ayat(val nomor: Int, val arab: String, val latin: String, val arti: String, val audio: String = "")
 
 object Zakat {
     // Nisab emas 85 gram; zakat mal 2,5% bila mencapai nisab.
