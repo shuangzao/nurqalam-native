@@ -772,6 +772,62 @@ class SurahFragment : Fragment() {
                         setTextColor(ctx.color(R.color.muted))
                         layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(6) }
                     })
+                    // Tombol tafsir per ayat: expand inline, cache offline
+                    val tafsirBox = LinearLayout(ctx).apply {
+                        orientation = LinearLayout.VERTICAL
+                        visibility = View.GONE
+                    }
+                    val tafsirBtn = TextView(ctx).apply {
+                        text = "Tafsir ayat ini ›"; textSize = 13.5f
+                        typeface = Typeface.create(
+                            "sans-serif-medium", Typeface.NORMAL)
+                        setTextColor(ctx.color(R.color.accent))
+                        setPadding(0, ctx.dp(12), 0, ctx.dp(2))
+                        isClickable = true; pressScale()
+                    }
+                    var tafsirDimuat = false
+                    tafsirBtn.setOnClickListener {
+                        if (tafsirBox.visibility == View.VISIBLE) {
+                            tafsirBox.visibility = View.GONE
+                            tafsirBtn.text = "Tafsir ayat ini ›"
+                            return@setOnClickListener
+                        }
+                        tafsirBox.visibility = View.VISIBLE
+                        tafsirBtn.text = "Tutup tafsir"
+                        if (tafsirDimuat) return@setOnClickListener
+                        tafsirDimuat = true
+                        tafsirBox.addView(ctx.sub("Memuat tafsir…"))
+                        lifecycleScope.launch {
+                            val teks = withContext(Dispatchers.IO) {
+                                runCatching {
+                                    Repository(ctx).tafsirAyat(
+                                        surah.nomor, a.nomor)
+                                }.getOrDefault("")
+                            }
+                            tafsirBox.clear()
+                            if (teks.isBlank()) {
+                                tafsirDimuat = false
+                                tafsirBox.addView(ctx.sub(
+                                    "Tafsir belum bisa dimuat. " +
+                                        "Periksa koneksi, ketuk lagi."))
+                            } else {
+                                tafsirBox.addView(ctx.hairline())
+                                tafsirBox.addView(ctx.eyebrow(
+                                    "Tafsir Kemenag • ${surah.latin} ${a.nomor}"))
+                                tafsirBox.addView(TextView(ctx).apply {
+                                    text = teks; textSize = 14.5f
+                                    setLineSpacing(0f, 1.65f)
+                                    setTextColor(ctx.color(R.color.text))
+                                    alpha = 0f
+                                    translationY = ctx.dp(10).toFloat()
+                                    animate().alpha(1f).translationY(0f)
+                                        .setDuration(340).start()
+                                })
+                            }
+                        }
+                    }
+                    card.addView(tafsirBtn)
+                    card.addView(tafsirBox)
                     ayatBox.addView(card)
                 }
             } catch (e: Exception) {
