@@ -19,7 +19,7 @@ class NoorSheet(ctx: Context, title: String, body: String? = null) {
     private val dialog = BottomSheetDialog(ctx)
     private val content = LinearLayout(ctx).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(ctx.dp(24), ctx.dp(14), ctx.dp(24), ctx.dp(32))
+        setPadding(ctx.dp(20), ctx.dp(12), ctx.dp(20), ctx.dp(28))
         addView(View(ctx).apply {
             background = ctx.noorBg(R.color.surface2, 999)
             layoutParams = LinearLayout.LayoutParams(ctx.dp(44), ctx.dp(5)).apply {
@@ -63,7 +63,22 @@ class NoorSheet(ctx: Context, title: String, body: String? = null) {
     fun cancelable(v: Boolean): NoorSheet = apply { dialog.setCancelable(v) }
     fun show(): NoorSheet = apply {
         dialog.setContentView(content)
+        // Animasi gaya Threads: sheet naik + fade, isi stagger halus
+        content.alpha = 0f
+        content.translationY = content.context.dp(48).toFloat()
         dialog.show()
+        content.animate().alpha(1f).translationY(0f)
+            .setDuration(380)
+            .setInterpolator(android.view.animation.DecelerateInterpolator())
+            .start()
+        for (i in 0 until content.childCount) {
+            val child = content.getChildAt(i)
+            child.alpha = 0f; child.translationY = content.context.dp(14).toFloat()
+            child.animate().alpha(1f).translationY(0f)
+                .setStartDelay(60L + i * 45L).setDuration(340)
+                .setInterpolator(android.view.animation.DecelerateInterpolator())
+                .start()
+        }
     }
     fun dismiss() = dialog.dismiss()
 }

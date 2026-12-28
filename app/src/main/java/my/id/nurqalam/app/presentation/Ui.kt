@@ -405,10 +405,49 @@ fun Context.skeleton(heightDp: Int = 76): View = View(this).apply {
     post { pulse() }
 }
 
+// Toast gaya Threads: pill gelap melayang di atas bottom nav,
+// rosette emas + teks, animasi naik + fade, hilang halus.
 fun View.snack(text: String) {
-    val bar = Snackbar.make(this, text, Snackbar.LENGTH_SHORT)
-    rootView.findViewById<View>(R.id.bottom_bar)?.let { bar.anchorView = it }
-    bar.show()
+    val ctx = context
+    val decor = (ctx as? android.app.Activity)?.window?.decorView as? ViewGroup
+        ?: return
+    decor.findViewWithTag<View>("noor_toast")?.let { decor.removeView(it) }
+    val pill = LinearLayout(ctx).apply {
+        tag = "noor_toast"
+        orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+        setBackgroundResource(R.drawable.bg_toast_pill)
+        setPadding(ctx.dp(14), ctx.dp(11), ctx.dp(18), ctx.dp(11))
+        elevation = ctx.dp(8).toFloat()
+        addView(RosetteView(ctx).apply {
+            layoutParams = LinearLayout.LayoutParams(ctx.dp(20), ctx.dp(20)).apply {
+                rightMargin = ctx.dp(10)
+            }
+        })
+        addView(TextView(ctx).apply {
+            this.text = text; textSize = 14f; maxLines = 2
+            ellipsize = android.text.TextUtils.TruncateAt.END
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(ctx.color(R.color.text))
+        })
+        layoutParams = FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
+            .apply {
+                bottomMargin = ctx.dp(92); leftMargin = ctx.dp(20); rightMargin = ctx.dp(20)
+            }
+        alpha = 0f; translationY = ctx.dp(24).toFloat(); scaleX = 0.94f; scaleY = 0.94f
+    }
+    decor.addView(pill)
+    pill.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f)
+        .setDuration(320)
+        .setInterpolator(android.view.animation.OvershootInterpolator(1.2f))
+        .withEndAction {
+            pill.postDelayed({
+                pill.animate().alpha(0f).translationY(ctx.dp(16).toFloat())
+                    .setDuration(260)
+                    .setInterpolator(DecelerateInterpolator())
+                    .withEndAction { decor.removeView(pill) }.start()
+            }, 2200)
+        }.start()
+    pill.setOnClickListener { decor.removeView(pill) }
 }
 
 fun Context.bottomSheet(sheetTitle: String, body: String) {
