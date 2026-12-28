@@ -100,11 +100,33 @@ class NoorSheet(ctx: Context, title: String, body: String? = null) {
             state = BottomSheetBehavior.STATE_EXPANDED
             skipCollapsed = true
             isFitToContents = true
-            // Drag sheet menelan gesture scroll isi (label/konten bawah
-            // tidak terjangkau) — matikan drag, scroll isi selalu jalan.
-            // Tutup lewat tombol, ketuk luar, atau tombol back.
-            isDraggable = false
-            peekHeight = maxH
+            // Swipe close interaktif seperti dulu (gaya Vaul/Threads):
+            // sheet bisa di-drag turun mengikuti jari, lepas di bawah
+            // ambang = tertutup, lepas di atas = memantul kembali.
+            // Isi tetap bisa di-scroll: NestedScrollView + nested
+            // scrolling membuat drag hanya mengambil alih saat isi
+            // sudah mentok di atas.
+            isDraggable = true
+            isHideable = true
+            addBottomSheetCallback(object :
+                BottomSheetBehavior.BottomSheetCallback() {
+                override fun onStateChanged(sheet: View, newState: Int) {
+                    if (newState == BottomSheetBehavior.STATE_HIDDEN)
+                        dialog.dismiss()
+                }
+                override fun onSlide(sheet: View, slideOffset: Float) {
+                    // Latar gelap memudar mengikuti drag turun.
+                    val dim = dialog.window?.attributes?.dimAmount ?: 0.6f
+                    val target = 0.6f * ((slideOffset + 1f) / 2f)
+                        .coerceIn(0f, 1f)
+                    if (kotlin.math.abs(dim - target) > 0.01f) {
+                        dialog.window?.attributes =
+                            dialog.window?.attributes?.apply {
+                                dimAmount = target
+                            }
+                    }
+                }
+            })
         }
         // Animasi gaya Threads: sheet naik + fade, isi stagger halus
         content.alpha = 0f
