@@ -19,6 +19,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import my.id.nurqalam.app.R
@@ -421,7 +422,7 @@ class BookmarkFragment : Fragment() {
 }
 
 class CariAyatFragment : Fragment() {
-    private val vm: CariAyatViewModel by androidx.fragment.app.viewModels()
+    private val vm: CariAyatViewModel by viewModels()
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         val (view, root) = scrollRoot(inflater, container)
         val ctx = requireContext(); val act = requireActivity() as MainActivity
@@ -460,7 +461,7 @@ class CariAyatFragment : Fragment() {
 }
 
 class AsmaFragment : Fragment() {
-    private val vm: AsmaViewModel by androidx.fragment.app.viewModels()
+    private val vm: AsmaViewModel by viewModels()
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         val (view, root) = scrollRoot(inflater, container)
         val ctx = requireContext(); val act = requireActivity() as MainActivity
@@ -495,7 +496,7 @@ class AsmaFragment : Fragment() {
 }
 
 class KalenderFragment : Fragment() {
-    private val vm: KalenderViewModel by androidx.fragment.app.viewModels()
+    private val vm: KalenderViewModel by viewModels()
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         val (view, root) = scrollRoot(inflater, container)
         val ctx = requireContext(); val act = requireActivity() as MainActivity
