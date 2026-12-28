@@ -148,7 +148,7 @@ fun Context.backBar(label: String, onBack: () -> Unit): LinearLayout =
 class M3Card(ctx: Context) : MaterialCardView(ctx) {
     val inner = LinearLayout(ctx).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(ctx.dp(14), ctx.dp(12), ctx.dp(14), ctx.dp(12))
+        setPadding(ctx.dp(18), ctx.dp(16), ctx.dp(18), ctx.dp(16))
     }
     var orientation: Int
         get() = inner.orientation
@@ -184,7 +184,7 @@ fun Context.heroCard(): M3Card = M3Card(this).apply {
     setCardBackgroundColor(android.graphics.Color.TRANSPARENT)
     strokeColor = color(R.color.emerald)
     inner.background = ContextCompat.getDrawable(context, R.drawable.bg_hero)
-    inner.setPadding(dp(16), dp(16), dp(16), dp(14))
+    inner.setPadding(dp(20), dp(18), dp(20), dp(18))
 }
 
 // ── Section header with gold rule ─────────────────────────────────────────
