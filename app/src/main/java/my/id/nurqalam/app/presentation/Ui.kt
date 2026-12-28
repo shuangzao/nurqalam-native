@@ -149,7 +149,7 @@ fun Context.chipRow(labels: List<String>, selected: Int = 0, onPick: (Int) -> Un
         }
     }
 
-fun Context.searchBar(hint: String): SearchBar = SearchBar(this).apply {
+fun Context.searchBar(hint: String): SearchBar = SearchBar(this, null, R.style.Widget_NurQalam_SearchBar).apply {
     this.hint = hint
     layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) }
 }

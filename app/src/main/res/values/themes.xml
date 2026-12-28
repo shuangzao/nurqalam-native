@@ -39,7 +39,6 @@
         <item name="shapeAppearanceSmallComponent">@style/Shape.NurQalam.Small</item>
         <item name="shapeAppearanceMediumComponent">@style/Shape.NurQalam.Medium</item>
         <item name="shapeAppearanceLargeComponent">@style/Shape.NurQalam.Large</item>
-        <item name="searchBarStyle">@style/Widget.NurQalam.SearchBar</item>
         <item name="materialSwitchStyle">@style/Widget.NurQalam.Switch</item>
         <item name="linearProgressIndicatorStyle">@style/Widget.NurQalam.Progress</item>
         <item name="circularProgressIndicatorStyle">@style/Widget.NurQalam.CircularProgress</item>
@@ -77,13 +76,12 @@
         <item name="android:background">@color/bg</item>
         <item name="itemIconTint">@color/nav_icon</item>
         <item name="itemTextColor">@color/nav_text</item>
-        <item name="itemActiveIndicatorColor">@color/surface2</item>
         <item name="itemRippleColor">@color/surface2</item>
     </style>
     <style name="Widget.NurQalam.Fab" parent="Widget.Material3.FloatingActionButton.Primary">
         <item name="backgroundTint">@color/pill</item>
         <item name="android:tint">@color/on_pill</item>
-        <item name="fabCornerSize">18dp</item>
+        <item name="shapeAppearance">@style/Shape.NurQalam.Medium</item>
     </style>
     <style name="Widget.NurQalam.EditText" parent="Widget.AppCompat.EditText">
         <item name="android:background">@drawable/bg_input</item>
@@ -100,7 +98,6 @@
     <style name="Widget.NurQalam.Snackbar" parent="Widget.Material3.Snackbar">
         <item name="backgroundTint">@color/surface2</item>
         <item name="android:textColor">@color/text</item>
-        <item name="actionTextColor">@color/accent</item>
     </style>
     <style name="Theme.NurQalam.BottomSheet" parent="Theme.Material3.Dark.BottomSheetDialog">
         <item name="bottomSheetStyle">@style/Widget.NurQalam.BottomSheet</item>
@@ -119,7 +116,6 @@
     <style name="Theme.NurQalam.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
         <item name="colorSurface">@color/surface</item>
         <item name="colorOnSurface">@color/text</item>
-        <item name="shapeAppearanceMedium">@style/Shape.NurQalam.Dialog</item>
     </style>
     <style name="Shape.NurQalam.Dialog" parent="">
         <item name="cornerFamily">rounded</item>
