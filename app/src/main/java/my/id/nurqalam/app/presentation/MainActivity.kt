@@ -322,7 +322,7 @@ class MainActivity : AppCompatActivity() {
                                     "Ketuk Lanjut untuk meneruskan.")
                         }
                         else -> {
-                            val pct = info.progress.getInt("percent", 0)
+                            val pct = info.progress.getFloat("percent", 0f)
                             val detail = info.progress.getString("detail")
                                 ?: "Memulai…"
                             val label = info.progress.getString("label")
