@@ -473,23 +473,65 @@ fun Context.heroIcon(resId: Int, sizeDp: Int = 62): View = ImageView(this).apply
 // ── Progress ring (dzikir / khatam) ───────────────────────────────────────
 class RingView(ctx: Context) : View(ctx) {
     var progress: Float = 0f
-        set(v) { field = v.coerceIn(0f, 1f); invalidate() }
+        set(v) {
+            val target = v.coerceIn(0f, 1f)
+            // Animasi halus menuju progres baru
+            android.animation.ValueAnimator.ofFloat(field, target).apply {
+                duration = 320
+                interpolator = android.view.animation.DecelerateInterpolator()
+                addUpdateListener {
+                    field = it.animatedValue as Float; invalidate()
+                }
+                start()
+            }
+        }
     private val track = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND
         color = ctx.color(R.color.surface2)
     }
     private val arc = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND
-        color = ctx.color(R.color.accent)
     }
-
+    private val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+    }
+    // Warna berubah mengikuti progres: emerald -> emas -> hijau terang
+    private fun progressColor(p: Float): Int {
+        val stops = intArrayOf(0xFF2E7D6B.toInt(), 0xFFD6B25E.toInt(),
+            0xFF4CAF7D.toInt())
+        val seg = (p.coerceIn(0f, 0.999f) * 2).toInt()
+        val frac = p * 2 - seg
+        return android.graphics.Color.rgb(
+            (android.graphics.Color.red(stops[seg]) +
+                (android.graphics.Color.red(stops[seg + 1]) -
+                    android.graphics.Color.red(stops[seg])) * frac).toInt(),
+            (android.graphics.Color.green(stops[seg]) +
+                (android.graphics.Color.green(stops[seg + 1]) -
+                    android.graphics.Color.green(stops[seg])) * frac).toInt(),
+            (android.graphics.Color.blue(stops[seg]) +
+                (android.graphics.Color.blue(stops[seg + 1]) -
+                    android.graphics.Color.blue(stops[seg])) * frac).toInt()
+        )
+    }
     override fun onDraw(canvas: Canvas) {
         val stroke = width * 0.045f
         track.strokeWidth = stroke; arc.strokeWidth = stroke
         val inset = stroke / 2 + 2f
         val rect = RectF(inset, inset, width - inset, height - inset)
         canvas.drawArc(rect, 0f, 360f, false, track)
+        val c = progressColor(progress)
+        arc.color = c; glow.color = c
         canvas.drawArc(rect, -90f, 360f * progress, false, arc)
+        if (progress > 0f) {
+            val a = Math.toRadians(-90.0 + 360.0 * progress)
+            val r = (width - inset * 2) / 2f
+            val cx = width / 2f + (r * kotlin.math.cos(a)).toFloat()
+            val cy = height / 2f + (r * kotlin.math.sin(a)).toFloat()
+            glow.alpha = 70
+            canvas.drawCircle(cx, cy, stroke * 1.15f, glow)
+            glow.alpha = 255
+            canvas.drawCircle(cx, cy, stroke * 0.62f, glow)
+        }
     }
 }
 
