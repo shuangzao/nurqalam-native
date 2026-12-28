@@ -530,11 +530,13 @@ class SurahFragment : Fragment() {
                             .show()
                     }.apply {
                         layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(52))
-                            .apply { topMargin = ctx.dp(10) }
+                            .apply { topMargin = ctx.dp(12); bottomMargin = ctx.dp(16) }
                     }
                 )
                 // ── Unduh audio surah ini (offline, progres + stop) ──────
-                val dlCard = ctx.card()
+                val dlCard = ctx.card().apply {
+                    inner.setPadding(ctx.dp(20), ctx.dp(18), ctx.dp(20), ctx.dp(18))
+                }
                 dlCard.addView(LinearLayout(ctx).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
@@ -570,7 +572,7 @@ class SurahFragment : Fragment() {
                     textSize = 13f; fontFeatureSettings = "tnum"
                     setTextColor(ctx.color(R.color.muted))
                     layoutParams = LinearLayout.LayoutParams(-1, -2)
-                        .apply { topMargin = ctx.dp(10) }
+                        .apply { topMargin = ctx.dp(14) }
                 }
                 dlCard.addView(dlInfo)
                 var dlStop = false
@@ -640,7 +642,7 @@ class SurahFragment : Fragment() {
                     }
                 }.apply {
                     layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(52))
-                        .apply { topMargin = ctx.dp(10) }
+                        .apply { topMargin = ctx.dp(16) }
                 }
                 dlCard.addView(dlBtn)
                 dlStopBtn = NoorButton(ctx, "Stop Unduh", NoorButtonStyle.TONAL) {
@@ -648,7 +650,7 @@ class SurahFragment : Fragment() {
                 }.apply {
                     visibility = View.GONE
                     layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(48))
-                        .apply { topMargin = ctx.dp(8) }
+                        .apply { topMargin = ctx.dp(12) }
                 }
                 dlCard.addView(dlStopBtn)
                 dlCard.riseIn()
