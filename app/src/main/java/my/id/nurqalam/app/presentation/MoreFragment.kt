@@ -230,13 +230,28 @@ class DeveloperFragment : Fragment() {
         moreScreen(inflater, container, "Nezha Valkyrie Soft", "Developer",
             "Tim NurQalam", R.drawable.ic3d3_tentang) { box, act ->
             val ctx = requireContext()
-            fun orang(foto: Int, nama: String, peran: String): View {
+            fun orang(foto: Int, nama: String, peran: String, fokusY: Float = 0.5f): View {
                 val card = ctx.card()
                 card.orientation = LinearLayout.HORIZONTAL
                 card.gravity = Gravity.CENTER_VERTICAL
                 card.addView(ImageView(ctx).apply {
                     setImageResource(foto)
-                    scaleType = ImageView.ScaleType.CENTER_CROP
+                    // Object-fit cover dengan titik fokus wajah:
+                    // geser crop vertikal agar wajah pas di tengah frame.
+                    scaleType = ImageView.ScaleType.MATRIX
+                    post {
+                        val d = drawable ?: return@post
+                        val scale = maxOf(
+                            width.toFloat() / d.intrinsicWidth,
+                            height.toFloat() / d.intrinsicHeight
+                        )
+                        val dx = (width - d.intrinsicWidth * scale) / 2f
+                        val dy = height / 2f -
+                            d.intrinsicHeight * scale * fokusY
+                        imageMatrix = android.graphics.Matrix().apply {
+                            setScale(scale, scale); postTranslate(dx, dy)
+                        }
+                    }
                     contentDescription = nama
                     layoutParams = LinearLayout.LayoutParams(ctx.dp(72), ctx.dp(72))
                         .apply { rightMargin = ctx.dp(14) }
@@ -273,7 +288,7 @@ class DeveloperFragment : Fragment() {
             box.addView(orang(
                 R.drawable.foto_nabila, "Nabila Putri Auliya", "UI/UX Designer"))
             box.addView(orang(
-                R.drawable.foto_hendry, "Hendry Ramadhan", "Visual Designer"))
+                R.drawable.foto_hendry, "Hendry Ramadhan", "Visual Designer", fokusY = 0.32f))
 
             box.addView(ctx.sectionHeader("Donasi"))
             val donasi = ctx.card()

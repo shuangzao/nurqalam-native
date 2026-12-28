@@ -1392,30 +1392,226 @@ class AsmaFragment : Fragment() {
 }
 
 class KalenderFragment : Fragment() {
-    private val vm: KalenderViewModel by viewModels()
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+    override fun onCreateView(
+        inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
+    ): View {
         val (view, root) = scrollRoot(inflater, container)
-        val ctx = requireContext(); val act = requireActivity() as MainActivity
+        val ctx = requireContext()
         root.addView(ctx.backBar("KEMBALI") { parentFragmentManager.popBackStack() })
-        root.addView(ctx.pageHeader("NurQalam", "Kalender Hijriah", null, R.drawable.ic3d2_kalender))
-        
-        val box = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }; root.addView(box)
-        vm.load()
-        lifecycleScope.launch { vm.state.collect { state ->
-            box.clear()
-            when (state) {
-                is UiState.Loading -> { act.loading(true); repeat(4) { box.addView(ctx.skeleton(64)) } }
-                is UiState.Error -> { act.loading(false); box.addView(ctx.sub("Gagal: ${state.message}")) }
-                is UiState.Success -> { act.loading(false)
-                    state.data.forEach { hari ->
-                        val card = ctx.card()
-                        card.addView(ctx.row(hari.hijri, hari.gregorian, bold = true))
-                        card.addView(ctx.row("Subuh", hari.subuh)); card.addView(ctx.row("Maghrib", hari.maghrib))
-                        box.addView(card)
-                    }
-                }
+        root.addView(ctx.pageHeader(
+            "NurQalam", "Kalender Hijriah", null, R.drawable.ic3d2_kalender
+        ))
+        // Umalqura akurat (HijrahDate), offline, interaktif:
+        // geser bulan prev/next animasi, ketuk tanggal lihat detail.
+        val bulanNama = listOf(
+            "Muharram", "Safar", "Rabiul Awal", "Rabiul Akhir",
+            "Jumadil Awal", "Jumadil Akhir", "Rajab", "Syaban",
+            "Ramadhan", "Syawal", "Dzulqaidah", "Dzulhijjah"
+        )
+        val hariNama = listOf("Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min")
+        val peristiwa = mapOf(
+            (1 to 1) to "Tahun Baru Hijriah",
+            (1 to 10) to "Hari Asyura",
+            (3 to 12) to "Maulid Nabi Muhammad ﷺ",
+            (7 to 27) to "Isra Mi'raj",
+            (8 to 15) to "Nisfu Syaban",
+            (9 to 1) to "Awal Ramadhan",
+            (9 to 17) to "Nuzulul Qur'an",
+            (10 to 1) to "Idul Fitri",
+            (12 to 9) to "Hari Arafah",
+            (12 to 10) to "Idul Adha"
+        )
+        val hariIni = java.time.chrono.HijrahDate.now()
+        var tampil = hariIni.withDayOfMonth(1)
+        var terpilih: java.time.chrono.HijrahDate = hariIni
+
+        val hero = ctx.heroCard()
+        val heroTanggal = TextView(ctx).apply {
+            textSize = 40f; gravity = Gravity.CENTER
+            fontFeatureSettings = "tnum"; includeFontPadding = false
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(ctx.color(R.color.text))
+        }
+        hero.addView(ctx.eyebrow("Hari Ini"))
+        hero.addView(heroTanggal)
+        val heroSub = TextView(ctx).apply {
+            textSize = 14f; gravity = Gravity.CENTER
+            setTextColor(0xFFBFE3D2.toInt())
+            layoutParams = LinearLayout.LayoutParams(-1, -2)
+                .apply { topMargin = ctx.dp(4) }
+        }
+        hero.addView(heroSub)
+        root.addView(hero)
+        hero.riseIn()
+        fun fmtGreg(d: java.time.chrono.HijrahDate): String {
+            val g = java.time.LocalDate.from(d)
+            val namaBulan = listOf(
+                "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+                "Juli", "Agustus", "September", "Oktober", "November",
+                "Desember"
+            )
+            val namaHari = listOf(
+                "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"
+            )
+            return "${namaHari[g.dayOfWeek.value - 1]}, ${g.dayOfMonth} " +
+                "${namaBulan[g.monthValue - 1]} ${g.year}"
+        }
+        fun hijriLabel(d: java.time.chrono.HijrahDate) =
+            "${d.get(java.time.temporal.ChronoField.DAY_OF_MONTH)} " +
+                "${bulanNama[d.get(java.time.temporal.ChronoField.MONTH_OF_YEAR) - 1]} " +
+                "${d.get(java.time.temporal.ChronoField.YEAR)} H"
+        heroTanggal.text = hijriLabel(hariIni)
+        heroSub.text = fmtGreg(hariIni)
+
+        // Navigasi bulan
+        val nav = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(-1, -2)
+                .apply { topMargin = ctx.dp(6); bottomMargin = ctx.dp(10) }
+        }
+        fun navBtn(icon: Int, desc: String, aksi: () -> Unit) =
+            android.widget.FrameLayout(ctx).apply {
+                setBackgroundResource(R.drawable.bg_circle)
+                isClickable = true; pressScale(); contentDescription = desc
+                layoutParams = LinearLayout.LayoutParams(ctx.dp(44), ctx.dp(44))
+                addView(ImageView(ctx).apply {
+                    setImageResource(icon)
+                    setColorFilter(ctx.color(R.color.text))
+                    layoutParams = android.widget.FrameLayout.LayoutParams(
+                        ctx.dp(20), ctx.dp(20), Gravity.CENTER)
+                })
+                setOnClickListener { aksi() }
             }
-        } }
+        val judulBulan = TextView(ctx).apply {
+            textSize = 19f; gravity = Gravity.CENTER
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(ctx.color(R.color.text))
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        }
+        val gridBox = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        val detail = ctx.card()
+        fun render(arah: Int = 0) {
+            val y = tampil.get(java.time.temporal.ChronoField.YEAR)
+            val m = tampil.get(java.time.temporal.ChronoField.MONTH_OF_YEAR)
+            judulBulan.text = "${bulanNama[m - 1]} $y H"
+            gridBox.clear()
+            // Header hari
+            gridBox.addView(LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                hariNama.forEach { h ->
+                    addView(TextView(ctx).apply {
+                        text = h; textSize = 12f; gravity = Gravity.CENTER
+                        typeface = Typeface.create(
+                            "sans-serif-medium", Typeface.NORMAL)
+                        setTextColor(ctx.color(R.color.muted))
+                        layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+                            .apply { bottomMargin = ctx.dp(8) }
+                    })
+                }
+            })
+            val jumlahHari = tampil.lengthOfMonth()
+            val offset = java.time.LocalDate.from(tampil).dayOfWeek.value - 1
+            var hari = 1
+            var minggu = 0
+            while (hari <= jumlahHari) {
+                val row = LinearLayout(ctx).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                }
+                for (kolom in 0..6) {
+                    val cell = android.widget.FrameLayout(ctx).apply {
+                        layoutParams = LinearLayout.LayoutParams(0, ctx.dp(52), 1f)
+                            .apply { setMargins(ctx.dp(2), ctx.dp(2), ctx.dp(2), ctx.dp(2)) }
+                    }
+                    val nomorHari = if (minggu == 0 && kolom < offset) 0 else hari
+                    if (nomorHari in 1..jumlahHari) {
+                        val tanggal = tampil.withDayOfMonth(nomorHari)
+                        val isToday = tanggal == hariIni
+                        val isSel = tanggal == terpilih
+                        val adaPeristiwa = peristiwa.containsKey(m to nomorHari)
+                        if (isSel) cell.setBackgroundResource(
+                            R.drawable.bg_circle_accent)
+                        else if (isToday) cell.setBackgroundResource(
+                            R.drawable.bg_tile_selected)
+                        cell.addView(TextView(ctx).apply {
+                            text = "$nomorHari"; textSize = 16f
+                            gravity = Gravity.CENTER
+                            fontFeatureSettings = "tnum"
+                            includeFontPadding = false
+                            typeface = Typeface.create(
+                                "sans-serif-medium", Typeface.NORMAL)
+                            setTextColor(ctx.color(
+                                if (isSel) R.color.on_accent else R.color.text))
+                            layoutParams = android.widget.FrameLayout.LayoutParams(
+                                -1, -1, Gravity.CENTER)
+                        })
+                        if (adaPeristiwa) cell.addView(View(ctx).apply {
+                            background = my.id.nurqalam.app.presentation
+                                .components.noorBg(
+                                    if (isSel) R.color.on_accent else R.color.accent,
+                                    999)
+                            layoutParams = android.widget.FrameLayout.LayoutParams(
+                                ctx.dp(5), ctx.dp(5),
+                                Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+                            ).apply { bottomMargin = ctx.dp(7) }
+                        })
+                        cell.isClickable = true
+                        cell.contentDescription = hijriLabel(tanggal)
+                        cell.setOnClickListener {
+                            terpilih = tanggal
+                            render()
+                        }
+                        hari++
+                    }
+                    row.addView(cell)
+                }
+                row.alpha = 0f
+                row.translationX = ctx.dp(28 * arah).toFloat()
+                row.animate().alpha(1f).translationX(0f)
+                    .setStartDelay(45L * minggu).setDuration(320)
+                    .setInterpolator(
+                        android.view.animation.DecelerateInterpolator())
+                    .start()
+                gridBox.addView(row)
+                minggu++
+            }
+            // Detail tanggal terpilih
+            detail.inner.clear()
+            detail.addView(ctx.eyebrow(
+                if (terpilih == hariIni) "Hari Ini" else "Tanggal Terpilih"))
+            detail.addView(ctx.title(hijriLabel(terpilih), 22f))
+            detail.addView(ctx.sub(fmtGreg(terpilih)))
+            val pm = terpilih.get(java.time.temporal.ChronoField.MONTH_OF_YEAR)
+            val pd = terpilih.get(java.time.temporal.ChronoField.DAY_OF_MONTH)
+            peristiwa[pm to pd]?.let { nama ->
+                detail.addView(TextView(ctx).apply {
+                    text = nama; textSize = 15f
+                    typeface = Typeface.create(
+                        "sans-serif-medium", Typeface.NORMAL)
+                    setTextColor(ctx.color(R.color.accent))
+                })
+            }
+        }
+        nav.addView(navBtn(R.drawable.ic_lucide_chevron_left, "Bulan sebelumnya") {
+            tampil = tampil.minusMonths(1); render(-1)
+        })
+        nav.addView(judulBulan)
+        nav.addView(navBtn(R.drawable.ic_lucide_chevron_right, "Bulan berikutnya") {
+            tampil = tampil.plusMonths(1); render(1)
+        })
+        root.addView(nav)
+        val gridCard = ctx.card()
+        gridCard.addView(gridBox)
+        root.addView(gridCard)
+        root.addView(detail)
+        root.addView(NoorButton(ctx, "Kembali ke Bulan Ini", NoorButtonStyle.TONAL) {
+            tampil = hariIni.withDayOfMonth(1); terpilih = hariIni; render()
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(50))
+        })
+        render()
         return view
     }
 }

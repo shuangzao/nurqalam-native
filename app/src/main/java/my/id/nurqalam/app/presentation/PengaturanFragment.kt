@@ -11,6 +11,7 @@ import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
@@ -28,6 +29,7 @@ import my.id.nurqalam.app.data.Updater
 import my.id.nurqalam.app.domain.RamadhanLock
 import my.id.nurqalam.app.presentation.components.NoorDownloadStatus
 import my.id.nurqalam.app.presentation.components.NoorSheet
+import my.id.nurqalam.app.presentation.components.NoorProgress
 import my.id.nurqalam.app.presentation.components.NoorSwitch
 import my.id.nurqalam.app.presentation.components.formatBytes
 
@@ -212,6 +214,132 @@ class PengaturanFragment : Fragment() {
             val sheet = NoorSheet(ctx, judul,
                 if (slot == "subuh") "Ash-shalatu khairum minan naum"
                 else "Dzuhur • Ashar • Maghrib • Isya")
+            // Player pratinjau sticky di atas daftar, gaya Spotify:
+            // equalizer animasi, judul, play/pause, progres berjalan.
+            val playerBar = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                background = my.id.nurqalam.app.presentation.components
+                    .noorBg(R.color.accent_soft, 20, R.color.hairline)
+                setPadding(ctx.dp(14), ctx.dp(12), ctx.dp(14), ctx.dp(12))
+                layoutParams = LinearLayout.LayoutParams(-1, -2)
+                    .apply { bottomMargin = ctx.dp(14) }
+            }
+            val eqBars = mutableListOf<View>()
+            val playerTitle = TextView(ctx).apply {
+                text = repo.adhanSelectedName(slot)
+                textSize = 15f; maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                setTextColor(ctx.color(R.color.text))
+            }
+            val playerSub = TextView(ctx).apply {
+                text = "Ketuk adzan untuk dengar pratinjau"
+                textSize = 12f
+                setTextColor(ctx.color(R.color.muted))
+            }
+            val playIcon = ImageView(ctx).apply {
+                setImageResource(R.drawable.ic_lucide_play)
+                setColorFilter(ctx.color(R.color.on_accent))
+                layoutParams = android.widget.FrameLayout.LayoutParams(
+                    ctx.dp(24), ctx.dp(24), Gravity.CENTER)
+            }
+            var eqAnimators = listOf<android.animation.ObjectAnimator>()
+            fun setEq(playing: Boolean) {
+                eqAnimators.forEach { it.cancel() }
+                eqBars.forEachIndexed { i, bar ->
+                    if (playing) {
+                        bar.pivotY = ctx.dp(22).toFloat()
+                        eqAnimators += android.animation.ObjectAnimator
+                            .ofFloat(bar, "scaleY", 0.3f, 1f, 0.45f, 0.9f, 0.3f)
+                            .apply {
+                                duration = 620L + i * 110L
+                                repeatCount =
+                                    android.animation.ValueAnimator.INFINITE
+                                start()
+                            }
+                    } else bar.animate().scaleY(0.3f).setDuration(200).start()
+                }
+            }
+            val playerProgress = NoorProgress(ctx, max = 1000).apply {
+                layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(4))
+                    .apply { topMargin = ctx.dp(10) }
+            }
+            fun updatePlayIcon() {
+                val playing = preview?.isPlaying == true
+                playIcon.setImageResource(
+                    if (playing) R.drawable.ic_lucide_pause
+                    else R.drawable.ic_lucide_play)
+                setEq(playing)
+            }
+            playerBar.addView(LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                addView(LinearLayout(ctx).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.BOTTOM
+                    layoutParams = LinearLayout.LayoutParams(ctx.dp(34), ctx.dp(22))
+                        .apply { rightMargin = ctx.dp(12) }
+                    repeat(5) {
+                        val bar = View(ctx).apply {
+                            background = my.id.nurqalam.app.presentation
+                                .components.noorBg(R.color.accent, 999)
+                            scaleY = 0.3f
+                            layoutParams = LinearLayout.LayoutParams(
+                                ctx.dp(4), ctx.dp(22)
+                            ).apply { rightMargin = ctx.dp(3) }
+                        }
+                        eqBars += bar
+                        addView(bar)
+                    }
+                })
+                addView(LinearLayout(ctx).apply {
+                    orientation = LinearLayout.VERTICAL
+                    layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+                    addView(playerTitle); addView(playerSub)
+                })
+                addView(android.widget.FrameLayout(ctx).apply {
+                    setBackgroundResource(R.drawable.bg_circle_accent)
+                    isClickable = true; pressScale()
+                    contentDescription = "Putar atau jeda pratinjau adzan"
+                    layoutParams = LinearLayout.LayoutParams(ctx.dp(48), ctx.dp(48))
+                    addView(playIcon)
+                    setOnClickListener {
+                        val mp = preview
+                        when {
+                            mp == null -> repo.adhanFile(slot)?.let { f ->
+                                playerTitle.text = repo.adhanSelectedName(slot)
+                                preview = android.media.MediaPlayer().apply {
+                                    setDataSource(f.absolutePath)
+                                    setOnPreparedListener {
+                                        it.start(); updatePlayIcon()
+                                    }
+                                    setOnCompletionListener {
+                                        playerSub.text = "Selesai"
+                                        updatePlayIcon()
+                                    }
+                                    prepareAsync()
+                                }
+                            }
+                            mp.isPlaying -> { mp.pause(); updatePlayIcon() }
+                            else -> { mp.start(); updatePlayIcon() }
+                        }
+                    }
+                })
+            })
+            playerBar.addView(playerProgress)
+            sheet.add(playerBar)
+            // Progres player berjalan halus
+            lifecycleScope.launch {
+                while (isAdded) {
+                    val mp = preview
+                    if (mp != null) runCatching {
+                        val dur = mp.duration
+                        if (dur > 0) playerProgress.progress =
+                            (mp.currentPosition * 1000 / dur).coerceIn(0, 1000)
+                    }
+                    kotlinx.coroutines.delay(200)
+                }
+            }
             val status = NoorDownloadStatus(ctx)
             status.visibility = View.GONE
             sheet.add(status)
@@ -243,16 +371,24 @@ class PengaturanFragment : Fragment() {
                                 status.success("${item.kb} KB terunduh",
                                     "${item.nama} terpasang")
                                 refreshAdzan()
-                                // Pratinjau file terpasang
+                                // Pratinjau file terpasang di player sticky
+                                playerTitle.text = item.nama
+                                playerSub.text = "Memutar pratinjau…"
                                 repo.adhanFile(slot)?.let { f ->
                                     preview = android.media.MediaPlayer().apply {
                                         setDataSource(f.absolutePath)
-                                        setOnPreparedListener { it.start() }
+                                        setOnPreparedListener {
+                                            it.start(); updatePlayIcon()
+                                        }
+                                        setOnCompletionListener {
+                                            playerSub.text = "Selesai"
+                                            updatePlayIcon()
+                                        }
                                         prepareAsync()
                                     }
                                 }
                             } catch (e: Exception) {
-                                status.failure("Gagal: ${e.message}")
+                                status.failure("Unduhan gagal. Periksa koneksi, lalu coba lagi.")
                             }
                         }
                     })
@@ -263,7 +399,6 @@ class PengaturanFragment : Fragment() {
                 safDone = { refreshAdzan() }
                 safLauncher.launch(arrayOf("audio/*"))
             })
-            sheet.add(ctx.tonalButton("Berhenti Pratinjau") { stopPreview() })
             sheet.show()
         }
         notifCard.addView(ctx.tonalButton("Pilih Suara Adzan") { showPicker("biasa") })
@@ -292,20 +427,76 @@ class PengaturanFragment : Fragment() {
         // ── Konten offline ───────────────────────────────────────────────
         root.addView(ctx.sectionHeader("Konten Offline"))
         val kontenCard = ctx.card()
-        val statusKonten = TextView(ctx).apply {
-            textSize = 14f; setLineSpacing(0f, 1.5f)
-            setTextColor(ctx.color(R.color.muted))
+        // Baris status terstruktur: progres selalu terlihat sejak halaman
+        // dibuka, bukan baru muncul setelah periksa konten.
+        class KontenRow(val judul: String) {
+            val persen = TextView(ctx).apply {
+                textSize = 15f; fontFeatureSettings = "tnum"
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                setTextColor(ctx.color(R.color.accent))
+            }
+            val detail = TextView(ctx).apply {
+                textSize = 12.5f; fontFeatureSettings = "tnum"
+                setTextColor(ctx.color(R.color.muted))
+            }
+            val bar = NoorProgress(ctx, max = 1000).apply {
+                layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(6))
+                    .apply { topMargin = ctx.dp(8) }
+            }
+            val view = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(0, ctx.dp(10), 0, ctx.dp(10))
+                addView(LinearLayout(ctx).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    addView(LinearLayout(ctx).apply {
+                        orientation = LinearLayout.VERTICAL
+                        layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+                        addView(TextView(ctx).apply {
+                            text = judul; textSize = 15f
+                            typeface = Typeface.create(
+                                "sans-serif-medium", Typeface.NORMAL)
+                            setTextColor(ctx.color(R.color.text))
+                        })
+                        addView(detail)
+                    })
+                    addView(persen)
+                })
+                addView(bar)
+            }
+            fun set(pct: Int, det: String) {
+                persen.text = "${pct.coerceIn(0, 100)}%"
+                detail.text = det
+                bar.progress = pct.coerceIn(0, 100) * 10
+            }
         }
+        val rowQuran = KontenRow("Teks Al-Qur'an")
+        val rowHadits = KontenRow("Hadits 9 Kitab")
+        val rowAudio = KontenRow("Audio Murottal")
+        kontenCard.addView(rowQuran.view)
+        kontenCard.addView(ctx.hairline())
+        kontenCard.addView(rowHadits.view)
+        kontenCard.addView(ctx.hairline())
+        kontenCard.addView(rowAudio.view)
         fun refreshKonten() {
-            statusKonten.text =
-                "Qur'an: " + (if (repo.hasOfflineQuran())
-                    "${formatBytes(repo.quranSize())} • offline" else "belum terunduh") +
-                "\nAudio: ${repo.audioCount()} dari 6.236 ayat • " +
-                formatBytes(repo.audioCacheBytes()) +
-                "\nHadits: " + (if (repo.hasOfflineHadith()) "offline" else "belum terunduh")
+            rowQuran.set(
+                if (repo.hasOfflineQuran()) 100 else 0,
+                if (repo.hasOfflineQuran())
+                    "114 surah • ${formatBytes(repo.quranSize())} • offline"
+                else "Belum terunduh"
+            )
+            rowHadits.set(
+                if (repo.hasOfflineHadith()) 100 else 0,
+                if (repo.hasOfflineHadith()) "2.700 hadits • offline"
+                else "Belum terunduh"
+            )
+            rowAudio.set(
+                repo.audioCount() * 100 / 6236,
+                "${repo.audioCount()} dari 6.236 ayat • " +
+                    formatBytes(repo.audioCacheBytes())
+            )
         }
         refreshKonten()
-        kontenCard.addView(statusKonten)
         val unduhStatus = NoorDownloadStatus(ctx)
         unduhStatus.visibility = View.GONE
         kontenCard.addView(unduhStatus)
@@ -340,8 +531,7 @@ class PengaturanFragment : Fragment() {
                     )
                 } catch (e: Exception) {
                     unduhStatus.failure(
-                        "Gagal: ${e.message ?: "koneksi terputus"}\n" +
-                            "Tekan tombol unduh lagi untuk mencoba."
+                        "Unduhan gagal. Periksa koneksi, lalu coba lagi."
                     )
                 } finally {
                     downloading = false
