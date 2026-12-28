@@ -24,6 +24,9 @@ import my.id.nurqalam.app.data.Repository
 import my.id.nurqalam.app.domain.JUZ_START
 import my.id.nurqalam.app.domain.Surah
 import my.id.nurqalam.app.presentation.components.NoorChip
+import my.id.nurqalam.app.presentation.components.NoorButton
+import my.id.nurqalam.app.presentation.components.NoorButtonStyle
+import my.id.nurqalam.app.presentation.components.NoorDownloadStatus
 import my.id.nurqalam.app.presentation.components.NoorSearchField
 
 class QuranFragment : Fragment() {
@@ -220,8 +223,11 @@ class SurahFragment : Fragment() {
     private var player: android.media.MediaPlayer? = null
     private var playingIndex = -1
     private var paused = false
+    // Anti loncat ayat: tiap playAt menaikkan generasi; callback player
+    // lama (prepared/completion/error) yang datang terlambat diabaikan.
+    private var playGen = 0
     override fun onDestroyView() {
-        player?.release(); player = null; playingIndex = -1
+        playGen++; player?.release(); player = null; playingIndex = -1
         super.onDestroyView()
     }
 
@@ -330,26 +336,11 @@ class SurahFragment : Fragment() {
                 }
 
                 lateinit var playAtRef: (Int) -> Unit
-                fun playLocal(file: java.io.File, index: Int) {
-                    val a = ayat[index]
-                    status.text = "Memutar ayat ${a.nomor} dari ${surah.ayat} • Al-Afasi (offline)"
-                    player?.release()
-                    player = android.media.MediaPlayer().apply {
-                        setDataSource(file.absolutePath)
-                        setOnPreparedListener { it.start(); updatePlayer() }
-                        setOnCompletionListener { playAtRef(index + 1) }
-                        setOnErrorListener { _, _, _ ->
-                            status.text = "Audio ayat ${a.nomor} gagal, lanjut ayat berikutnya…"
-                            playAtRef(index + 1); true
-                        }
-                        prepareAsync()
-                    }
-                }
-
-
-                fun playAt(index: Int) {
-                    playAtRef = ::playAt
+                fun playAt(index: Int, retry: Boolean = false) {
+                    playAtRef = { playAt(it) }
+                    val gen = ++playGen
                     if (index !in ayat.indices) {
+                        player?.release(); player = null
                         playingIndex = -1; paused = false
                         highlight(-1, false)
                         status.text = "Murottal selesai. Barakallahu fiik."
@@ -365,24 +356,51 @@ class SurahFragment : Fragment() {
                     Repository(ctx).strSet(
                         "last_read", "${surah.nomor}:${a.nomor}:${surah.latin}"
                     )
-                    player?.release()
                     val repoAudio = Repository(ctx)
                     val cached = repoAudio.cachedAyahAudio(surah.nomor, a.nomor)
-                    if (cached == null) {
-                        // Streaming saja, TIDAK unduh diam-diam.
-                        // Cache audio hanya lewat unduhan eksplisit di Pengaturan.
-                        status.text = "Memutar ayat ${a.nomor} • Al-Afasi"
-                        player?.release()
-                        player = android.media.MediaPlayer().apply {
-                            setDataSource(a.audio)
-                            setOnPreparedListener { it.start(); updatePlayer() }
-                            setOnCompletionListener { playAtRef(index + 1) }
-                            setOnErrorListener { _, _, _ -> playAtRef(index + 1); true }
-                            prepareAsync()
-                        }
+                    // Lepas player lama SETELAH generasi naik: callback
+                    // lamanya otomatis tidak valid.
+                    player?.release()
+                    var advanced = false
+                    fun advanceOnce() {
+                        if (advanced || gen != playGen) return
+                        advanced = true
+                        playAt(index + 1)
+                    }
+                    val mp = android.media.MediaPlayer()
+                    player = mp
+                    try {
+                        mp.setDataSource(cached?.absolutePath ?: a.audio)
+                    } catch (e: Exception) {
+                        if (!retry) playAt(index, retry = true) else advanceOnce()
                         return
                     }
-                    playLocal(cached, index)
+                    mp.setOnPreparedListener {
+                        if (gen != playGen || player !== mp) return@setOnPreparedListener
+                        it.start(); updatePlayer()
+                    }
+                    mp.setOnCompletionListener {
+                        // Hanya maju sekali, dan hanya dari player aktif.
+                        if (player !== mp) return@setOnCompletionListener
+                        advanceOnce()
+                    }
+                    mp.setOnErrorListener { _, _, _ ->
+                        if (gen != playGen || player !== mp) return@setOnErrorListener true
+                        // Error TIDAK langsung loncat: coba ayat yang sama
+                        // sekali lagi, baru lanjut bila tetap gagal.
+                        // (Dulu error+completion sama-sama maju = loncat 2 ayat.)
+                        if (!retry) {
+                            status.text = "Audio ayat ${a.nomor} tersendat, mencoba lagi…"
+                            mp.postDelayed({
+                                if (gen == playGen) playAt(index, retry = true)
+                            }, 600)
+                        } else {
+                            status.text = "Audio ayat ${a.nomor} gagal, lanjut berikutnya…"
+                            advanceOnce()
+                        }
+                        true
+                    }
+                    mp.prepareAsync()
                 }
 
                 headBox.clear()
@@ -413,6 +431,127 @@ class SurahFragment : Fragment() {
                 }
                 hero.addView(status)
                 headBox.addView(hero)
+                // ── Unduh audio surah ini (offline, progres + stop) ──────
+                val dlCard = ctx.card()
+                dlCard.addView(LinearLayout(ctx).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    addView(ImageView(ctx).apply {
+                        setImageResource(R.drawable.ic_lucide_download)
+                        setColorFilter(ctx.color(R.color.accent))
+                        layoutParams = LinearLayout.LayoutParams(ctx.dp(22), ctx.dp(22))
+                            .apply { rightMargin = ctx.dp(10) }
+                    })
+                    addView(LinearLayout(ctx).apply {
+                        orientation = LinearLayout.VERTICAL
+                        layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+                        addView(TextView(ctx).apply {
+                            text = "Audio Surah Ini"; textSize = 16f
+                            typeface = Typeface.create(
+                                "sans-serif-medium", Typeface.NORMAL)
+                            setTextColor(ctx.color(R.color.text))
+                        })
+                        addView(TextView(ctx).apply {
+                            text = "Unduh sekali, dengarkan offline"
+                            textSize = 12.5f
+                            setTextColor(ctx.color(R.color.muted))
+                        })
+                    })
+                })
+                val dlStatus = NoorDownloadStatus(ctx).apply {
+                    visibility = View.GONE
+                    layoutParams = LinearLayout.LayoutParams(-1, -2)
+                        .apply { topMargin = ctx.dp(12) }
+                }
+                dlCard.addView(dlStatus)
+                val dlInfo = TextView(ctx).apply {
+                    textSize = 13f; fontFeatureSettings = "tnum"
+                    setTextColor(ctx.color(R.color.muted))
+                    layoutParams = LinearLayout.LayoutParams(-1, -2)
+                        .apply { topMargin = ctx.dp(10) }
+                }
+                dlCard.addView(dlInfo)
+                var dlStop = false
+                var dlRunning = false
+                lateinit var dlBtn: NoorButton
+                lateinit var dlStopBtn: NoorButton
+                fun dlCount(): Int {
+                    val r = Repository(ctx)
+                    return ayat.count { r.cachedAyahAudio(surah.nomor, it.nomor) != null }
+                }
+                fun refreshDl() {
+                    val n = dlCount()
+                    dlInfo.text = "$n dari ${ayat.size} ayat terunduh"
+                    dlBtn.text = when {
+                        dlRunning -> "Mengunduh…"
+                        n >= ayat.size -> "Audio Lengkap • Offline"
+                        n > 0 -> "Lanjut Unduh Audio Surah Ini"
+                        else -> "Unduh Audio Surah Ini"
+                    }
+                    dlBtn.isEnabled = !dlRunning && n < ayat.size
+                    dlStopBtn.visibility = if (dlRunning) View.VISIBLE else View.GONE
+                }
+                dlBtn = NoorButton(ctx, "Unduh Audio Surah Ini") {
+                    if (dlRunning) return@NoorButton
+                    dlRunning = true; dlStop = false
+                    dlStatus.visibility = View.VISIBLE
+                    dlStatus.reset("Menyiapkan audio ${surah.latin}…")
+                    refreshDl()
+                    lifecycleScope.launch {
+                        var gagal = 0
+                        try {
+                            val r = Repository(ctx)
+                            for (a in ayat) {
+                                if (dlStop) break
+                                if (r.cachedAyahAudio(surah.nomor, a.nomor) != null)
+                                    continue
+                                val ok = withContext(Dispatchers.IO) {
+                                    runCatching {
+                                        r.downloadAyahAudio(surah.nomor, a.nomor, a.audio)
+                                    }.isSuccess
+                                }
+                                if (!ok) gagal++
+                                val n = dlCount()
+                                dlStatus.showPercent(
+                                    n * 100 / ayat.size.coerceAtLeast(1),
+                                    "$n dari ${ayat.size} ayat",
+                                    "Mengunduh ayat ${a.nomor}" +
+                                        if (gagal > 0) " • $gagal gagal" else ""
+                                )
+                            }
+                            val n = dlCount()
+                            when {
+                                dlStop -> dlStatus.failure(
+                                    "Dihentikan • $n dari ${ayat.size} ayat. " +
+                                        "Ketuk Lanjut untuk meneruskan.")
+                                n >= ayat.size -> dlStatus.success(
+                                    "$n dari ${ayat.size} ayat",
+                                    "Audio ${surah.latin} lengkap • offline")
+                                else -> dlStatus.failure(
+                                    "$n dari ${ayat.size} ayat. " +
+                                        "Ketuk Lanjut untuk mencoba lagi.")
+                            }
+                        } finally {
+                            dlRunning = false
+                            refreshDl()
+                        }
+                    }
+                }.apply {
+                    layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(52))
+                        .apply { topMargin = ctx.dp(10) }
+                }
+                dlCard.addView(dlBtn)
+                dlStopBtn = NoorButton(ctx, "Stop Unduh", NoorButtonStyle.TONAL) {
+                    dlStop = true
+                }.apply {
+                    visibility = View.GONE
+                    layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(48))
+                        .apply { topMargin = ctx.dp(8) }
+                }
+                dlCard.addView(dlStopBtn)
+                dlCard.riseIn()
+                headBox.addView(dlCard)
+                refreshDl()
 
                 // ── Sticky player: nempel bawah, selalu terjangkau jempol ──
                 fun roundBtn(iconRes: Int, size: Int, gold: Boolean, desc: String,

@@ -48,6 +48,7 @@ class RadioService : Service() {
     private var ayatList: List<Ayat> = emptyList()
     private var index: Int = 0
     private var paused: Boolean = false
+    private var playGen = 0 // anti loncat: callback player lama diabaikan
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -96,10 +97,10 @@ class RadioService : Service() {
         }
     }
 
-    private fun playIndex(i: Int) {
+    private fun playIndex(i: Int, retry: Boolean = false) {
         val s = surah ?: return
+        val gen = ++playGen
         if (i !in ayatList.indices) {
-            // Lanjut surah berikutnya, sesudah An-Nas kembali ke Al-Fatihah
             playSurah(if (s.nomor >= 114) 1 else s.nomor + 1)
             return
         }
@@ -111,23 +112,45 @@ class RadioService : Service() {
         }
         updateSession(); updateNotification()
         val repo = Repository(this)
-        // Streaming saja, tidak unduh cache diam-diam.
         val cached = repo.cachedAyahAudio(s.nomor, a.nomor)
         player?.release()
-        player = MediaPlayer().apply {
-            setDataSource(cached?.absolutePath ?: a.audio)
-            setOnPreparedListener {
-                it.start()
-                RadioState.loading = false; RadioState.playing = true
-                updateSession(); updateNotification()
-            }
-            setOnCompletionListener { playIndex(index + 1) }
-            setOnErrorListener { _, _, _ ->
-                RadioState.error = "Audio ayat ${a.nomor} gagal, lanjut berikutnya."
-                playIndex(index + 1); true
-            }
-            prepareAsync()
+        var advanced = false
+        fun advanceOnce() {
+            if (advanced || gen != playGen) return
+            advanced = true
+            playIndex(i + 1)
         }
+        val mp = MediaPlayer()
+        player = mp
+        try {
+            mp.setDataSource(cached?.absolutePath ?: a.audio)
+        } catch (e: Exception) {
+            if (!retry) playIndex(i, retry = true) else advanceOnce()
+            return
+        }
+        mp.setOnPreparedListener {
+            if (gen != playGen || player !== mp) return@setOnPreparedListener
+            it.start()
+            RadioState.loading = false; RadioState.playing = true
+            updateSession(); updateNotification()
+        }
+        mp.setOnCompletionListener {
+            if (player !== mp) return@setOnCompletionListener
+            advanceOnce()
+        }
+        mp.setOnErrorListener { _, _, _ ->
+            if (gen != playGen || player !== mp) return@setOnErrorListener true
+            if (!retry) {
+                android.os.Handler(mainLooper).postDelayed({
+                    if (gen == playGen) playIndex(i, retry = true)
+                }, 600)
+            } else {
+                RadioState.error = "Audio ayat ${a.nomor} gagal, lanjut berikutnya."
+                advanceOnce()
+            }
+            true
+        }
+        mp.prepareAsync()
     }
 
     private fun toggle(play: Boolean? = null) {
@@ -150,6 +173,7 @@ class RadioService : Service() {
     }
 
     private fun stopRadio() {
+        playGen++
         player?.release(); player = null
         RadioState.apply {
             surahNomor = 0; ayat = 0; playing = false; loading = false
