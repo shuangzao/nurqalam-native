@@ -21,6 +21,9 @@ interface BookmarkDao {
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     fun insert(bookmark: BookmarkEntity)
+
+    @Query("DELETE FROM bookmarks WHERE `key` = :key")
+    fun delete(key: String)
 }
 
 @Database(entities = [BookmarkEntity::class], version = 1, exportSchema = false)
