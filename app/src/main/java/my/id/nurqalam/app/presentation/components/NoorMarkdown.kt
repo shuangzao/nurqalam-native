@@ -1,6 +1,9 @@
 package my.id.nurqalam.app.presentation.components
 
 import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.text.SpannableStringBuilder
 import android.text.Spanned
@@ -11,6 +14,7 @@ import android.view.View
 import android.text.style.ForegroundColorSpan
 import android.text.style.LeadingMarginSpan
 import android.text.style.MetricAffectingSpan
+import android.text.style.ReplacementSpan
 import android.text.style.QuoteSpan
 import android.text.style.RelativeSizeSpan
 import android.text.style.StrikethroughSpan
@@ -199,12 +203,17 @@ private fun Context.appendInlineTo(out: SpannableStringBuilder, s: String) {
                 out.span(ForegroundColorSpan(color(R.color.accent)), start)
                 out.span(UnderlineSpan(), start)
             }
-            t.startsWith("[") -> { // sitasi dalil: chip emas, bisa diklik
-                out.append(" $t ")
-                out.span(ForegroundColorSpan(color(R.color.accent)), start)
-                out.span(BackgroundColorSpan(color(R.color.accent_soft)), start)
-                out.span(StyleSpan(Typeface.BOLD), start)
-                out.span(RelativeSizeSpan(0.92f), start)
+            t.startsWith("[") -> { // sitasi dalil: pill emas membulat, bisa diklik
+                val label = "۞ " + t.trim('[', ']').trim()
+                out.append(label)
+                out.span(
+                    CitationPillSpan(
+                        label,
+                        color(R.color.accent_soft),
+                        color(R.color.accent),
+                        dp(9).toFloat(), dp(3).toFloat()
+                    ), start
+                )
                 val qs = Regex("QS\\.?\\s*(\\d{1,3})\\s*[:.]\\s*(\\d{1,3})")
                     .find(t)
                 val hr = Regex("HR\\.?\\s+(.+?)\\s+no\\.?\\s*(\\d+)")
@@ -256,6 +265,57 @@ private fun Context.appendPlain(out: SpannableStringBuilder, s: String) {
         pos = m.range.last + 1
     }
     if (pos < s.length) out.append(s.substring(pos))
+}
+
+/** Pill emas membulat untuk sitasi [QS]/[HR]: bg lembut, stroke emas
+ *  tipis, teks emas tebal — bukan kotak highlight polos. */
+private class CitationPillSpan(
+    private val label: String,
+    private val bg: Int,
+    private val fg: Int,
+    private val padH: Float,
+    private val padV: Float
+) : ReplacementSpan() {
+    private fun styled(paint: Paint): Paint = Paint(paint).apply {
+        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+        textSize = paint.textSize * 0.88f
+        isAntiAlias = true
+    }
+
+    override fun getSize(
+        paint: Paint, text: CharSequence?, start: Int, end: Int,
+        fm: Paint.FontMetricsInt?
+    ): Int {
+        val p = styled(paint)
+        if (fm != null) {
+            val f = p.fontMetricsInt
+            fm.ascent = f.ascent - padV.toInt()
+            fm.descent = f.descent + padV.toInt()
+            fm.top = fm.ascent
+            fm.bottom = fm.descent
+        }
+        return (p.measureText(label) + padH * 2).toInt() + 1
+    }
+
+    override fun draw(
+        canvas: Canvas, text: CharSequence?, start: Int, end: Int,
+        x: Float, top: Int, y: Int, bottom: Int, paint: Paint
+    ) {
+        val p = styled(paint)
+        val w = p.measureText(label) + padH * 2
+        val f = p.fontMetrics
+        val rect = RectF(x, y + f.ascent - padV, x + w, y + f.descent + padV)
+        val r = rect.height() / 2f
+        canvas.drawRoundRect(rect, r, r, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = bg; style = Paint.Style.FILL
+        })
+        canvas.drawRoundRect(rect, r, r, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = fg; style = Paint.Style.STROKE; strokeWidth = padV * 0.45f
+            alpha = 160
+        })
+        p.color = fg
+        canvas.drawText(label, x + padH, y.toFloat(), p)
+    }
 }
 
 private class ArabicSpan(private val typeface: Typeface) : MetricAffectingSpan() {
