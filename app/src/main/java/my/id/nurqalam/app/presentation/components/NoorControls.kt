@@ -14,6 +14,7 @@ import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.appcompat.widget.AppCompatTextView
 import my.id.nurqalam.app.R
 import my.id.nurqalam.app.presentation.color
 import my.id.nurqalam.app.presentation.dp
@@ -217,7 +218,7 @@ class NoorChip(
     label: String,
     selected: Boolean = false,
     onClick: () -> Unit = {}
-) : TextView(ctx) {
+) : AppCompatTextView(ctx) {
 
     var isChipSelected: Boolean = selected
         set(v) { field = v; paint() }
