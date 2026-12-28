@@ -518,7 +518,7 @@ class AiChatFragment : Fragment() {
         }
         row.addView(TextView(ctx).apply {
             this.text = text; textSize = 15f
-            setLineSpacing(0f, 1.35f)
+            setLineSpacing(0f, 1.32f)
             setTextColor(ctx.color(R.color.on_pill))
             background = ctx.noorBg(R.color.pill, 22)
             setPadding(ctx.dp(16), ctx.dp(11), ctx.dp(16), ctx.dp(11))
@@ -563,7 +563,7 @@ class AiChatFragment : Fragment() {
             highlightColor = android.graphics.Color.TRANSPARENT
             textSize = when (aiPrefs().getString("ukuran", "Sedang")) {
                 "Kecil" -> 13.5f; "Besar" -> 17f; else -> 15f
-            }; setLineSpacing(0f, 1.38f)
+            }; setLineSpacing(0f, 1.32f)
             setTextColor(ctx.color(R.color.text))
             setPadding(0, 0, 0, 0)
         }
