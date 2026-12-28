@@ -337,7 +337,7 @@ class NoorSegmented(
 // ── Stepper − nilai + custom ─────────────────────────────────────────────
 class NoorStepper(
     ctx: Context,
-    value: Int,
+    initialValue: Int,
     private val min: Int = 0,
     private val max: Int = Int.MAX_VALUE,
     private val format: (Int) -> String = { it.toString() },
@@ -348,7 +348,7 @@ class NoorStepper(
     private val minusBtn: FrameLayout
     private val plusBtn: FrameLayout
 
-    var value: Int = value.coerceIn(min, max)
+    var value: Int = initialValue.coerceIn(min, max)
         set(v) {
             field = v.coerceIn(min, max)
             paint()
