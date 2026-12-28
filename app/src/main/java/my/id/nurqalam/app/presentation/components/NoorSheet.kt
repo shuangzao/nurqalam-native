@@ -77,7 +77,7 @@ class NoorSheet(ctx: Context, title: String, body: String? = null) {
             isFillViewport = true
             isNestedScrollingEnabled = true
             overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
-            addView(content, LayoutParams(-1, -2))
+            addView(content, LinearLayout.LayoutParams(-1, -2))
         }
         dialog.setContentView(scroll)
         dialog.behavior.apply {

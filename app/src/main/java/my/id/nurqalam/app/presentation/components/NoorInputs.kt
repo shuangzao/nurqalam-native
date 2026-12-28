@@ -26,7 +26,7 @@ import my.id.nurqalam.app.presentation.pressScale
 // hairline tipis, tanpa underline/floating-label bawaan Material.
 // Dipakai semua layar — tidak ada EditText/SearchBar inline lagi.
 
-internal fun Context.noorBg(
+fun Context.noorBg(
     fill: Int, radiusDp: Int, stroke: Int? = null, strokeDp: Int = 1
 ): GradientDrawable = GradientDrawable().apply {
     shape = GradientDrawable.RECTANGLE

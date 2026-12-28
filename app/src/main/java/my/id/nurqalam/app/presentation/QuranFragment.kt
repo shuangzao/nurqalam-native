@@ -391,7 +391,7 @@ class SurahFragment : Fragment() {
                         // (Dulu error+completion sama-sama maju = loncat 2 ayat.)
                         if (!retry) {
                             status.text = "Audio ayat ${a.nomor} tersendat, mencoba lagi…"
-                            mp.postDelayed({
+                            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
                                 if (gen == playGen) playAt(index, retry = true)
                             }, 600)
                         } else {

@@ -18,6 +18,7 @@ import androidx.core.content.ContextCompat
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.snackbar.Snackbar
 import my.id.nurqalam.app.R
+import my.id.nurqalam.app.presentation.components.noorBg
 import my.id.nurqalam.app.presentation.components.NoorButton
 import my.id.nurqalam.app.presentation.components.NoorButtonStyle
 import my.id.nurqalam.app.presentation.components.NoorChipRow

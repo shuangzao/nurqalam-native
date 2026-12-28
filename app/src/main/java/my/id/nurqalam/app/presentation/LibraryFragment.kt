@@ -1629,11 +1629,11 @@ class KalenderFragment : Fragment() {
             }
         }
         nav.addView(navBtn(R.drawable.ic_lucide_chevron_left, "Bulan sebelumnya") {
-            tampil = tampil.minusMonths(1); render(-1)
+            tampil = tampil.minus(1, java.time.temporal.ChronoUnit.MONTHS) as java.time.chrono.HijrahDate; render(-1)
         })
         nav.addView(judulBulan)
         nav.addView(navBtn(R.drawable.ic_lucide_chevron_right, "Bulan berikutnya") {
-            tampil = tampil.plusMonths(1); render(1)
+            tampil = tampil.plus(1, java.time.temporal.ChronoUnit.MONTHS) as java.time.chrono.HijrahDate; render(1)
         })
         root.addView(nav)
         val gridCard = ctx.card()
