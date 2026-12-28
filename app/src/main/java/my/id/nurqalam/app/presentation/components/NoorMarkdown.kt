@@ -36,7 +36,8 @@ import my.id.nurqalam.app.presentation.dp
 fun Context.noorMarkdown(
     raw: String,
     onAyat: ((Int, Int) -> Unit)? = null,
-    onHadith: ((String, Int) -> Unit)? = null
+    onHadith: ((String, Int) -> Unit)? = null,
+    inlineActions: List<Pair<String, () -> Unit>> = emptyList()
 ): CharSequence {
     citationAyat = onAyat; citationHadith = onHadith
     val out = SpannableStringBuilder()
@@ -51,6 +52,11 @@ fun Context.noorMarkdown(
     var quoteStart = -1
     var quoteSpan: NoorQuoteSpan? = null
     var prevWasQuote = false
+    // Posisi sisip tombol menu inline: tepat setelah kalimat yang
+    // menyebut menu/buka dan diakhiri titik dua (mis. "Silakan buka
+    // menu jadwal salat di NurQalam:") — tombolnya sebaris teks di
+    // situ, bukan blok terpisah di bawah jawaban.
+    var menuInsertPos = -1
 
     /** Pindah blok. Baris kosong di sumber TIDAK jadi baris kosong penuh,
      *  hanya spacer kecil (0,35× ukuran teks) agar paragraf compact.
@@ -258,6 +264,34 @@ fun Context.noorMarkdown(
             appendInlineTo(out, s)
             prevKind = "para"
         }
+        if (menuInsertPos < 0 && s.endsWith(":") &&
+            Regex("(?i)\\b(menu|buka|silakan|klik|ketuk)\\b").containsMatchIn(s)
+        ) menuInsertPos = out.length
+    }
+    // Tombol menu inline sebaris teks (pill emas clickable), disisipkan
+    // setelah kalimat menu bila ada, selain itu di akhir teks jawaban.
+    if (inlineActions.isNotEmpty()) {
+        val seg = SpannableStringBuilder()
+        for ((label, click) in inlineActions) {
+            seg.append(" ")
+            val start = seg.length
+            val text = "› $label"
+            seg.append(text)
+            seg.span(
+                CitationPillSpan(
+                    text, color(R.color.accent), color(R.color.on_accent),
+                    color(R.color.accent), dp(9).toFloat(), dp(3).toFloat()
+                ), start
+            )
+            seg.span(object : ClickableSpan() {
+                override fun onClick(widget: View) = click()
+                override fun updateDrawState(ds: TextPaint) {
+                    ds.isUnderlineText = false
+                }
+            }, start)
+        }
+        if (menuInsertPos in 0..out.length) out.insert(menuInsertPos, seg)
+        else out.append(seg)
     }
     return out
 }

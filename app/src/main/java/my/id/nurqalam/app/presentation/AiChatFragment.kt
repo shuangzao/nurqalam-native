@@ -552,13 +552,23 @@ class AiChatFragment : Fragment() {
             })
         }
         wrap.addView(head)
+        // Tombol menu dari tag [[buka:...]] inline sebaris teks jawaban,
+        // bukan tombol blok di bawah (seperti sitasi QS/HR).
+        val actionsJson = o.optJSONArray("actions") ?: JSONArray()
+        val inlineActions = (0 until actionsJson.length()).mapNotNull { i ->
+            val key = actionsJson.optString(i)
+            AiHarness.ACTION_LABELS[key]?.let { label ->
+                label to { if (isAdded) openAction(key) }
+            }
+        }
         val body = TextView(ctx).apply {
             text = ctx.noorMarkdown(o.optString("text"),
                 onAyat = { sn, an ->
                     if (isAdded) (requireActivity() as MainActivity)
                         .push(SurahFragment.newInstance(sn, an))
                 },
-                onHadith = { kitab, nomor -> openHadith(kitab, nomor) })
+                onHadith = { kitab, nomor -> openHadith(kitab, nomor) },
+                inlineActions = inlineActions)
             movementMethod = android.text.method.LinkMovementMethod.getInstance()
             highlightColor = android.graphics.Color.TRANSPARENT
             textSize = when (aiPrefs().getString("ukuran", "Sedang")) {
@@ -579,21 +589,6 @@ class AiChatFragment : Fragment() {
         val refs = o.optJSONArray("refs") ?: JSONArray()
         for (i in 0 until refs.length()) {
             extra.addView(refCard(refs.getJSONObject(i)))
-        }
-        // Tombol aksi navigasi dari tag [[buka:...]]
-        val actions = o.optJSONArray("actions") ?: JSONArray()
-        if (actions.length() > 0) {
-            val row = FlowLayout(ctx).apply {
-                layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
-                    topMargin = ctx.dp(10)
-                }
-            }
-            for (i in 0 until actions.length()) {
-                val key = actions.getString(i)
-                val label = AiHarness.ACTION_LABELS[key] ?: continue
-                row.addView(pillBtn(label, gold = true) { openAction(key) })
-            }
-            extra.addView(row)
         }
         messagesBox.addView(wrap)
         if (animate) {
