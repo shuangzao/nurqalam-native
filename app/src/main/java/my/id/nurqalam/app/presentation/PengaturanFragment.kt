@@ -569,11 +569,15 @@ class PengaturanFragment : Fragment() {
                 })
                 addView(bar)
             }
-            fun set(pct: Int, det: String) {
-                persen.text = "${pct.coerceIn(0, 100)}%"
+            fun set(pct: Float, det: String) {
+                val p = pct.coerceIn(0f, 100f)
+                persen.text = if (p >= 100f) "100%"
+                    else "%.1f%%".format(p).replace('.', ',')
                 detail.text = det
-                bar.progress = pct.coerceIn(0, 100) * 10
+                bar.progress = (p * 10).toInt().coerceAtLeast(
+                    if (p > 0f) 4 else 0)
             }
+            fun set(pct: Int, det: String) = set(pct.toFloat(), det)
         }
         val rowQuran = KontenRow("Teks Al-Qur'an")
         val rowHadits = KontenRow("Hadits 9 Kitab")
@@ -596,7 +600,7 @@ class PengaturanFragment : Fragment() {
                 else "Belum terunduh"
             )
             rowAudio.set(
-                repo.audioCount() * 100 / 6236,
+                repo.audioCount() * 100f / 6236,
                 "${repo.audioCount()} dari 6.236 ayat • " +
                     formatBytes(repo.audioCacheBytes())
             )
@@ -691,7 +695,7 @@ class PengaturanFragment : Fragment() {
                         btnStopAudio.visibility = View.VISIBLE
                         btnAudio.isEnabled = false
                         audioStatus.showPercent(
-                            info.progress.getInt("percent", 0),
+                            info.progress.getFloat("percent", 0f),
                             info.progress.getString("detail") ?: "Memulai…",
                             info.progress.getString("label") ?: "Mengunduh audio…"
                         )
