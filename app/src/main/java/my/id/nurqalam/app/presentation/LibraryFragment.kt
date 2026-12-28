@@ -1889,12 +1889,80 @@ class KalenderFragment : Fragment() {
             orientation = LinearLayout.VERTICAL
         }
         val detail = ctx.card()
+        // Sel tanggal: lingkaran 44dp di tengah sel (bukan oval selebar sel)
+        data class Sel(
+            val circle: View, val label: TextView, val dot: View?,
+            val adaPeristiwa: Boolean
+        )
+        val selMap = mutableMapOf<java.time.chrono.HijrahDate, Sel>()
+        fun paintSel(tanggal: java.time.chrono.HijrahDate, pop: Boolean = false) {
+            val sel = selMap[tanggal] ?: return
+            val isSel = tanggal == terpilih
+            val isToday = tanggal == hariIni
+            sel.circle.background = when {
+                isSel -> ctx.noorBg(R.color.accent, 999)
+                isToday -> ctx.noorBg(R.color.surface2, 999, R.color.accent, 2)
+                else -> ctx.noorBg(android.graphics.Color.TRANSPARENT, 999)
+            }
+            sel.label.setTextColor(ctx.color(
+                if (isSel) R.color.on_accent else R.color.text))
+            sel.dot?.background = ctx.noorBg(
+                if (isSel) R.color.on_accent else R.color.accent, 999)
+            if (pop) {
+                sel.circle.scaleX = 0.55f; sel.circle.scaleY = 0.55f
+                sel.circle.animate().scaleX(1f).scaleY(1f).setDuration(340)
+                    .setInterpolator(
+                        android.view.animation.OvershootInterpolator(2.4f))
+                    .start()
+                sel.label.scaleX = 0.7f; sel.label.scaleY = 0.7f
+                sel.label.animate().scaleX(1f).scaleY(1f).setDuration(300)
+                    .setInterpolator(
+                        android.view.animation.OvershootInterpolator(2f))
+                    .start()
+            }
+        }
+        fun buildDetail() {
+            detail.inner.clear()
+            detail.addView(ctx.eyebrow(
+                if (terpilih == hariIni) "Hari Ini" else "Tanggal Terpilih"))
+            detail.addView(ctx.title(hijriLabel(terpilih), 22f))
+            detail.addView(ctx.sub(fmtGreg(terpilih)))
+            val pm = terpilih.get(java.time.temporal.ChronoField.MONTH_OF_YEAR)
+            val pd = terpilih.get(java.time.temporal.ChronoField.DAY_OF_MONTH)
+            peristiwa[Pair(pm, pd)]?.let { nama ->
+                detail.addView(TextView(ctx).apply {
+                    text = nama; textSize = 15f
+                    typeface = Typeface.create(
+                        "sans-serif-medium", Typeface.NORMAL)
+                    setTextColor(ctx.color(R.color.accent))
+                })
+            }
+        }
+        fun selectDate(tanggal: java.time.chrono.HijrahDate) {
+            if (tanggal == terpilih) return
+            val lama = terpilih
+            terpilih = tanggal
+            paintSel(lama)
+            paintSel(tanggal, pop = true)
+            // Transisi card detail halus: fade + geser, tanpa rebuild grid
+            detail.animate().alpha(0f).translationY(ctx.dp(10).toFloat())
+                .setDuration(130)
+                .setInterpolator(android.view.animation.AccelerateInterpolator())
+                .withEndAction {
+                    buildDetail()
+                    detail.translationY = -ctx.dp(10).toFloat()
+                    detail.animate().alpha(1f).translationY(0f)
+                        .setDuration(260)
+                        .setInterpolator(
+                            android.view.animation.DecelerateInterpolator())
+                        .start()
+                }.start()
+        }
         fun render(arah: Int = 0) {
             val y = tampil.get(java.time.temporal.ChronoField.YEAR)
             val m = tampil.get(java.time.temporal.ChronoField.MONTH_OF_YEAR)
             judulBulan.text = "${bulanNama[m - 1]} $y H"
-            gridBox.clear()
-            // Header hari
+            gridBox.clear(); selMap.clear()
             gridBox.addView(LinearLayout(ctx).apply {
                 orientation = LinearLayout.HORIZONTAL
                 for (h in hariNama) {
@@ -1919,76 +1987,70 @@ class KalenderFragment : Fragment() {
                 for (kolom in 0..6) {
                     val cell = android.widget.FrameLayout(ctx).apply {
                         layoutParams = LinearLayout.LayoutParams(0, ctx.dp(54), 1f)
-                .apply { bottomMargin = 0 }
-                            .apply { setMargins(ctx.dp(2), ctx.dp(2), ctx.dp(2), ctx.dp(2)) }
                     }
                     val nomorHari = if (minggu == 0 && kolom < offset) 0 else hari
                     if (nomorHari in 1..jumlahHari) {
-                        val tanggal = tampil.with(java.time.temporal.ChronoField.DAY_OF_MONTH, nomorHari.toLong()) as java.time.chrono.HijrahDate
-                        val isToday = tanggal == hariIni
-                        val isSel = tanggal == terpilih
-                        val adaPeristiwa = peristiwa.containsKey(Pair(m, nomorHari))
-                        if (isSel) cell.setBackgroundResource(
-                            R.drawable.bg_circle_accent)
-                        else if (isToday) cell.setBackgroundResource(
-                            R.drawable.bg_tile_selected)
-                        cell.addView(TextView(ctx).apply {
+                        val tanggal = tampil.with(
+                            java.time.temporal.ChronoField.DAY_OF_MONTH,
+                            nomorHari.toLong()) as java.time.chrono.HijrahDate
+                        val adaPeristiwa =
+                            peristiwa.containsKey(Pair(m, nomorHari))
+                        val circle = View(ctx).apply {
+                            layoutParams = android.widget.FrameLayout.LayoutParams(
+                                ctx.dp(44), ctx.dp(44), Gravity.CENTER)
+                        }
+                        cell.addView(circle)
+                        val label = TextView(ctx).apply {
                             text = "$nomorHari"; textSize = 16f
                             gravity = Gravity.CENTER
                             fontFeatureSettings = "tnum"
                             includeFontPadding = false
                             typeface = Typeface.create(
                                 "sans-serif-medium", Typeface.NORMAL)
-                            setTextColor(ctx.color(
-                                if (isSel) R.color.on_accent else R.color.text))
                             layoutParams = android.widget.FrameLayout.LayoutParams(
-                                -1, -1, Gravity.CENTER)
-                        })
-                        if (adaPeristiwa) cell.addView(View(ctx).apply {
-                            background = ctx.noorBg(
-                                    if (isSel) R.color.on_accent else R.color.accent,
-                                    999)
+                                ctx.dp(44), ctx.dp(44), Gravity.CENTER)
+                        }
+                        cell.addView(label)
+                        val dot = if (adaPeristiwa) View(ctx).apply {
                             layoutParams = android.widget.FrameLayout.LayoutParams(
                                 ctx.dp(5), ctx.dp(5),
                                 Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
                             ).apply { bottomMargin = ctx.dp(7) }
-                        })
+                        }.also { cell.addView(it) } else null
+                        selMap[tanggal] = Sel(circle, label, dot, adaPeristiwa)
+                        paintSel(tanggal)
                         cell.isClickable = true
                         cell.contentDescription = hijriLabel(tanggal)
                         cell.setOnClickListener {
-                            terpilih = tanggal
-                            render()
+                            cell.animate().scaleX(0.92f).scaleY(0.92f)
+                                .setDuration(90)
+                                .withEndAction {
+                                    cell.animate().scaleX(1f).scaleY(1f)
+                                        .setDuration(220)
+                                        .setInterpolator(
+                                            android.view.animation
+                                                .OvershootInterpolator(2.2f))
+                                        .start()
+                                }.start()
+                            selectDate(tanggal)
                         }
                         hari++
                     }
                     row.addView(cell)
                 }
-                row.alpha = 0f
-                row.translationX = ctx.dp(28 * arah).toFloat()
-                row.animate().alpha(1f).translationX(0f)
-                    .setStartDelay(45L * minggu).setDuration(320)
-                    .setInterpolator(
-                        android.view.animation.DecelerateInterpolator())
-                    .start()
+                if (arah != 0) {
+                    row.alpha = 0f
+                    row.translationX = ctx.dp(28 * arah).toFloat()
+                    row.animate().alpha(1f).translationX(0f)
+                        .setStartDelay(45L * minggu).setDuration(320)
+                        .setInterpolator(
+                            android.view.animation.DecelerateInterpolator())
+                        .start()
+                }
                 gridBox.addView(row)
                 minggu++
             }
-            // Detail tanggal terpilih
-            detail.inner.clear()
-            detail.addView(ctx.eyebrow(
-                if (terpilih == hariIni) "Hari Ini" else "Tanggal Terpilih"))
-            detail.addView(ctx.title(hijriLabel(terpilih), 22f))
-            detail.addView(ctx.sub(fmtGreg(terpilih)))
-            val pm = terpilih.get(java.time.temporal.ChronoField.MONTH_OF_YEAR)
-            val pd = terpilih.get(java.time.temporal.ChronoField.DAY_OF_MONTH)
-            peristiwa[Pair(pm, pd)]?.let { nama ->
-                detail.addView(TextView(ctx).apply {
-                    text = nama; textSize = 15f
-                    typeface = Typeface.create(
-                        "sans-serif-medium", Typeface.NORMAL)
-                    setTextColor(ctx.color(R.color.accent))
-                })
-            }
+            buildDetail()
         }
         nav.addView(navBtn(R.drawable.ic_lucide_chevron_left, "Bulan sebelumnya") {
             tampil = tampil.minus(1, java.time.temporal.ChronoUnit.MONTHS) as java.time.chrono.HijrahDate; render(-1)
