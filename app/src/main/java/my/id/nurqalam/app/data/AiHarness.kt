@@ -22,7 +22,10 @@ object AiHarness {
         val snippet: String,
         val surah: Int = 0,
         val ayat: Int = 0,
-        val guideId: String = ""
+        val guideId: String = "",
+        val kitab: String = "",
+        val nomor: Int = 0,
+        val arab: String = ""
     )
 
     data class Result(
@@ -182,7 +185,8 @@ object AiHarness {
             .map { (h, _) ->
                 Ref(
                     "hadits", "[HR. ${h.kitab} no. ${h.nomor}]",
-                    "HR. ${h.kitab} no. ${h.nomor}", h.arti
+                    "HR. ${h.kitab} no. ${h.nomor}", h.arti,
+                    kitab = h.kitab, nomor = h.nomor, arab = h.arab
                 )
             }
     }
