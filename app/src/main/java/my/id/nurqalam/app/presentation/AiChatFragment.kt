@@ -468,8 +468,7 @@ class AiChatFragment : Fragment() {
         // Tombol aksi navigasi dari tag [[buka:...]]
         val actions = o.optJSONArray("actions") ?: JSONArray()
         if (actions.length() > 0) {
-            val row = LinearLayout(ctx).apply {
-                orientation = LinearLayout.HORIZONTAL
+            val row = FlowLayout(ctx).apply {
                 layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
                     topMargin = ctx.dp(10)
                 }
@@ -477,33 +476,37 @@ class AiChatFragment : Fragment() {
             for (i in 0 until actions.length()) {
                 val key = actions.getString(i)
                 val label = AiHarness.ACTION_LABELS[key] ?: continue
-                row.addView(pillBtn(label, gold = true) { openAction(key) }.apply {
-                    (layoutParams as LinearLayout.LayoutParams).rightMargin = ctx.dp(8)
-                })
+                row.addView(pillBtn(label, gold = true) { openAction(key) })
             }
             extra.addView(row)
         }
         // Saran pertanyaan lanjutan
         val sug = o.optJSONArray("suggestions") ?: JSONArray()
         if (sug.length() > 0) {
-            val col = LinearLayout(ctx).apply {
-                orientation = LinearLayout.VERTICAL
+            val col = FlowLayout(ctx).apply {
                 layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
                     topMargin = ctx.dp(12)
                 }
             }
             for (i in 0 until sug.length()) {
                 val s = sug.getString(i)
-                col.addView(pillBtn(s, gold = false) { send(s) }.apply {
-                    layoutParams = LinearLayout.LayoutParams(-2, -2).apply {
-                        bottomMargin = ctx.dp(8)
-                    }
-                })
+                col.addView(pillBtn(s, gold = false) { send(s) })
             }
             extra.addView(col)
         }
         messagesBox.addView(wrap)
-        if (animate) wrap.riseIn()
+        if (animate) {
+            wrap.alpha = 0f; wrap.translationY = ctx.dp(14).toFloat()
+            wrap.animate().alpha(1f).translationY(0f).setDuration(320)
+                .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+            for (i in 0 until extra.childCount) {
+                val c = extra.getChildAt(i)
+                c.alpha = 0f; c.translationY = ctx.dp(10).toFloat()
+                c.animate().alpha(1f).translationY(0f).setDuration(300)
+                    .setStartDelay(90L + i * 70L)
+                    .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+            }
+        }
         return body
     }
 
@@ -514,6 +517,8 @@ class AiChatFragment : Fragment() {
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             gravity = Gravity.CENTER
             includeFontPadding = false
+            maxLines = 1
+            isSingleLine = true
             setTextColor(ctx.color(if (gold) R.color.on_accent else R.color.text))
             background = ctx.noorBg(
                 if (gold) R.color.accent else R.color.surface2, 999,
@@ -704,9 +709,10 @@ class AiChatFragment : Fragment() {
                 history += "assistant" to parsed.text
                 saved += o
                 AiModule.saveHistory(ctx, saved)
-                val body = addAiBubble(o)
-                typewriter(body, parsed.text)
-                scrollToBottom()
+                addAiBubble(o)
+                // Respons tampil utuh sekali — tidak ada typewriter/scroll
+                // berulang yang membuat layar gerak-gerak.
+                scrollToBottom(false)
             } catch (e: Exception) {
                 messagesBox.removeView(typing)
                 addError(e.message ?: "Koneksi bermasalah. Coba lagi.", question)
@@ -760,21 +766,6 @@ class AiChatFragment : Fragment() {
         return row
     }
 
-    private fun typewriter(body: TextView, full: String) {
-        if (full.length < 60) return
-        lifecycleScope.launch {
-            var shown = 0
-            val step = maxOf(4, full.length / 55)
-            while (shown < full.length && isActive) {
-                shown = minOf(full.length, shown + step)
-                body.text = renderMarkdown(full.substring(0, shown))
-                if (shown % (step * 6) < step) scrollToBottom()
-                delay(24)
-            }
-            body.text = renderMarkdown(full)
-            scrollToBottom()
-        }
-    }
 
     private fun addError(message: String, question: String) {
         val ctx = requireContext()
@@ -805,5 +796,36 @@ class AiChatFragment : Fragment() {
         })
         messagesBox.addView(wrap)
         wrap.riseIn()
+    }
+}
+
+/** Baris chip yang membungkus ke baris berikutnya — tidak pernah menyempit vertikal. */
+class FlowLayout(context: android.content.Context) : ViewGroup(context) {
+    private val gap = (8 * resources.displayMetrics.density).toInt()
+    override fun onMeasure(wSpec: Int, hSpec: Int) {
+        val maxW = MeasureSpec.getSize(wSpec)
+        var x = 0; var y = 0; var rowH = 0
+        for (i in 0 until childCount) {
+            val c = getChildAt(i)
+            c.measure(
+                MeasureSpec.makeMeasureSpec(maxW, MeasureSpec.AT_MOST),
+                MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
+            )
+            if (x > 0 && x + c.measuredWidth > maxW) { x = 0; y += rowH + gap; rowH = 0 }
+            x += c.measuredWidth + gap
+            rowH = maxOf(rowH, c.measuredHeight)
+        }
+        setMeasuredDimension(maxW, y + rowH)
+    }
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        val maxW = r - l
+        var x = 0; var y = 0; var rowH = 0
+        for (i in 0 until childCount) {
+            val c = getChildAt(i)
+            if (x > 0 && x + c.measuredWidth > maxW) { x = 0; y += rowH + gap; rowH = 0 }
+            c.layout(x, y, x + c.measuredWidth, y + c.measuredHeight)
+            x += c.measuredWidth + gap
+            rowH = maxOf(rowH, c.measuredHeight)
+        }
     }
 }
