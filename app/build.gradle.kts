@@ -1,4 +1,4 @@
-plugins { alias(libs.plugins.android.application); alias(libs.plugins.kotlin.android) }
+plugins { alias(libs.plugins.android.application); alias(libs.plugins.kotlin.android); alias(libs.plugins.ksp); alias(libs.plugins.hilt) }
 
 // Signing rilis TETAP dari GitHub Actions secret (jangan debug key:
 // tiap runner CI bikin debug key baru -> update bentrok tanda tangan).
@@ -8,7 +8,7 @@ android {
     compileSdk = 35
     defaultConfig {
         applicationId = "my.id.nurqalam.app"
-        minSdk = 26; targetSdk = 35; versionCode = 15; versionName = "1.9.2"
+        minSdk = 26; targetSdk = 35; versionCode = 16; versionName = "2.0.0"
         ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
     }
     signingConfigs {
@@ -36,5 +36,9 @@ dependencies {
     implementation(libs.androidx.core.ktx); implementation(libs.androidx.appcompat); implementation(libs.material)
     implementation(libs.androidx.fragment.ktx); implementation(libs.androidx.lifecycle.viewmodel.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx); implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.hilt.android); ksp(libs.hilt.compiler)
+    implementation(libs.room.runtime); implementation(libs.room.ktx); ksp(libs.room.compiler)
+    implementation(libs.work.runtime.ktx); implementation(libs.datastore.preferences)
+    implementation(libs.retrofit); implementation(libs.retrofit.gson); implementation(libs.coil)
     testImplementation(libs.junit)
 }

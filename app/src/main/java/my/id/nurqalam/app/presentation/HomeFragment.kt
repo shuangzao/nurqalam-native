@@ -15,6 +15,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import coil.load
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -191,7 +192,7 @@ class HomeFragment : Fragment() {
                     inner.setPadding(ctx.dp(16), ctx.dp(18), ctx.dp(16), ctx.dp(16))
                     // Ornamen Ramadhan (lentera & bulan sabit) di belakang hero
                     val ornament = ImageView(ctx).apply {
-                        setImageResource(R.drawable.bg_ornament)
+                        load(R.drawable.bg_ornament)
                         scaleType = ImageView.ScaleType.CENTER_CROP
                         alpha = 0.42f
                         layoutParams = FrameLayout.LayoutParams(-1, -1)
@@ -200,8 +201,8 @@ class HomeFragment : Fragment() {
                         setBackgroundColor(0x8C081F17.toInt())
                         layoutParams = FrameLayout.LayoutParams(-1, -1)
                     }
-                    super.addView(ornament, 0, FrameLayout.LayoutParams(-1, -1))
-                    super.addView(veil, 1, FrameLayout.LayoutParams(-1, -1))
+                    addLayer(ornament, 0)
+                    addLayer(veil, 1)
                 }
                 hero.addView(LinearLayout(ctx).apply {
                     orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL

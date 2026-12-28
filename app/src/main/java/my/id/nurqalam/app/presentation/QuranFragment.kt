@@ -230,6 +230,7 @@ class SurahFragment : Fragment() {
                     }
                 }
 
+                lateinit var playAtRef: (Int) -> Unit
                 fun playLocal(file: java.io.File, index: Int) {
                     val a = ayat[index]
                     status.text = "Memutar ayat ${a.nomor} dari ${surah.ayat} • Al-Afasi (offline)"
@@ -237,10 +238,10 @@ class SurahFragment : Fragment() {
                     player = android.media.MediaPlayer().apply {
                         setDataSource(file.absolutePath)
                         setOnPreparedListener { it.start() }
-                        setOnCompletionListener { playAt(index + 1) }
+                        setOnCompletionListener { playAtRef(index + 1) }
                         setOnErrorListener { _, _, _ ->
                             status.text = "Audio ayat ${a.nomor} gagal, lanjut ayat berikutnya…"
-                            playAt(index + 1); true
+                            playAtRef(index + 1); true
                         }
                         prepareAsync()
                     }
@@ -248,6 +249,7 @@ class SurahFragment : Fragment() {
 
 
                 fun playAt(index: Int) {
+                    playAtRef = ::playAt
                     if (index !in ayat.indices) {
                         playingIndex = -1; paused = false
                         highlight(-1, false)
@@ -407,7 +409,7 @@ class SurahFragment : Fragment() {
                         })
                         val repo = Repository(ctx)
                         val key = "${surah.nomor}:${a.nomor}:${surah.latin}"
-                        val saved = (repo.strGet("bookmarks") ?: "").split(";").contains(key)
+                        val saved = repo.bookmarkKeys().contains(key)
                         addView(FrameLayout(ctx).apply {
                             setBackgroundResource(R.drawable.bg_circle)
                             isClickable = true; pressScale()
@@ -419,9 +421,7 @@ class SurahFragment : Fragment() {
                             }
                             addView(icon)
                             setOnClickListener {
-                                val lama = repo.strGet("bookmarks") ?: ""
-                                if (!lama.split(";").contains(key)) {
-                                    repo.strSet("bookmarks", if (lama.isBlank()) key else "$lama;$key")
+                                if (repo.addBookmark(key)) {
                                     icon.setColorFilter(ctx.color(R.color.accent))
                                     snack("Bookmark tersimpan")
                                 } else snack("Sudah ada di bookmark")

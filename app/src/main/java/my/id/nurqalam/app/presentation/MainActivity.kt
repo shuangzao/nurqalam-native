@@ -28,7 +28,9 @@ import my.id.nurqalam.app.presentation.components.NoorProgress
 import my.id.nurqalam.app.presentation.components.NoorSheet
 import my.id.nurqalam.app.databinding.ActivityMainBinding
 
+@dagger.hilt.android.AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
+    @javax.inject.Inject lateinit var repo: Repository
     lateinit var binding: ActivityMainBinding
 
     private data class Tab(val icon: Int, val label: String, val make: () -> Fragment)
@@ -178,7 +180,6 @@ class MainActivity : AppCompatActivity() {
 
     // Popup unduh aset offline saat buka app bila belum terinstal lengkap.
     private fun maybeShowAssetsPopup() {
-        val repo = Repository(this)
         if (repo.assetsComplete()) return
         val audioAda = repo.audioCount()
         val progress = NoorProgress(this, max = 6236).apply {
@@ -201,13 +202,39 @@ class MainActivity : AppCompatActivity() {
             status.text = "Mengunduh aset ke penyimpanan khusus aplikasi…"
             lifecycleScope.launch {
                 try {
-                    withContext(Dispatchers.IO) {
-                        if (semua) repo.downloadAllAssets { done, total, label ->
-                            runOnUiThread {
-                                progress.progress = done
-                                status.text = "$done dari $total ayat • $label"
+                    if (semua) {
+                        // WorkManager: jalan di background, resumable
+                        val request = androidx.work.OneTimeWorkRequestBuilder<
+                            my.id.nurqalam.app.data.AssetsWorker>()
+                            .setConstraints(
+                                androidx.work.Constraints.Builder()
+                                    .setRequiredNetworkType(
+                                        androidx.work.NetworkType.CONNECTED)
+                                    .build()
+                            ).build()
+                        val wm = androidx.work.WorkManager.getInstance(this@MainActivity)
+                        wm.enqueueUniqueWork(
+                            "unduh-aset-offline",
+                            androidx.work.ExistingWorkPolicy.KEEP, request
+                        )
+                        wm.getWorkInfoByIdLiveData(request.id)
+                            .observe(this@MainActivity) { info ->
+                                if (info == null) return@observe
+                                val done = info.progress.getInt("done", 0)
+                                val label = info.progress.getString("label") ?: ""
+                                if (done > 0) {
+                                    progress.progress = done
+                                    status.text = "$done dari 6236 ayat • $label"
+                                }
+                                if (info.state == androidx.work.WorkInfo.State.SUCCEEDED) {
+                                    status.text = "Semua aset terinstal. NurQalam 100% offline."
+                                    sheet.dismiss()
+                                }
                             }
-                        } else {
+                        return@launch
+                    }
+                    withContext(Dispatchers.IO) {
+                        if (false) Unit else {
                             repo.surahList()
                             runOnUiThread {
                                 status.text = "Teks Al-Qur'an tersimpan. Audio diunduh per ayat saat diputar."

@@ -7,6 +7,7 @@ import my.id.nurqalam.app.presentation.components.NoorSheet
 import java.io.PrintWriter
 import java.io.StringWriter
 
+@dagger.hilt.android.HiltAndroidApp
 class NurQalamApp : Application() {
     override fun onCreate() {
         super.onCreate()

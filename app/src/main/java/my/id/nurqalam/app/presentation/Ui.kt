@@ -185,6 +185,10 @@ class M3Card(ctx: Context) : MaterialCardView(ctx) {
         riseIn()
     }
 
+    /** Tambah layer di belakang isi kartu (ornamen hero). */
+    fun addLayer(child: View, index: Int) {
+        super.addView(child, index, FrameLayout.LayoutParams(-1, -1))
+    }
     override fun addView(child: View) { inner.addView(child) }
     override fun addView(child: View, params: ViewGroup.LayoutParams) { inner.addView(child, params) }
 }

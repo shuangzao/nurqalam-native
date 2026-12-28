@@ -407,7 +407,7 @@ class BookmarkFragment : Fragment() {
         val repo = Repository(ctx)
         root.addView(ctx.backBar("KEMBALI") { parentFragmentManager.popBackStack() })
         root.addView(ctx.pageHeader("NurQalam", "Bookmark Ayat", null, R.drawable.ic3d2_buku))
-        val raw = repo.strGet("bookmarks") ?: ""
+        val raw = repo.bookmarkKeys().joinToString(";")
         val items = raw.split(";").filter { it.isNotBlank() }
         if (items.isEmpty()) root.addView(ctx.sub("Belum ada bookmark. Buka surah lalu ketuk Simpan pada ayat."))
         items.forEach { item ->

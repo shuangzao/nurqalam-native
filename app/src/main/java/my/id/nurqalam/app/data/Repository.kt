@@ -11,7 +11,9 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-class Repository(private val ctx: Context) {
+class Repository @javax.inject.Inject constructor(
+    @dagger.hilt.android.qualifiers.ApplicationContext private val ctx: Context
+) {
     private val prefs = ctx.getSharedPreferences("nurqalam", Context.MODE_PRIVATE)
 
     private fun get(url: String): String {
@@ -25,9 +27,10 @@ class Repository(private val ctx: Context) {
         val date = SimpleDateFormat("dd-MM-yyyy", Locale.US).format(Date())
         val key = "prayer_${date}_${"%.2f".format(lat)}_${"%.2f".format(lon)}"
         val raw = try {
-            get("https://api.aladhan.com/v1/timings/$date?latitude=$lat&longitude=$lon&method=20").also {
-                prefs.edit().putString(key, it).apply()
-            }
+            // Retrofit (ekosistem Kotlin) untuk API jadwal sholat Aladhan
+            val body = PrayerApi.service.timings(date, lat, lon).execute().body()
+                ?: throw IllegalStateException("Respons kosong")
+            body.toString().also { prefs.edit().putString(key, it).apply() }
         } catch (e: Exception) {
             prefs.getString(key, null) ?: throw e
         }
@@ -151,6 +154,22 @@ class Repository(private val ctx: Context) {
         val dest = java.io.File(dir, "${surah}_$ayat.mp3")
         tmp.renameTo(dest)
         return dest
+    }
+
+    // Bookmark ayat di Room (migrasi sekali dari SharedPreferences lama)
+    private val db by lazy { BookmarkDb.get(ctx) }
+    fun bookmarkKeys(): List<String> {
+        val lama = prefs.getString("bookmarks", "") ?: ""
+        if (lama.isNotBlank()) {
+            lama.split(";").filter { it.isNotBlank() }
+                .forEach { db.dao().insert(BookmarkEntity(it)) }
+            prefs.edit().remove("bookmarks").apply()
+        }
+        return db.dao().all().map { it.key }
+    }
+    fun addBookmark(key: String): Boolean {
+        if (bookmarkKeys().contains(key)) return false
+        db.dao().insert(BookmarkEntity(key)); return true
     }
 
     fun trackerGet(key: String): Boolean = prefs.getBoolean(key, false)
