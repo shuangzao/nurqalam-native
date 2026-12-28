@@ -85,6 +85,14 @@ class QuranFragment : Fragment() {
         juzScroll.addView(juzRow)
         root.addView(juzScroll)
 
+        if (!Repository(ctx).hasOfflineQuran()) {
+            root.addView(ctx.sub(
+                "Mengunduh data Al-Qur'an sekali (±3,8 MB) dari repo aset, " +
+                    "sesudah itu 100% offline tanpa hit server."
+            ))
+        } else {
+            root.addView(ctx.sub("Data Al-Qur'an tersimpan di HP • 100% offline"))
+        }
         root.addView(ctx.sectionHeader("Daftar Surah"))
         val listBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
         root.addView(listBox)
@@ -223,6 +231,23 @@ class SurahFragment : Fragment() {
                     }
                 }
 
+                fun playLocal(file: java.io.File, index: Int) {
+                    val a = ayat[index]
+                    status.text = "Memutar ayat ${a.nomor} dari ${surah.ayat} • Al-Afasi (offline)"
+                    player?.release()
+                    player = android.media.MediaPlayer().apply {
+                        setDataSource(file.absolutePath)
+                        setOnPreparedListener { it.start() }
+                        setOnCompletionListener { playAt(index + 1) }
+                        setOnErrorListener { _, _, _ ->
+                            status.text = "Audio ayat ${a.nomor} gagal, lanjut ayat berikutnya…"
+                            playAt(index + 1); true
+                        }
+                        prepareAsync()
+                    }
+                }
+
+
                 fun playAt(index: Int) {
                     if (index !in ayat.indices) {
                         playingIndex = -1; paused = false
@@ -241,16 +266,24 @@ class SurahFragment : Fragment() {
                         "last_read", "${surah.nomor}:${a.nomor}:${surah.latin}"
                     )
                     player?.release()
-                    player = android.media.MediaPlayer().apply {
-                        setDataSource(a.audio)
-                        setOnPreparedListener { it.start() }
-                        setOnCompletionListener { playAt(index + 1) }
-                        setOnErrorListener { _, _, _ ->
-                            status.text = "Audio ayat ${a.nomor} gagal, lanjut ayat berikutnya…"
-                            playAt(index + 1); true
+                    val repoAudio = Repository(ctx)
+                    val cached = repoAudio.cachedAyahAudio(surah.nomor, a.nomor)
+                    if (cached == null) {
+                        status.text = "Mengunduh audio ayat ${a.nomor} sekali untuk offline…"
+                        lifecycleScope.launch {
+                            try {
+                                val f = withContext(Dispatchers.IO) {
+                                    repoAudio.downloadAyahAudio(surah.nomor, a.nomor, a.audio)
+                                }
+                                if (playingIndex == index) playLocal(f, index)
+                            } catch (e: Exception) {
+                                status.text = "Audio ayat ${a.nomor} gagal diunduh, lanjut…"
+                                playAt(index + 1)
+                            }
                         }
-                        prepareAsync()
+                        return
                     }
+                    playLocal(cached, index)
                 }
 
                 headBox.clear()

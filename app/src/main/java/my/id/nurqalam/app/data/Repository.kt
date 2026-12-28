@@ -11,7 +11,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-class Repository(ctx: Context) {
+class Repository(private val ctx: Context) {
     private val prefs = ctx.getSharedPreferences("nurqalam", Context.MODE_PRIVATE)
 
     private fun get(url: String): String {
@@ -45,39 +45,71 @@ class Repository(ctx: Context) {
         )
     }
 
+    // ── Qur'an 100% offline ──────────────────────────────────────────────
+    // Data lengkap diunduh SEKALI dari repo aset khusus, sesudah itu
+    // tidak pernah hit server lagi untuk konten Qur'an.
+    private val quranFile get() = java.io.File(ctx.filesDir, "quran.json")
+    fun hasOfflineQuran(): Boolean = quranFile.exists() && quranFile.length() > 1_000_000
+
+    private fun quranJson(): JSONObject {
+        if (!hasOfflineQuran()) {
+            val tmp = java.io.File(ctx.filesDir, "quran.json.tmp")
+            val c = URL(
+                "https://raw.githubusercontent.com/shuangzao/nurqalam-assets/main/quran.json"
+            ).openConnection() as HttpURLConnection
+            c.connectTimeout = 20000; c.readTimeout = 60000
+            c.setRequestProperty("User-Agent", "NurQalam/1.0")
+            c.inputStream.use { input ->
+                tmp.outputStream().use { input.copyTo(it) }
+            }
+            check(tmp.length() > 1_000_000) { "Unduhan data Qur'an tidak lengkap" }
+            tmp.renameTo(quranFile)
+        }
+        return JSONObject(quranFile.readText())
+    }
+
+    private fun parseSurah(o: JSONObject) = Surah(
+        o.getInt("nomor"), o.getString("nama"), o.getString("namaLatin"),
+        o.getInt("jumlahAyat"), o.getString("arti"), o.getString("tempatTurun"),
+        o.optString("deskripsi")
+    )
+
     fun surahList(): List<Surah> {
-        val raw = try {
-            get("https://equran.id/api/v2/surat").also { prefs.edit().putString("surah_list", it).apply() }
-        } catch (e: Exception) {
-            prefs.getString("surah_list", null) ?: throw e
-        }
-        val arr = JSONObject(raw).getJSONArray("data")
-        return (0 until arr.length()).map {
-            val o = arr.getJSONObject(it)
-            Surah(o.getInt("nomor"), o.getString("nama"), o.getString("namaLatin"),
-                o.getInt("jumlahAyat"), o.getString("arti"), o.getString("tempatTurun"))
-        }
+        val arr = quranJson().getJSONArray("surah")
+        return (0 until arr.length()).map { parseSurah(arr.getJSONObject(it)) }
     }
 
     fun ayatList(nomor: Int): Pair<Surah, List<Ayat>> {
-        val key = "surah_$nomor"
-        val raw = try {
-            get("https://equran.id/api/v2/surat/$nomor").also { prefs.edit().putString(key, it).apply() }
-        } catch (e: Exception) {
-            prefs.getString(key, null) ?: throw e
+        val arr = quranJson().getJSONArray("surah")
+        val o = (0 until arr.length()).map { arr.getJSONObject(it) }
+            .first { it.getInt("nomor") == nomor }
+        val ayatArr = o.getJSONArray("ayat")
+        val ayat = (0 until ayatArr.length()).map {
+            val a = ayatArr.getJSONArray(it)
+            Ayat(a.getInt(0), a.getString(1), a.getString(2), a.getString(3),
+                a.optString(4))
         }
-        val o = JSONObject(raw).getJSONObject("data")
-        val surah = Surah(o.getInt("nomor"), o.getString("nama"), o.getString("namaLatin"),
-            o.getInt("jumlahAyat"), o.getString("arti"), o.getString("tempatTurun"),
-            o.optString("deskripsi").replace(Regex("<[^>]+>"), ""))
-        val arr = o.getJSONArray("ayat")
-        val ayat = (0 until arr.length()).map {
-            val a = arr.getJSONObject(it)
-            Ayat(a.getInt("nomorAyat"), a.getString("teksArab"), a.getString("teksLatin"),
-                a.getString("teksIndonesia"),
-                a.optJSONObject("audio")?.optString("05") ?: "")
-        }
-        return surah to ayat
+        return parseSurah(o) to ayat
+    }
+
+    /** File audio ayat di cache lokal; null bila belum pernah diunduh. */
+    fun cachedAyahAudio(surah: Int, ayat: Int): java.io.File? {
+        val f = java.io.File(ctx.filesDir, "audio/${surah}_$ayat.mp3")
+        return if (f.exists() && f.length() > 1000) f else null
+    }
+
+    /** Unduh audio ayat sekali ke cache, sesudah itu offline. */
+    fun downloadAyahAudio(surah: Int, ayat: Int, url: String): java.io.File {
+        cachedAyahAudio(surah, ayat)?.let { return it }
+        val dir = java.io.File(ctx.filesDir, "audio").apply { mkdirs() }
+        val tmp = java.io.File(dir, "${surah}_$ayat.tmp")
+        val c = URL(url).openConnection() as HttpURLConnection
+        c.connectTimeout = 20000; c.readTimeout = 60000
+        c.setRequestProperty("User-Agent", "NurQalam/1.0")
+        c.inputStream.use { input -> tmp.outputStream().use { input.copyTo(it) } }
+        val dest = java.io.File(dir, "${surah}_$ayat.mp3")
+        tmp.renameTo(dest)
+        return dest
     }
 
     fun trackerGet(key: String): Boolean = prefs.getBoolean(key, false)
