@@ -32,6 +32,7 @@ class HomeFragment : Fragment() {
         val ctx = requireContext()
         val act = requireActivity() as MainActivity
         NurQalamApp.checkCrash(act)
+        root.addView(ctx.heroIcon(R.drawable.ic3d_masjid))
         root.addView(ctx.title("NurQalam"))
         root.addView(ctx.sub("Edisi Ramadhan — imsakiyah & adzan metode Kemenag"))
         val status = ctx.sub("Memuat jadwal…"); root.addView(status)

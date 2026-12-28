@@ -23,6 +23,7 @@ class MoreFragment : Fragment() {
         val view = inflater.inflate(R.layout.fragment_more, container, false)
         val root = view.findViewById<LinearLayout>(R.id.root)
         val ctx = requireContext(); val act = requireActivity() as MainActivity
+        root.addView(ctx.heroIcon(R.drawable.ic3d_sedekah))
         root.addView(ctx.title("Lainnya"))
         root.addView(ctx.sub("Kalkulator zakat, doa harian & pembaruan"))
 

@@ -59,3 +59,10 @@ fun Context.skeleton(heightDp: Int = 72): View = View(this).apply {
 }
 fun ViewGroup.clear() = removeAllViews()
 fun rupiah(v: Long): String = "Rp" + "%,d".format(v).replace(',', '.')
+
+fun Context.heroIcon(resId: Int, sizeDp: Int = 84): android.widget.ImageView =
+    android.widget.ImageView(this).apply {
+        setImageResource(resId)
+        layoutParams = LinearLayout.LayoutParams(dp(sizeDp), dp(sizeDp)).apply { bottomMargin = dp(10) }
+        scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+    }

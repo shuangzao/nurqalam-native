@@ -29,6 +29,7 @@ class DzikirFragment : Fragment() {
         val view = inflater.inflate(R.layout.fragment_dzikir, container, false)
         val root = view.findViewById<LinearLayout>(R.id.root)
         val ctx = requireContext(); val repo = Repository(ctx)
+        root.addView(ctx.heroIcon(R.drawable.ic3d_tasbih))
         root.addView(ctx.title("Dzikir Counter"))
         root.addView(ctx.sub("Ketuk lingkaran untuk menghitung — target 33 / 100"))
         var index = repo.intGet("dzikir_index")

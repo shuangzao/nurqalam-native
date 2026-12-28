@@ -27,6 +27,7 @@ class QuranFragment : Fragment() {
         val view = inflater.inflate(R.layout.fragment_quran, container, false)
         val root = view.findViewById<LinearLayout>(R.id.root)
         val ctx = requireContext(); val act = requireActivity() as MainActivity
+        root.addView(ctx.heroIcon(R.drawable.ic3d_quran))
         root.addView(ctx.title("Al-Qur'an"))
         root.addView(ctx.sub("114 surah • Arab, latin & terjemahan Kemenag (equran.id)"))
         val search = EditText(ctx).apply {

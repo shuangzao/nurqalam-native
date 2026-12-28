@@ -24,6 +24,7 @@ class RamadhanFragment : Fragment() {
         val view = inflater.inflate(R.layout.fragment_ramadhan, container, false)
         val root = view.findViewById<LinearLayout>(R.id.root)
         val ctx = requireContext(); val repo = Repository(ctx)
+        root.addView(ctx.heroIcon(R.drawable.ic3d_moon))
         root.addView(ctx.title("Tracker Ramadhan"))
         root.addView(ctx.sub("Puasa & tarawih 30 hari — tersimpan di HP kamu"))
         val summary = TextView(ctx).apply {
