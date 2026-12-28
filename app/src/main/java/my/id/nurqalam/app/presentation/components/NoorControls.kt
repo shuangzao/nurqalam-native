@@ -294,19 +294,22 @@ class NoorSegmented(
         set(v) { field = v; paint() }
 
     init {
-        orientation = HORIZONTAL
-        background = ctx.noorBg(R.color.surface2, 999, R.color.hairline)
+        orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+        background = ctx.noorBg(R.color.surface, 999, R.color.hairline)
         setPadding(ctx.dp(4), ctx.dp(4), ctx.dp(4), ctx.dp(4))
-        layoutParams = LayoutParams(-1, -2).apply { bottomMargin = ctx.dp(16) }
+        clipToPadding = false; clipChildren = false
+        layoutParams = LayoutParams(-1, ctx.dp(52)).apply {
+            topMargin = ctx.dp(2); bottomMargin = ctx.dp(6)
+        }
         labels.forEachIndexed { i, label ->
             val seg = TextView(ctx).apply {
-                text = label; textSize = 14f; gravity = Gravity.CENTER
+                text = label; textSize = 13.5f; gravity = Gravity.CENTER
                 maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+                includeFontPadding = false
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 isClickable = true; isFocusable = true; pressScale()
-                minimumHeight = ctx.dp(42)
-                setPadding(ctx.dp(10), ctx.dp(10), ctx.dp(10), ctx.dp(10))
-                layoutParams = LayoutParams(0, -2, 1f)
+                setPadding(ctx.dp(6), 0, ctx.dp(6), 0)
+                layoutParams = LayoutParams(0, -1, 1f)
                 setOnClickListener {
                     if (selectedIndex != i) {
                         selectedIndex = i

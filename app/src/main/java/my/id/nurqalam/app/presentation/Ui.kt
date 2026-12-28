@@ -189,7 +189,7 @@ fun Context.sectionHeader(text: String, desc: String? = null): LinearLayout =
     LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
-            topMargin = dp(26); bottomMargin = dp(14)
+            topMargin = dp(24); bottomMargin = dp(12)
         }
         addView(LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
@@ -289,7 +289,7 @@ fun Context.listRow(icon: Int?, judul: String, desc: String?, onClick: (() -> Un
             })
             if (desc != null) addView(TextView(context).apply {
                 text = desc; textSize = 13f; setTextColor(color(R.color.muted))
-                maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END
+                maxLines = 3; ellipsize = android.text.TextUtils.TruncateAt.END
                 setLineSpacing(0f, 1.3f)
                 layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) }
             })

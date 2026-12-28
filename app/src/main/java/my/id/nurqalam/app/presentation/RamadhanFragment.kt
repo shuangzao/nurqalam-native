@@ -72,7 +72,7 @@ private fun Fragment.ramadhanScreen(
     headBox.addView(ctx.backBar("Ramadhan") { parentFragmentManager.popBackStack() })
     headBox.addView(ctx.pageHeader(eyebrow, title, sub, icon))
     root.addView(headBox)
-    val box = ctx.sectionBox(bottomDp = 32)
+    val box = ctx.sectionBox(bottomDp = 56)
     root.addView(box)
     build(box, ctx, repo)
     return view
@@ -186,7 +186,7 @@ class RamadhanFragment : Fragment() {
         }
         root.addView(menuBox)
 
-        val footBox = ctx.sectionBox(bottomDp = 32)
+        val footBox = ctx.sectionBox(bottomDp = 56)
         footBox.addView(ctx.ornament())
         footBox.addView(TextView(ctx).apply {
             text = "\"Barang siapa berpuasa Ramadhan karena iman dan mengharap " +
@@ -211,9 +211,17 @@ class PuasaFragment : Fragment() {
     ) { box, ctx, repo ->
         val stats = ctx.statRow(listOf("0" to "Selesai", "30" to "Sisa hari", "0" to "Streak"))
         box.addView(stats)
-        val progress = NoorProgress(ctx, max = 30)
+        val progress = NoorProgress(ctx, max = 30).apply {
+            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(6)).apply {
+                topMargin = ctx.dp(2); bottomMargin = ctx.dp(10)
+            }
+        }
         box.addView(progress)
-        val label = ctx.sub("")
+        val label = ctx.sub("").apply {
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                bottomMargin = ctx.dp(2)
+            }
+        }
         box.addView(label)
 
         fun refresh() {
@@ -272,9 +280,17 @@ class TarawihFragment : Fragment() {
     ) { box, ctx, repo ->
         val stats = ctx.statRow(listOf("0" to "Malam", "30" to "Sisa", "0" to "Streak"))
         box.addView(stats)
-        val progress = NoorProgress(ctx, max = 30)
+        val progress = NoorProgress(ctx, max = 30).apply {
+            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(6)).apply {
+                topMargin = ctx.dp(2); bottomMargin = ctx.dp(10)
+            }
+        }
         box.addView(progress)
-        val label = ctx.sub("")
+        val label = ctx.sub("").apply {
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                bottomMargin = ctx.dp(2)
+            }
+        }
         box.addView(label)
 
         fun refresh() {
@@ -293,8 +309,7 @@ class TarawihFragment : Fragment() {
             }
         }
 
-        box.addView(ctx.sectionHeader("Rakaat Tarawih"))
-        box.addView(ctx.sub("Pilihan rakaat yang biasa kamu kerjakan"))
+        box.addView(ctx.sectionHeader("Rakaat Tarawih", "Pilihan yang biasa kamu kerjakan"))
         box.addView(NoorSegmented(
             ctx, listOf("8 rakaat + witir", "20 rakaat + witir"),
             selected = repo.intGet("tarawih_rakaat").coerceIn(0, 1)
@@ -339,7 +354,7 @@ class KhatamFragment : Fragment() {
     ) { box, ctx, repo ->
         // Ring progress besar
         val ringBox = FrameLayout(ctx).apply {
-            layoutParams = LinearLayout.LayoutParams(ctx.dp(220), ctx.dp(220)).apply {
+            layoutParams = LinearLayout.LayoutParams(ctx.dp(196), ctx.dp(196)).apply {
                 gravity = Gravity.CENTER_HORIZONTAL
                 bottomMargin = ctx.dp(8)
             }
@@ -430,7 +445,7 @@ class SedekahFragment : Fragment() {
         "Catat sedekahmu, sekecil apa pun", R.drawable.ic3d_sedekah
     ) { box, ctx, repo ->
         val totalLabel = TextView(ctx).apply {
-            textSize = 38f; fontFeatureSettings = "tnum"
+            textSize = 34f; fontFeatureSettings = "tnum"
             letterSpacing = -0.02f
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             setTextColor(ctx.color(R.color.accent))
@@ -534,8 +549,16 @@ class AmalFragment : Fragment() {
         "Checklist amal, centang yang sudah dikerjakan", R.drawable.ic3d_tasbih
     ) { box, ctx, repo ->
         var offset = 0
-        val progress = NoorProgress(ctx, max = AMAL_ITEMS.size)
-        val label = ctx.sub("")
+        val progress = NoorProgress(ctx, max = AMAL_ITEMS.size).apply {
+            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(6)).apply {
+                topMargin = ctx.dp(14); bottomMargin = ctx.dp(10)
+            }
+        }
+        val label = ctx.sub("").apply {
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                bottomMargin = ctx.dp(12)
+            }
+        }
         val listBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
 
         fun refresh() {
