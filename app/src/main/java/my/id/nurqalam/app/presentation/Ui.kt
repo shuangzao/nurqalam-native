@@ -84,9 +84,24 @@ fun Context.bodyText(text: String, size: Float = 15f): TextView = TextView(this)
     setTextColor(color(R.color.text))
 }
 
+/** Font Arab Amiri Quran terbundel: glyph Qur'ani lengkap, tidak ada
+ *  kotak tofu seperti font bawaan HP untuk tanda waqaf/mad. */
+private var arabTypeface: Typeface? = null
+fun Context.arabTypeface(): Typeface = arabTypeface
+    ?: Typeface.createFromAsset(assets, "fonts/amiri_quran.ttf")
+        .also { arabTypeface = it }
+
+/** Buang tanda Qur'ani langka yang jadi kotak di font Latin bawaan. */
+fun cleanGlyphs(s: String): String = s
+    .replace(Regex("[\\u06D6-\\u06ED\\u08D3-\\u08FF\\uE000-\\uF8FF]"), "")
+    .replace("ﷺ", "shallallahu 'alaihi wasallam")
+    .replace(Regex("[ \\t]{2,}"), " ")
+
 fun Context.arabText(text: String, size: Float = 28f): TextView = TextView(this).apply {
     this.text = text; textSize = size; gravity = Gravity.END
-    setLineSpacing(0f, 1.85f); setTextColor(color(R.color.text))
+    typeface = arabTypeface()
+    includeFontPadding = true
+    setLineSpacing(0f, 2.0f); setTextColor(color(R.color.text))
     layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
         topMargin = dp(10); bottomMargin = dp(10)
     }
