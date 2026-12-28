@@ -369,20 +369,25 @@ fun Context.ornament(): LinearLayout = LinearLayout(this).apply {
     layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
         topMargin = dp(6); bottomMargin = dp(6)
     }
-    addView(View(context).apply {
-        setBackgroundColor(color(R.color.hairline))
-        layoutParams = LinearLayout.LayoutParams(0, maxOf(1, dp(1) / 2), 1f)
-    })
+    // Garis gradien emas memudar menyatu background kartu
+    fun garis(kiri: Boolean) = View(context).apply {
+        background = android.graphics.drawable.GradientDrawable(
+            if (kiri) android.graphics.drawable.GradientDrawable
+                .Orientation.LEFT_RIGHT
+            else android.graphics.drawable.GradientDrawable
+                .Orientation.RIGHT_LEFT,
+            intArrayOf(0x00000000, 0x66D6B25E)
+        )
+        layoutParams = LinearLayout.LayoutParams(0, maxOf(1, dp(1)), 1f)
+    }
+    addView(garis(kiri = true))
     addView(TextView(context).apply {
         text = "۞"; textSize = 15f; setTextColor(color(R.color.accent))
         layoutParams = LinearLayout.LayoutParams(-2, -2).apply {
             leftMargin = dp(12); rightMargin = dp(12)
         }
     })
-    addView(View(context).apply {
-        setBackgroundColor(color(R.color.hairline))
-        layoutParams = LinearLayout.LayoutParams(0, maxOf(1, dp(1) / 2), 1f)
-    })
+    addView(garis(kiri = false))
 }
 
 fun Context.skeleton(heightDp: Int = 76): View = View(this).apply {
