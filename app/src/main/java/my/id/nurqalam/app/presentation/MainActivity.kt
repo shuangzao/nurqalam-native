@@ -193,7 +193,7 @@ class MainActivity : AppCompatActivity() {
             .addSharedElement(shared, name)
             .replace(R.id.container, f).addToBackStack(null).commit()
     }
-    /** Halaman khusus (mis. Tanya AI): bottom nav disembunyikan total. */
+    /** Halaman khusus (mis. Tanya Nura): bottom nav disembunyikan total. */
     fun setBottomNavVisible(visible: Boolean) {
         val bar = binding.bottomBar
         if (visible) {
