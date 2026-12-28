@@ -83,7 +83,7 @@ class AiChatFragment : Fragment() {
         val ctx = requireContext()
         val scroll = ScrollView(ctx).apply {
             setBackgroundColor(ctx.color(R.color.bg))
-            isFillViewport = true; scrollbars = View.SCROLLBAR_NONE
+            isFillViewport = true; isVerticalScrollBarEnabled = false
             overScrollMode = View.OVER_SCROLL_NEVER
         }
         val root = LinearLayout(ctx).apply {
@@ -226,7 +226,7 @@ class AiChatFragment : Fragment() {
         root.addView(ctx.hairline())
 
         scroll = ScrollView(ctx).apply {
-            isFillViewport = true; scrollbars = View.SCROLLBAR_NONE
+            isFillViewport = true; isVerticalScrollBarEnabled = false
             overScrollMode = View.OVER_SCROLL_NEVER
             layoutParams = LinearLayout.LayoutParams(-1, 0, 1f)
         }
