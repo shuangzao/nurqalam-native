@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root" android:orientation="vertical"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:padding="14dp" android:background="@drawable/bg_widget">
+    <TextView android:id="@+id/widget_next" android:layout_width="wrap_content"
+        android:layout_height="wrap_content" android:text="NurQalam"
+        android:textColor="#F5F5F5" android:textSize="17sp" android:textStyle="bold"/>
+    <TextView android:id="@+id/widget_detail" android:layout_width="wrap_content"
+        android:layout_height="wrap_content" android:text="Ketuk untuk membuka"
+        android:textColor="#B8B8B8" android:textSize="12sp"/>
+    <LinearLayout android:orientation="horizontal" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_marginTop="10dp">
+        <TextView android:id="@+id/widget_dzikir" android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="wrap_content" android:text="Dzikir 0"
+            android:textColor="#D6B25E" android:textSize="14sp" android:textStyle="bold"/>
+        <TextView android:id="@+id/widget_tap" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:text="+1 Dzikir"
+            android:padding="8dp" android:textColor="#101010" android:textSize="13sp"
+            android:textStyle="bold" android:background="@drawable/bg_widget_pill"/>
+    </LinearLayout>
+</LinearLayout>
