@@ -43,7 +43,9 @@ class QiblaFragment : Fragment(), SensorEventListener {
             if (loc != null) { lat = loc.latitude; lon = loc.longitude; place = "Lokasi kamu" }
         } catch (_: SecurityException) { }
         qiblaBearing = bearingToKaaba(lat, lon)
-        root.addView(ctx.sub("$place • kiblat ${qiblaBearing.toInt()}° dari utara. Putar HP sampai panah lurus ke atas."))
+        val distKm = haversineKm(lat, lon, 21.4225, 39.8262)
+        root.addView(ctx.sub("$place • kiblat ${qiblaBearing.toInt()}° ${cardinal(qiblaBearing)} dari utara • jarak ke Ka'bah ${"%,d".format(distKm.toInt()).replace(',', '.')} km"))
+        root.addView(ctx.sub("1. Pegang HP mendatar, layar ke langit.  2. Berputar perlahan di tempat.  3. Saat panah hijau, kamu sudah menghadap kiblat."))
         arrow = TextView(ctx).apply {
             text = "➤"; textSize = 110f; gravity = Gravity.CENTER
             setTextColor(ContextCompat.getColor(ctx, R.color.accent))
@@ -81,8 +83,22 @@ class QiblaFragment : Fragment(), SensorEventListener {
         val rotate = (qiblaBearing - azimuth).toFloat()
         arrow?.animate()?.rotation(rotate - 90f)?.setDuration(120)?.start()
         val diff = ((rotate + 540) % 360) - 180
-        label?.text = if (kotlin.math.abs(diff) < 5) "Sudah menghadap kiblat"
+        val aligned = kotlin.math.abs(diff) < 5
+        arrow?.setTextColor(ContextCompat.getColor(requireContext(), if (aligned) R.color.green else R.color.accent))
+        label?.text = if (aligned) "Sudah menghadap kiblat"
             else "Putar ${if (diff > 0) "kanan" else "kiri"} ${kotlin.math.abs(diff).toInt()}°"
     }
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
+
+    private fun cardinal(deg: Double): String = when (((deg + 11.25) / 22.5).toInt() % 16) {
+        0 -> "U"; 1 -> "UTL"; 2 -> "TL"; 3 -> "TTL"; 4 -> "T"; 5 -> "Tenggara"; 6 -> "TG"; 7 -> "STG"
+        8 -> "S"; 9 -> "SBD"; 10 -> "BD"; 11 -> "BBD"; 12 -> "B"; 13 -> "BBL"; 14 -> "BL"; else -> "UBL"
+    }
+    private fun haversineKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
+        val r = 6371.0
+        val dLat = Math.toRadians(lat2 - lat1); val dLon = Math.toRadians(lon2 - lon1)
+        val a = sin(dLat / 2) * sin(dLat / 2) +
+            cos(Math.toRadians(lat1)) * cos(Math.toRadians(lat2)) * sin(dLon / 2) * sin(dLon / 2)
+        return 2 * r * kotlin.math.asin(kotlin.math.sqrt(a))
+    }
 }
