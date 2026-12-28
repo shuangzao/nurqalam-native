@@ -31,6 +31,16 @@ class AdhanReceiver : BroadcastReceiver() {
 }
 
 object AdhanScheduler {
+    fun cancel(ctx: Context) {
+        val am = ctx.getSystemService(AlarmManager::class.java)
+        for (i in 0 until 5) {
+            val pi = PendingIntent.getBroadcast(ctx, 100 + i,
+                Intent(ctx, AdhanReceiver::class.java),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            am.cancel(pi)
+        }
+    }
+
     fun schedule(ctx: Context, times: List<Pair<String, String>>) {
         val am = ctx.getSystemService(AlarmManager::class.java)
         val now = System.currentTimeMillis()

@@ -90,12 +90,13 @@ class LibraryFragment : Fragment() {
                     Item(R.drawable.ic3d2_kuis, "Kuis Islami", "kuis islami sambung ayat") { if (Repository(ctx).ramadhanLockActive()) root.snack("Terkunci selama Lock Ramadhan, fokus ibadah dulu") else act.push(KuisFragment()) },
                     Item(R.drawable.ic3d2_radio, "Radio Murottal", "radio murottal audio") { act.push(RadioFragment()) }
                 ),
-                "Tracker & Jurnal" to listOf(
-                    Item(R.drawable.ic3d2_puasa, "Qadha Puasa", "qadha utang puasa") { act.push(TrackerFragment.newInstance("qadha")) },
-                    Item(R.drawable.ic3d2_dzikir, "Mutaba'ah", "mutabaah amal checklist") { act.push(TrackerFragment.newInstance("mutabaah")) },
-                    Item(R.drawable.ic3d2_doa, "Jurnal Syukur", "jurnal syukur refleksi") { act.push(TrackerFragment.newInstance("jurnal")) },
-                    Item(R.drawable.ic3d2_puasa, "Ramadhan", "ramadhan puasa tarawih khatam") { act.push(RamadhanFragment()) }
-                ),
+                "Tracker & Jurnal" to buildList {
+                    add(Item(R.drawable.ic3d2_puasa, "Qadha Puasa", "qadha utang puasa") { act.push(TrackerFragment.newInstance("qadha")) })
+                    add(Item(R.drawable.ic3d2_dzikir, "Mutaba'ah", "mutabaah amal checklist") { act.push(TrackerFragment.newInstance("mutabaah")) })
+                    add(Item(R.drawable.ic3d2_doa, "Jurnal Syukur", "jurnal syukur refleksi") { act.push(TrackerFragment.newInstance("jurnal")) })
+                    if (Repository(ctx).ramadhanVisible())
+                        add(Item(R.drawable.ic3d2_puasa, "Ramadhan", "ramadhan puasa tarawih khatam") { act.push(RamadhanFragment()) })
+                },
                 "Keluarga & Anak" to listOf(
                     Item(R.drawable.ic3d2_buku, "Hijaiyah Anak", "anak hijaiyah huruf") { act.push(HijaiyahFragment()) },
                     Item(R.drawable.ic3d2_bayi, "Nama Bayi", "nama bayi islami") { if (Repository(ctx).ramadhanLockActive()) root.snack("Terkunci selama Lock Ramadhan, fokus ibadah dulu") else act.push(NamaBayiFragment()) }
@@ -108,7 +109,9 @@ class LibraryFragment : Fragment() {
                     box.addView(ctx.featureGrid(shown.map { Feature(it.icon, it.label, it.open) }))
                 }
             }
-            GUIDES.groupBy { it.kategori }.forEach { (kategori, guides) ->
+            GUIDES
+                .filter { Repository(ctx).ramadhanVisible() || it.id != "itikaf" }
+                .groupBy { it.kategori }.forEach { (kategori, guides) ->
                 val shown = guides.filter { match(it.judul + " " + it.desc) }
                 if (shown.isNotEmpty()) {
                     box.addView(ctx.sectionHeader("Panduan · $kategori"))

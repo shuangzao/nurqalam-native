@@ -87,16 +87,17 @@ class HomeFragment : Fragment() {
         val cepatBox = ctx.sectionBox()
         root.addView(cepatBox)
         cepatBox.addView(ctx.sectionHeader("Akses Cepat"))
-        cepatBox.addView(ctx.featureGrid(listOf(
-            Feature(R.drawable.ic3d2_quran, "Al-Qur'an") { act.push(QuranFragment()) },
-            Feature(R.drawable.ic3d2_kiblat, "Kiblat") { act.push(QiblaFragment()) },
-            Feature(R.drawable.ic3d2_dzikir, "Dzikir") { act.push(DzikirFragment()) },
-            Feature(R.drawable.ic3d2_puasa, "Ramadhan") { act.push(RamadhanFragment()) },
-            Feature(R.drawable.ic3d2_sholat, "Sholat") { act.push(TrackerFragment.newInstance("sholat")) },
-            Feature(R.drawable.ic3d2_zakat, "Zakat") { act.push(ZakatFragment()) },
-            Feature(R.drawable.ic3d2_radio, "Murottal") { act.push(RadioFragment()) },
-            Feature(R.drawable.ic3d2_buku, "Semua Fitur") { act.push(LibraryFragment()) }
-        )))
+        cepatBox.addView(ctx.featureGrid(buildList {
+            add(Feature(R.drawable.ic3d2_quran, "Al-Qur'an") { act.push(QuranFragment()) })
+            add(Feature(R.drawable.ic3d2_kiblat, "Kiblat") { act.push(QiblaFragment()) })
+            add(Feature(R.drawable.ic3d2_dzikir, "Dzikir") { act.push(DzikirFragment()) })
+            if (repo.ramadhanVisible())
+                add(Feature(R.drawable.ic3d2_puasa, "Ramadhan") { act.push(RamadhanFragment()) })
+            add(Feature(R.drawable.ic3d2_sholat, "Sholat") { act.push(TrackerFragment.newInstance("sholat")) })
+            add(Feature(R.drawable.ic3d2_zakat, "Zakat") { act.push(ZakatFragment()) })
+            add(Feature(R.drawable.ic3d2_radio, "Murottal") { act.push(RadioFragment()) })
+            add(Feature(R.drawable.ic3d2_buku, "Semua Fitur") { act.push(LibraryFragment()) })
+        }))
 
         // ── Lanjutkan membaca ────────────────────────────────────────────
         val ayatHariIni = repo.intGet("ayat_hari_ini")
@@ -162,7 +163,9 @@ class HomeFragment : Fragment() {
         root.addView(detailBox)
 
         var lat = -6.85; var lon = 107.92; var place = "Sumedang"
-        if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_COARSE_LOCATION)
+        if (!repo.boolGet("pakai_gps", true)) {
+            // Pengaturan: lokasi tetap Sumedang, GPS tidak dipakai
+        } else if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_COARSE_LOCATION)
             == PackageManager.PERMISSION_GRANTED) {
             val lm = ctx.getSystemService(LocationManager::class.java)
             val loc = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
@@ -174,7 +177,9 @@ class HomeFragment : Fragment() {
         lifecycleScope.launch {
             try {
                 val day = withContext(Dispatchers.IO) { Repository(ctx).prayerDay(lat, lon) }
-                AdhanScheduler.schedule(ctx, day.times)
+                if (repo.boolGet("notif_adzan", true))
+                    AdhanScheduler.schedule(ctx, day.times)
+                else AdhanScheduler.cancel(ctx)
                 val now = Calendar.getInstance()
                 val nowMin = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
                 fun minutes(hm: String) = hm.split(":").let { it[0].toInt() * 60 + it[1].toInt() }
@@ -299,10 +304,11 @@ class HomeFragment : Fragment() {
                 }
                 detailBox.addView(card)
 
-                // Buka puasa + alarm sahur
+                // Buka puasa + alarm sahur: hanya saat Ramadhan / uji coba,
+                // di luar itu section ini hilang dari beranda.
                 val maghrib = day.times.firstOrNull { it.first == "Maghrib" }?.second
                 val imsak = day.times.firstOrNull { it.first == "Imsak" }?.second
-                if (maghrib != null || imsak != null) {
+                if (repo.ramadhanVisible() && (maghrib != null || imsak != null)) {
                     detailBox.addView(ctx.sectionHeader("Ramadhan"))
                     val alat = ctx.card()
                     if (maghrib != null) {

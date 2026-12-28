@@ -35,13 +35,18 @@ class MainActivity : AppCompatActivity() {
     lateinit var binding: ActivityMainBinding
 
     private data class Tab(val icon: Int, val label: String, val make: () -> Fragment)
-    private val tabs = listOf(
-        Tab(R.drawable.ic_lucide_house, "Beranda") { HomeFragment() },
-        Tab(R.drawable.ic_lucide_book_open, "Qur'an") { QuranFragment() },
-        Tab(R.drawable.ic_lucide_moon_star, "Ramadhan") { RamadhanFragment() },
-        Tab(R.drawable.ic_lucide_circle_dot, "Dzikir") { DzikirFragment() },
-        Tab(R.drawable.ic_lucide_layout_grid, "Lainnya") { MoreFragment() },
-    )
+    // Tab Ramadhan hanya ada saat bulan puasa / uji coba tes;
+    // di luar itu hilang total dari menu bawah.
+    private val tabs: List<Tab> by lazy {
+        buildList {
+            add(Tab(R.drawable.ic_lucide_house, "Beranda") { HomeFragment() })
+            add(Tab(R.drawable.ic_lucide_book_open, "Qur'an") { QuranFragment() })
+            if (repo.ramadhanVisible())
+                add(Tab(R.drawable.ic_lucide_moon_star, "Ramadhan") { RamadhanFragment() })
+            add(Tab(R.drawable.ic_lucide_circle_dot, "Dzikir") { DzikirFragment() })
+            add(Tab(R.drawable.ic_lucide_layout_grid, "Lainnya") { MoreFragment() })
+        }
+    }
     private val itemViews = mutableListOf<LinearLayout>()
     private var selected = 0
 

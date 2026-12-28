@@ -11,6 +11,7 @@ import android.widget.TextView
 import androidx.fragment.app.Fragment
 import my.id.nurqalam.app.BuildConfig
 import my.id.nurqalam.app.R
+import my.id.nurqalam.app.data.Repository
 import my.id.nurqalam.app.data.Updater
 import my.id.nurqalam.app.domain.DOA_HARIAN
 import my.id.nurqalam.app.domain.Zakat
@@ -44,17 +45,23 @@ class MoreFragment : Fragment() {
             "Pilih kategori, tiap kategori layarnya sendiri", R.drawable.ic3d2_sedekah
         ))
 
+        val ramadhanTampil = Repository(ctx).ramadhanVisible()
         data class Kategori(val icon: Int, val title: String, val desc: String, val open: () -> Unit)
         val kategori = listOf(
             Kategori(R.drawable.ic3d2_masjid, "Ibadah Harian",
-                "Kiblat, dzikir, sholat & Ramadhan") { act.push(IbadahFragment()) },
+                if (ramadhanTampil) "Kiblat, dzikir, sholat & Ramadhan"
+                else "Kiblat, dzikir & sholat") { act.push(IbadahFragment()) },
             Kategori(R.drawable.ic3d2_quran, "Al-Qur'an & Panduan",
                 "Semua fitur, panduan, murottal & bookmark") { act.push(PanduanKategoriFragment()) },
             Kategori(R.drawable.ic3d2_zakat, "Kalkulator Zakat",
                 "Zakat mal, profesi & fitrah") { act.push(ZakatFragment()) },
             Kategori(R.drawable.ic3d2_doa, "Doa Harian",
                 "${DOA_HARIAN.size} doa pilihan Arab, latin & arti") { act.push(DoaFragment()) },
-            Kategori(R.drawable.ic3d2_kalender, "Tentang & Pembaruan",
+            Kategori(R.drawable.ic3d2_kalender, "Pengaturan",
+                "Ramadhan otomatis, notifikasi, lokasi, konten offline & data") {
+                act.push(PengaturanFragment())
+            },
+            Kategori(R.drawable.ic3d2_buku, "Tentang & Pembaruan",
                 "Versi ${BuildConfig.VERSION_NAME} • cek update") { act.push(TentangFragment()) }
         )
         kategori.forEachIndexed { i, k ->
@@ -76,18 +83,21 @@ class MoreFragment : Fragment() {
 class IbadahFragment : Fragment() {
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
         moreScreen(inflater, container, "Kategori", "Ibadah Harian",
-            "Kiblat, dzikir, sholat & Ramadhan", R.drawable.ic3d2_masjid) { box, act ->
+            if (Repository(requireContext()).ramadhanVisible())
+                "Kiblat, dzikir, sholat & Ramadhan" else "Kiblat, dzikir & sholat",
+            R.drawable.ic3d2_masjid) { box, act ->
             val ctx = requireContext()
-            box.addView(ctx.featureGrid(listOf(
-                Feature(R.drawable.ic3d2_kiblat, "Kiblat") { act.push(QiblaFragment()) },
-                Feature(R.drawable.ic3d2_dzikir, "Dzikir") { act.push(DzikirFragment()) },
-                Feature(R.drawable.ic3d2_puasa, "Ramadhan") { act.push(RamadhanFragment()) },
-                Feature(R.drawable.ic3d2_sholat, "Tracker Sholat") { act.push(TrackerFragment.newInstance("sholat")) },
-                Feature(R.drawable.ic3d2_sedekah, "Sedekah") { act.push(SedekahFragment()) },
-                Feature(R.drawable.ic3d2_kalender, "Kalender Hijriah") { act.push(KalenderFragment()) },
-                Feature(R.drawable.ic3d2_radio, "Radio Murottal") { act.push(RadioFragment()) },
-                Feature(R.drawable.ic3d2_doa, "Asmaul Husna") { act.push(AsmaFragment()) }
-            )))
+            box.addView(ctx.featureGrid(buildList {
+                add(Feature(R.drawable.ic3d2_kiblat, "Kiblat") { act.push(QiblaFragment()) })
+                add(Feature(R.drawable.ic3d2_dzikir, "Dzikir") { act.push(DzikirFragment()) })
+                if (Repository(ctx).ramadhanVisible())
+                    add(Feature(R.drawable.ic3d2_puasa, "Ramadhan") { act.push(RamadhanFragment()) })
+                add(Feature(R.drawable.ic3d2_sholat, "Tracker Sholat") { act.push(TrackerFragment.newInstance("sholat")) })
+                add(Feature(R.drawable.ic3d2_sedekah, "Sedekah") { act.push(SedekahFragment()) })
+                add(Feature(R.drawable.ic3d2_kalender, "Kalender Hijriah") { act.push(KalenderFragment()) })
+                add(Feature(R.drawable.ic3d2_radio, "Radio Murottal") { act.push(RadioFragment()) })
+                add(Feature(R.drawable.ic3d2_doa, "Asmaul Husna") { act.push(AsmaFragment()) })
+            }))
         }
 }
 

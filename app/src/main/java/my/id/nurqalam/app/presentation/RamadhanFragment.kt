@@ -65,11 +65,20 @@ private val AMAL_ITEMS = listOf(
 private fun Fragment.ramadhanScreen(
     inflater: LayoutInflater, container: ViewGroup?,
     eyebrow: String, title: String, sub: String, icon: Int,
+    ramadhanOnly: Boolean = true,
     build: (box: LinearLayout, ctx: Context, repo: Repository) -> Unit
 ): View {
     val view = inflater.inflate(R.layout.fragment_ramadhan, container, false)
     val root = view.findViewById<LinearLayout>(R.id.root)
     val ctx = requireContext(); val repo = Repository(ctx)
+    // Di luar Ramadhan (uji coba mati) layar ini tidak ada: langsung kembali.
+    if (ramadhanOnly && !repo.ramadhanVisible()) {
+        view.post {
+            if (!parentFragmentManager.popBackStackImmediate())
+                (activity as? MainActivity)?.show(HomeFragment())
+        }
+        return view
+    }
     val headBox = ctx.sectionBox(topDp = 14)
     headBox.addView(ctx.backBar("Ramadhan") { parentFragmentManager.popBackStack() })
     headBox.addView(ctx.pageHeader(eyebrow, title, sub, icon))
@@ -120,6 +129,12 @@ class RamadhanFragment : Fragment() {
         val root = view.findViewById<LinearLayout>(R.id.root)
         val ctx = requireContext(); val repo = Repository(ctx)
         val act = requireActivity() as MainActivity
+        // Di luar Ramadhan hub ini tidak ada di menu; bila terlanjur
+        // terbuka (back stack lama) langsung kembali ke beranda.
+        if (!repo.ramadhanVisible()) {
+            view.post { act.show(HomeFragment()) }
+            return view
+        }
 
         val headBox = ctx.sectionBox(topDp = 14, bottomDp = 20)
         headBox.addView(ctx.pageHeader(
@@ -181,7 +196,7 @@ class RamadhanFragment : Fragment() {
             }))
         })
 
-        // Lock Ramadhan: otomatis aktif bulan puasa, uji coba aktif sekarang
+        // Ramadhan otomatis kalender; toggle ini hanya uji coba tes
         val lockActive = repo.ramadhanLockActive()
         val hijri = RamadhanLock.hijri()
         val lockBox = ctx.sectionBox(topDp = 14)
@@ -197,8 +212,8 @@ class RamadhanFragment : Fragment() {
                         RamadhanLock.isRamadhan() ->
                             "Bulan puasa • hari ke-${RamadhanLock.ramadhanDay()} Ramadhan ${hijri.first} H"
                         repo.ramadhanTrial() ->
-                            "Mode uji coba aktif sekarang • ${hijri.third}/${hijri.second}/${hijri.first} H"
-                        else -> "Aktif otomatis saat 1 Ramadhan, tanpa server"
+                            "Mode uji coba (tes) • hari ini ${hijri.third}/${hijri.second}/${hijri.first} H, belum Ramadhan"
+                        else -> "Tampil otomatis saat 1 Ramadhan, tanpa server"
                     }
                     textSize = 14f; setLineSpacing(0f, 1.4f)
                     setTextColor(ctx.color(R.color.muted))
@@ -206,7 +221,10 @@ class RamadhanFragment : Fragment() {
             })
             addView(NoorSwitch(ctx, checked = repo.ramadhanTrial()) { v ->
                 repo.setRamadhanTrial(v)
-                root.snack(if (v) "Mode uji coba Lock Ramadhan aktif" else "Mode uji coba mati, lock hanya saat Ramadhan")
+                // Matikan uji coba di luar Ramadhan: semua menu Ramadhan
+                // hilang, kembali ke sistem otomatis kalender.
+                if (!v && !RamadhanLock.isRamadhan()) act.recreate()
+                else root.snack("Mode uji coba Ramadhan aktif (tes)")
             })
         })
         lockBox.addView(lockCard)
@@ -500,8 +518,9 @@ class SedekahFragment : Fragment() {
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
     ): View = ramadhanScreen(
-        inflater, container, "Ramadhan", "Sedekah",
-        "Catat sedekahmu, sekecil apa pun", R.drawable.ic3d2_sedekah
+        inflater, container, "Ibadah Harian", "Sedekah",
+        "Catat sedekahmu, sekecil apa pun", R.drawable.ic3d2_sedekah,
+        ramadhanOnly = false
     ) { box, ctx, repo ->
         val totalLabel = TextView(ctx).apply {
             textSize = 34f; fontFeatureSettings = "tnum"

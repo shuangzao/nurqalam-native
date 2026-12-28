@@ -217,12 +217,49 @@ class Repository @javax.inject.Inject constructor(
         db.dao().insert(BookmarkEntity(key)); return true
     }
 
-    /** Mode uji coba Lock Ramadhan, default AKTIF sekarang. */
-    fun ramadhanTrial(): Boolean = prefs.getBoolean("ramadhan_trial", true)
+    /**
+     * Uji coba Ramadhan hanya untuk tes, default MATI: sistem otomatis
+     * kalender. Key v2 agar default lama (aktif) tidak terbawa.
+     */
+    fun ramadhanTrial(): Boolean = prefs.getBoolean("ramadhan_trial_v2", false)
     fun setRamadhanTrial(v: Boolean) =
-        prefs.edit().putBoolean("ramadhan_trial", v).apply()
+        prefs.edit().putBoolean("ramadhan_trial_v2", v).apply()
+    /** Fitur Ramadhan tampil: bulan puasa atau mode uji coba tes. */
+    fun ramadhanVisible(): Boolean =
+        my.id.nurqalam.app.domain.RamadhanLock.isVisible(ramadhanTrial())
+    /** Lock hiburan: hanya Ramadhan sungguhan. */
     fun ramadhanLockActive(): Boolean =
-        my.id.nurqalam.app.domain.RamadhanLock.isActive(ramadhanTrial())
+        my.id.nurqalam.app.domain.RamadhanLock.isActive()
+
+    fun boolGet(key: String, def: Boolean) = prefs.getBoolean(key, def)
+    fun boolSet(key: String, v: Boolean) = prefs.edit().putBoolean(key, v).apply()
+
+    // ── Pengaturan: konten offline & data ────────────────────────────────
+    fun quranSize(): Long = if (quranFile.exists()) quranFile.length() else 0
+    fun audioCacheBytes(): Long =
+        java.io.File(assetsDir, "audio").listFiles()
+            ?.sumOf { it.length() } ?: 0
+    fun clearAudioCache(): Int {
+        val files = java.io.File(assetsDir, "audio").listFiles() ?: return 0
+        var n = 0; files.forEach { if (it.delete()) n++ }; return n
+    }
+    fun clearPrayerCache() {
+        val e = prefs.edit()
+        prefs.all.keys.filter { it.startsWith("prayer_") }.forEach { e.remove(it) }
+        e.apply()
+    }
+    /** Reset catatan ibadah (tracker), pengaturan & bookmark tetap. */
+    fun resetTrackers() {
+        val prefixes = listOf(
+            "puasa_", "tarawih_", "amal_", "sholat_", "mutabaah_",
+            "jurnal_", "dzikir_", "qadha_", "sedekah_", "khatam_",
+            "ayat_hari_ini", "last_read"
+        )
+        val e = prefs.edit()
+        prefs.all.keys.filter { k -> prefixes.any { k.startsWith(it) } }
+            .forEach { e.remove(it) }
+        e.apply()
+    }
 
     fun trackerGet(key: String): Boolean = prefs.getBoolean(key, false)
     fun trackerSet(key: String, v: Boolean) = prefs.edit().putBoolean(key, v).apply()

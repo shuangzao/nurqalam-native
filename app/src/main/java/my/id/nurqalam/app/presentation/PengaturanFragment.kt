@@ -1,0 +1,308 @@
+package my.id.nurqalam.app.presentation
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Typeface
+import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
+import android.view.Gravity
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import my.id.nurqalam.app.BuildConfig
+import my.id.nurqalam.app.R
+import my.id.nurqalam.app.data.AdhanScheduler
+import my.id.nurqalam.app.data.Repository
+import my.id.nurqalam.app.data.SahurAlarm
+import my.id.nurqalam.app.data.Updater
+import my.id.nurqalam.app.domain.RamadhanLock
+import my.id.nurqalam.app.presentation.components.NoorDownloadStatus
+import my.id.nurqalam.app.presentation.components.NoorSheet
+import my.id.nurqalam.app.presentation.components.NoorSwitch
+import my.id.nurqalam.app.presentation.components.formatBytes
+
+// ── Pengaturan lengkap (Lainnya > Pengaturan) ────────────────────────────
+// Ramadhan otomatis kalender, notifikasi, lokasi, konten offline, data,
+// aplikasi. Semua sakelar tersambung ke perilaku nyata, bukan pajangan.
+
+class PengaturanFragment : Fragment() {
+    override fun onCreateView(
+        inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
+    ): View {
+        val view = inflater.inflate(R.layout.fragment_more, container, false)
+        val root = view.findViewById<LinearLayout>(R.id.root)
+        val ctx = requireContext(); val act = requireActivity() as MainActivity
+        val repo = Repository(ctx)
+
+        root.addView(ctx.backBar("Lainnya") { parentFragmentManager.popBackStack() })
+        root.addView(ctx.pageHeader(
+            "NurQalam", "Pengaturan",
+            "Ramadhan otomatis, notifikasi, lokasi, konten offline & data",
+            R.drawable.ic3d2_kalender
+        ))
+
+        fun switchRow(
+            judul: String, desc: String, checked: Boolean,
+            onChange: (Boolean) -> Unit
+        ) = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, ctx.dp(12), 0, ctx.dp(12))
+            addView(LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+                addView(TextView(ctx).apply {
+                    text = judul; textSize = 16f
+                    typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                    setTextColor(ctx.color(R.color.text))
+                })
+                addView(TextView(ctx).apply {
+                    text = desc; textSize = 13f; setLineSpacing(0f, 1.4f)
+                    setTextColor(ctx.color(R.color.muted))
+                    layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                        topMargin = ctx.dp(2); rightMargin = ctx.dp(12)
+                    }
+                })
+            })
+            addView(NoorSwitch(ctx, checked = checked) { onChange(it) })
+        }
+
+        fun confirm(judul: String, pesan: String, aksi: String, onYes: () -> Unit) {
+            NoorSheet(ctx, judul, pesan)
+                .primary(aksi) { onYes() }
+                .tonal("Batal")
+                .show()
+        }
+
+        // ── Ramadhan otomatis ────────────────────────────────────────────
+        val hijri = RamadhanLock.hijri()
+        val bulan = listOf(
+            "Muharram", "Safar", "Rabiulawal", "Rabiulakhir", "Jumadilawal",
+            "Jumadilakhir", "Rajab", "Syakban", "Ramadhan", "Syawal",
+            "Zulkaidah", "Zulhijah"
+        )[hijri.second - 1]
+        root.addView(ctx.sectionHeader("Ramadhan Otomatis"))
+        val ramadhanCard = ctx.card()
+        ramadhanCard.addView(ctx.row(
+            "Hari ini", "${hijri.third} $bulan ${hijri.first} H"
+        ))
+        ramadhanCard.addView(ctx.hairline())
+        ramadhanCard.addView(ctx.row(
+            "Status",
+            when {
+                RamadhanLock.isRamadhan() ->
+                    "Ramadhan hari ke-${RamadhanLock.ramadhanDay()} — fitur tampil"
+                repo.ramadhanTrial() -> "Uji coba tes — fitur tampil sementara"
+                else -> "Belum Ramadhan — fitur Ramadhan disembunyikan"
+            }
+        ))
+        ramadhanCard.addView(ctx.hairline())
+        ramadhanCard.addView(switchRow(
+            "Uji Coba Ramadhan (tes)",
+            "Hanya untuk tes. Default mati: fitur Ramadhan muncul " +
+                "otomatis saat 1 Ramadhan sesuai kalender Hijriah, " +
+                "hilang lagi sesudahnya.",
+            repo.ramadhanTrial()
+        ) { v ->
+            repo.setRamadhanTrial(v)
+            act.recreate() // menu bawah & semua menu Ramadhan menyesuaikan
+        })
+        root.addView(ramadhanCard)
+
+        // ── Notifikasi & alarm ───────────────────────────────────────────
+        root.addView(ctx.sectionHeader("Notifikasi & Alarm"))
+        val notifCard = ctx.card()
+        notifCard.addView(switchRow(
+            "Notifikasi Adzan",
+            "Pengingat 5 waktu sholat sesuai jadwal Kemenag.",
+            repo.boolGet("notif_adzan", true)
+        ) { v ->
+            repo.boolSet("notif_adzan", v)
+            if (!v) AdhanScheduler.cancel(ctx)
+            root.snack(
+                if (v) "Notifikasi adzan aktif, dijadwalkan dari beranda"
+                else "Notifikasi adzan mati"
+            )
+        })
+        if (repo.ramadhanVisible()) {
+            notifCard.addView(ctx.hairline())
+            notifCard.addView(switchRow(
+                "Alarm Sahur",
+                "Berbunyi 30 menit sebelum imsak.",
+                repo.trackerGet("alarm_sahur")
+            ) { v ->
+                repo.trackerSet("alarm_sahur", v)
+                if (!v) SahurAlarm.schedule(ctx, "04:30", false)
+                root.snack(
+                    if (v) "Alarm sahur aktif, diatur dari beranda"
+                    else "Alarm sahur mati"
+                )
+            })
+        }
+        notifCard.addView(ctx.hairline())
+        val izinNotif = Build.VERSION.SDK_INT < 33 ||
+            ContextCompat.checkSelfPermission(
+                ctx, Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+        notifCard.addView(ctx.row(
+            "Izin notifikasi", if (izinNotif) "Diizinkan" else "Belum diizinkan"
+        ))
+        if (!izinNotif) notifCard.addView(ctx.tonalButton("Buka Pengaturan Izin") {
+            startActivity(
+                Intent(
+                    Settings.ACTION_APP_NOTIFICATION_SETTINGS
+                ).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)
+            )
+        })
+        root.addView(notifCard)
+
+        // ── Lokasi & jadwal ──────────────────────────────────────────────
+        root.addView(ctx.sectionHeader("Lokasi & Jadwal"))
+        val lokasiCard = ctx.card()
+        lokasiCard.addView(switchRow(
+            "Pakai Lokasi GPS",
+            "Jadwal sholat mengikuti lokasi kamu. Mati = tetap Sumedang.",
+            repo.boolGet("pakai_gps", true)
+        ) { v ->
+            repo.boolSet("pakai_gps", v)
+            root.snack(if (v) "GPS dipakai untuk jadwal" else "Lokasi tetap Sumedang")
+        })
+        lokasiCard.addView(ctx.hairline())
+        lokasiCard.addView(ctx.row("Metode jadwal", "Kemenag RI (Aladhan 20)"))
+        lokasiCard.addView(ctx.tonalButton("Hapus Cache Jadwal") {
+            repo.clearPrayerCache()
+            root.snack("Cache jadwal dihapus, dimuat ulang dari server")
+        })
+        root.addView(lokasiCard)
+
+        // ── Konten offline ───────────────────────────────────────────────
+        root.addView(ctx.sectionHeader("Konten Offline"))
+        val kontenCard = ctx.card()
+        val statusKonten = TextView(ctx).apply {
+            textSize = 14f; setLineSpacing(0f, 1.5f)
+            setTextColor(ctx.color(R.color.muted))
+        }
+        fun refreshKonten() {
+            statusKonten.text = buildString {
+                append(
+                    if (repo.hasOfflineQuran())
+                        "Teks Al-Qur'an terinstal (${formatBytes(repo.quranSize())}), offline."
+                    else "Teks Al-Qur'an belum terunduh."
+                )
+                append("\nAudio murottal tercache: ${repo.audioCount()} dari 6.236 ayat")
+                append(" (${formatBytes(repo.audioCacheBytes())}).")
+                append("\nTersimpan di folder khusus aplikasi, tidak terbaca file manager.")
+            }
+        }
+        refreshKonten()
+        kontenCard.addView(statusKonten)
+        val unduhStatus = NoorDownloadStatus(ctx)
+        unduhStatus.visibility = View.GONE
+        kontenCard.addView(unduhStatus)
+        var downloading = false
+        kontenCard.addView(ctx.primaryButton(
+            if (repo.hasOfflineQuran()) "Periksa Konten" else "Unduh Konten Sekarang"
+        ) {
+            if (downloading) return@primaryButton
+            downloading = true
+            unduhStatus.visibility = View.VISIBLE
+            unduhStatus.reset("Menghubungi server aset…")
+            var lastPct = -1; var lastAt = 0L
+            lifecycleScope.launch {
+                try {
+                    withContext(Dispatchers.IO) {
+                        repo.downloadContent { done, total ->
+                            val pct = if (total > 0) (done * 100 / total).toInt() else -1
+                            val now = System.currentTimeMillis()
+                            if (pct != lastPct || now - lastAt > 250 || done == total) {
+                                lastPct = pct; lastAt = now
+                                act.runOnUiThread {
+                                    unduhStatus.showBytes(
+                                        done, total, "Mengunduh teks Al-Qur'an…"
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    unduhStatus.success(
+                        "${formatBytes(repo.quranSize())} terunduh",
+                        "Selesai. Konten Al-Qur'an terinstal & offline."
+                    )
+                } catch (e: Exception) {
+                    unduhStatus.failure(
+                        "Gagal: ${e.message ?: "koneksi terputus"}\n" +
+                            "Tekan tombol unduh lagi untuk mencoba."
+                    )
+                } finally {
+                    downloading = false
+                    refreshKonten()
+                }
+            }
+        })
+        kontenCard.addView(ctx.tonalButton("Hapus Cache Audio") {
+            confirm(
+                "Hapus cache audio?",
+                "Audio murottal yang tercache dihapus. Nanti diputar lagi " +
+                    "dari URL lalu tercache ulang. Teks Al-Qur'an tetap.",
+                "Hapus Cache"
+            ) {
+                val n = repo.clearAudioCache()
+                refreshKonten()
+                root.snack("$n file audio cache dihapus")
+            }
+        })
+        root.addView(kontenCard)
+
+        // ── Data ─────────────────────────────────────────────────────────
+        root.addView(ctx.sectionHeader("Data"))
+        val dataCard = ctx.card()
+        dataCard.addView(ctx.row("Bookmark ayat", "${repo.bookmarkKeys().size} tersimpan"))
+        dataCard.addView(ctx.tonalButton("Reset Catatan Ibadah") {
+            confirm(
+                "Reset catatan ibadah?",
+                "Tracker puasa, tarawih, amal, sholat, dzikir, qadha, " +
+                    "sedekah, khatam & jurnal dihapus. Pengaturan dan " +
+                    "bookmark ayat tetap.",
+                "Reset Catatan"
+            ) {
+                repo.resetTrackers()
+                root.snack("Catatan ibadah direset")
+            }
+        })
+        root.addView(dataCard)
+
+        // ── Aplikasi ─────────────────────────────────────────────────────
+        root.addView(ctx.sectionHeader("Aplikasi"))
+        val appCard = ctx.card()
+        appCard.addView(ctx.row("Versi", BuildConfig.VERSION_NAME))
+        appCard.addView(ctx.hairline())
+        appCard.addView(ctx.row("Ukuran aplikasi", "Di bawah 7 MB, konten terpisah"))
+        appCard.addView(ctx.primaryButton("Cek Pembaruan") {
+            Updater.check(act, manual = true)
+        })
+        appCard.addView(ctx.tonalButton("Tentang NurQalam") {
+            act.push(TentangFragment())
+        })
+        root.addView(appCard)
+
+        root.addView(ctx.ornament())
+        root.addView(TextView(ctx).apply {
+            text = "NurQalam — cahaya pena, menemani ibadah harian."
+            textSize = 13f; gravity = Gravity.CENTER
+            setTextColor(ctx.color(R.color.muted))
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                bottomMargin = ctx.dp(56)
+            }
+        })
+        return view
+    }
+}
