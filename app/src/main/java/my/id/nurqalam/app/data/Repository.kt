@@ -244,10 +244,10 @@ class Repository @javax.inject.Inject constructor(
      * sebagai (percent, detail, label) agar UI selalu bergerak & jelas.
      * Gagal sebagian = exception (tidak diklaim selesai).
      */
-    fun downloadAllAssets(shouldStop: () -> Boolean = { false }, onProgress: (percent: Int, detail: String, label: String) -> Unit) {
+    fun downloadAllAssets(shouldStop: () -> Boolean = { false }, onProgress: (percent: Float, detail: String, label: String) -> Unit) {
         if (!hasOfflineQuran()) {
             downloadContent { done, total ->
-                val pct = if (total > 0) (done * 100 / total).toInt() else 0
+                val pct = if (total > 0) done * 100f / total else 0f
                 onProgress(pct,
                     "%.1f dari %.1f MB".format(done / 1048576.0, total / 1048576.0)
                         .replace('.', ','),
@@ -259,7 +259,7 @@ class Repository @javax.inject.Inject constructor(
         var global = 0
         var done = audioCount()
         var gagal = 0
-        onProgress(done * 100 / 6236, "$done dari 6.236 ayat",
+        onProgress(done * 100f / 6236, "$done dari 6.236 ayat",
             "Menyiapkan audio murottal…")
         for (i in 0 until surahs.length()) {
             val surah = surahs.getJSONObject(i)
@@ -275,7 +275,7 @@ class Repository @javax.inject.Inject constructor(
                 val ok = runCatching { downloadAyahAudio(nomor, ayat, url) }.isSuccess
                 if (ok) done++ else gagal++
                 if ((done + gagal) % 5 == 0 || done >= 6236) {
-                    onProgress(done * 100 / 6236, "$done dari 6.236 ayat",
+                    onProgress(done * 100f / 6236, "$done dari 6.236 ayat",
                         "Audio ${surah.getString("namaLatin")} ayat $ayat" +
                             if (gagal > 0) " • $gagal gagal, akan diulang" else "")
                 }
@@ -285,7 +285,7 @@ class Repository @javax.inject.Inject constructor(
             "${6236 - audioCount()} audio belum terunduh. " +
                 "Tekan Unduh lagi untuk melanjutkan, yang sudah ada tidak diulang."
         }
-        onProgress(100, "6.236 dari 6.236 ayat", "Selesai")
+        onProgress(100f, "6.236 dari 6.236 ayat", "Selesai")
     }
 
     /** Unduh audio ayat sekali ke cache, sesudah itu offline. */
