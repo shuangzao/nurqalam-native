@@ -1340,17 +1340,116 @@ class BookmarkFragment : Fragment() {
         val repo = Repository(ctx)
         root.addView(ctx.backBar("KEMBALI") { parentFragmentManager.popBackStack() })
         root.addView(ctx.pageHeader("NurQalam", "Bookmark Ayat", null, R.drawable.ic3d3_bookmark))
-        val raw = repo.bookmarkKeys().joinToString(";")
-        val items = raw.split(";").filter { it.isNotBlank() }
-        if (items.isEmpty()) root.addView(ctx.sub("0 bookmark"))
-        items.forEach { item ->
-            val p = item.split(":")
-            if (p.size >= 3) {
-                val card = ctx.card().apply { isClickable = true; setOnClickListener { act.push(SurahFragment.newInstance(p[0].toInt(), p[1].toInt())) } }
-                card.addView(ctx.title("${p[2]} ${p[0]}:${p[1]}", 17f))
-                root.addView(card)
+        val box = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(box)
+        fun render() {
+            box.clear()
+            val items = repo.bookmarkKeys().filter { it.isNotBlank() }
+            box.addView(ctx.sectionHeader("Tersimpan", "${items.size} ayat"))
+            if (items.isEmpty()) {
+                val empty = ctx.card()
+                empty.addView(ctx.title("Belum ada bookmark", 17f))
+                empty.addView(ctx.sub(
+                    "Ketuk ikon bookmark pada ayat di halaman surah, " +
+                        "ayatnya muncul di sini lengkap dengan preview."))
+                box.addView(empty)
+                return
+            }
+            // Preview ayat dimuat background dari cache Qur'an offline.
+            lifecycleScope.launch {
+                val previews = withContext(Dispatchers.IO) {
+                    items.map { item ->
+                        val p = item.split(":")
+                        val ayat = if (p.size >= 3)
+                            repo.ayatSatu(p[0].toIntOrNull() ?: 0,
+                                p[1].toIntOrNull() ?: 0) else null
+                        item to ayat
+                    }
+                }
+                if (!isAdded) return@launch
+                previews.forEachIndexed { idx, (item, ayat) ->
+                    val p = item.split(":")
+                    if (p.size < 3) return@forEachIndexed
+                    val surahNo = p[0].toIntOrNull() ?: return@forEachIndexed
+                    val ayatNo = p[1].toIntOrNull() ?: return@forEachIndexed
+                    val card = ctx.card().apply {
+                        isClickable = true; pressScale()
+                        setOnClickListener {
+                            act.push(SurahFragment.newInstance(surahNo, ayatNo))
+                        }
+                    }
+                    card.addView(LinearLayout(ctx).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                        addView(TextView(ctx).apply {
+                            text = "${p[2]} • $surahNo : $ayatNo"; textSize = 12f
+                            letterSpacing = 0.06f
+                            typeface = Typeface.create(
+                                "sans-serif-medium", Typeface.NORMAL)
+                            setTextColor(ctx.color(R.color.accent))
+                            setBackgroundResource(R.drawable.bg_chip_pill)
+                            setPadding(ctx.dp(12), ctx.dp(5), ctx.dp(12), ctx.dp(5))
+                        })
+                        addView(View(ctx).apply {
+                            layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
+                        })
+                        addView(FrameLayout(ctx).apply {
+                            setBackgroundResource(R.drawable.bg_circle)
+                            isClickable = true; pressScale()
+                            contentDescription = "Hapus bookmark"
+                            layoutParams = LinearLayout.LayoutParams(
+                                ctx.dp(38), ctx.dp(38))
+                            addView(ImageView(ctx).apply {
+                                setImageResource(R.drawable.ic_lucide_x)
+                                setColorFilter(ctx.color(R.color.muted))
+                                layoutParams = FrameLayout.LayoutParams(
+                                    ctx.dp(17), ctx.dp(17), Gravity.CENTER)
+                            })
+                            setOnClickListener {
+                                lifecycleScope.launch(Dispatchers.IO) {
+                                    repo.removeBookmark(item)
+                                }
+                                card.animate().alpha(0f)
+                                    .translationX(ctx.dp(40).toFloat())
+                                    .setDuration(260)
+                                    .withEndAction { render() }.start()
+                            }
+                        })
+                    })
+                    if (ayat != null) {
+                        card.addView(TextView(ctx).apply {
+                            text = ayat.arab; textSize = 24f
+                            gravity = Gravity.END
+                            setLineSpacing(0f, 1.65f)
+                            maxLines = 2
+                            ellipsize = android.text.TextUtils.TruncateAt.END
+                            setTextColor(ctx.color(R.color.text))
+                            layoutParams = LinearLayout.LayoutParams(-1, -2)
+                                .apply { topMargin = ctx.dp(12) }
+                        })
+                        card.addView(ctx.ornament())
+                        card.addView(TextView(ctx).apply {
+                            text = ayat.arti; textSize = 14.5f
+                            setLineSpacing(0f, 1.55f)
+                            maxLines = 3
+                            ellipsize = android.text.TextUtils.TruncateAt.END
+                            setTextColor(ctx.color(R.color.muted))
+                        })
+                    }
+                    card.alpha = 0f; card.translationY = ctx.dp(16).toFloat()
+                    card.animate().alpha(1f).translationY(0f)
+                        .setStartDelay(60L * idx).setDuration(360)
+                        .setInterpolator(
+                            android.view.animation.DecelerateInterpolator())
+                        .start()
+                    box.addView(card)
+                }
             }
         }
+        render()
+        root.addView(View(ctx).apply {
+            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(110))
+        })
         return view
     }
 }
