@@ -912,6 +912,18 @@ class SurahFragment : Fragment() {
                     })
                     ayatBox.addView(card)
                 }
+                // Dibuka dari kartu/sitasi ayat: langsung sorot ayat tujuan
+                if (startAyat > 1 && cards.isNotEmpty()) {
+                    status.text = "Ayat $startAyat disorot untukmu"
+                    highlight(0, true)
+                    cards[0]?.let { c ->
+                        c.scaleX = 0.985f; c.scaleY = 0.985f
+                        c.animate().scaleX(1f).scaleY(1f).setDuration(450)
+                            .setInterpolator(
+                                android.view.animation.OvershootInterpolator(1.6f))
+                            .start()
+                    }
+                }
             } catch (e: Exception) {
                 headBox.clear()
                 val err = ctx.card()
