@@ -229,7 +229,7 @@ fun Context.sectionHeader(text: String, desc: String? = null): LinearLayout =
                 }
             })
             addView(TextView(context).apply {
-                text = "۞"; textSize = 13f; setTextColor(color(R.color.accent))
+                this.text = "۞"; textSize = 13f; setTextColor(color(R.color.accent))
                 layoutParams = LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(8) }
             })
         })
