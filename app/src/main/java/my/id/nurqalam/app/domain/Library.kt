@@ -8,6 +8,8 @@ data class Guide(
     val kategori: String, val isi: List<String>
 )
 
+data class Doa(val judul: String, val kategori: String, val arab: String, val latin: String, val arti: String)
+
 data class Kuis(val soal: String, val pilihan: List<String>, val benar: Int)
 
 /**
@@ -16,6 +18,10 @@ data class Kuis(val soal: String, val pilihan: List<String>, val benar: Int)
  */
 object Content {
     private var cache: JSONObject? = null
+    private var guidesCache: List<Guide>? = null
+    private var doaCache: List<Doa>? = null
+    private var kuisCache: List<Kuis>? = null
+    private var namaCache: List<String>? = null
 
     private fun root(ctx: Context): JSONObject {
         cache?.let { return it }
@@ -25,6 +31,7 @@ object Content {
     }
 
     fun guides(ctx: Context): List<Guide> {
+        guidesCache?.let { return it }
         val arr = root(ctx).getJSONArray("guides")
         return (0 until arr.length()).map {
             val o = arr.getJSONObject(it)
@@ -34,12 +41,13 @@ object Content {
                 o.getString("desc"), o.getString("kategori"),
                 (0 until isi.length()).map { i -> isi.getString(i) }
             )
-        }
+        }.also { guidesCache = it }
     }
 
     fun namaBayi(ctx: Context): List<String> {
+        namaCache?.let { return it }
         val arr = root(ctx).getJSONArray("namaBayi")
-        return (0 until arr.length()).map { arr.getString(it) }
+        return (0 until arr.length()).map { arr.getString(it) }.also { namaCache = it }
     }
 
     fun hijaiyah(ctx: Context): List<Pair<String, String>> {
@@ -50,7 +58,18 @@ object Content {
         }
     }
 
+    fun doa(ctx: Context): List<Doa> {
+        doaCache?.let { return it }
+        val arr = root(ctx).getJSONArray("doa")
+        return (0 until arr.length()).map {
+            val o = arr.getJSONObject(it)
+            Doa(o.getString("judul"), o.optString("kategori", "Doa Harian"),
+                o.getString("arab"), o.getString("latin"), o.getString("arti"))
+        }.also { doaCache = it }
+    }
+
     fun kuis(ctx: Context): List<Kuis> {
+        kuisCache?.let { return it }
         val arr = root(ctx).getJSONArray("kuis")
         return (0 until arr.length()).map {
             val o = arr.getJSONObject(it)
@@ -60,6 +79,6 @@ object Content {
                 (0 until p.length()).map { i -> p.getString(i) },
                 o.getInt("benar")
             )
-        }
+        }.also { kuisCache = it }
     }
 }
