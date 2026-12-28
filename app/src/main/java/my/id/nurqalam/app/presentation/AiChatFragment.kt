@@ -1099,7 +1099,7 @@ class AiChatFragment : Fragment() {
             setTextColor(ctx.color(R.color.danger))
         })
         wrap.addView(pillBtn("Coba Lagi", gold = true) {
-            messagesBox.removeView(wrap)
+            messagesBox.flipRemove(wrap)
             // buang pertanyaan terakhir dari riwayat agar tidak dobel
             if (history.lastOrNull()?.first == "user") {
                 history.removeAt(history.lastIndex)

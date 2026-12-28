@@ -477,6 +477,41 @@ fun Context.sectionBox(topDp: Int = 0, bottomDp: Int = 0): LinearLayout =
     }
 
 fun ViewGroup.clear() = removeAllViews()
+
+/**
+ * Hapus card dengan animasi FLIP (First-Last-Invert-Play), reusable
+ * semua halaman: posisi awal saudara card dicatat (First), card
+ * memudar-menyusut keluar lalu dihapus (Last), saudara yang bergeser
+ * di-offset balik ke posisi lamanya (Invert) lalu meluncur halus ke
+ * posisi baru (Play) — tidak ada lompatan layout.
+ */
+fun ViewGroup.flipRemove(child: View, onDone: () -> Unit = {}) {
+    if (child.parent !== this) { onDone(); return }
+    val first = (0 until childCount).map { getChildAt(it) }
+        .associateWith { it.top }
+    child.animate().alpha(0f).scaleX(0.94f).scaleY(0.94f)
+        .translationX(context.dp(36).toFloat())
+        .setDuration(220)
+        .setInterpolator(DecelerateInterpolator())
+        .withEndAction {
+            removeView(child)
+            post {
+                var moved = false
+                for (i in 0 until childCount) {
+                    val v = getChildAt(i)
+                    val oldTop = first[v] ?: continue
+                    val dy = oldTop - v.top
+                    if (dy != 0) {
+                        moved = true
+                        v.translationY = dy.toFloat()
+                        v.animate().translationY(0f).setDuration(340)
+                            .setInterpolator(DecelerateInterpolator()).start()
+                    }
+                }
+                if (moved) postDelayed({ onDone() }, 350) else onDone()
+            }
+        }.start()
+}
 fun rupiah(v: Long): String = "Rp" + "%,d".format(v).replace(',', '.')
 
 fun Context.heroIcon(resId: Int, sizeDp: Int = 62): View = ImageView(this).apply {

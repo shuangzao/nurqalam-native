@@ -1518,10 +1518,11 @@ class BookmarkFragment : Fragment() {
                                 lifecycleScope.launch(Dispatchers.IO) {
                                     repo.removeBookmark(item)
                                 }
-                                card.animate().alpha(0f)
-                                    .translationX(ctx.dp(40).toFloat())
-                                    .setDuration(260)
-                                    .withEndAction { render() }.start()
+                                // FLIP: card keluar, card lain meluncur
+                                // halus ke posisi baru (tanpa lompat).
+                                box.flipRemove(card) {
+                                    if (box.childCount <= 1) render()
+                                }
                             }
                         })
                     })
