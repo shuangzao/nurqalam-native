@@ -514,7 +514,7 @@ class SurahFragment : Fragment() {
                                 if (!ok) gagal++
                                 val n = dlCount()
                                 dlStatus.showPercent(
-                                    n * 100 / ayat.size.coerceAtLeast(1),
+                                    n * 100f / ayat.size.coerceAtLeast(1),
                                     "$n dari ${ayat.size} ayat",
                                     "Mengunduh ayat ${a.nomor}" +
                                         if (gagal > 0) " • $gagal gagal" else ""
