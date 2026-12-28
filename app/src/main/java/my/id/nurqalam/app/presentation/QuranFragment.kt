@@ -750,14 +750,10 @@ class SurahFragment : Fragment() {
                     }
                     addView(nextBtn)
                 })
+                // Sembunyi total sebelum diputar: baru muncul saat
+                // play per ayat / Putar Semua diklik (lihat playAt).
+                playerBar.visibility = View.GONE
                 frame.addView(playerBar)
-                // Masuk meluncur naik dengan overshoot halus
-                playerBar.alpha = 0f
-                playerBar.translationY = ctx.dp(90).toFloat()
-                playerBar.animate().alpha(1f).translationY(0f)
-                    .setDuration(480).setStartDelay(120)
-                    .setInterpolator(android.view.animation.OvershootInterpolator(1.1f))
-                    .start()
                 updatePlayer()
                 // Progres halus mengikuti posisi audio di dalam ayat
                 lifecycleScope.launch {
