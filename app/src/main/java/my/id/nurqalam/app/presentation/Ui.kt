@@ -61,6 +61,18 @@ class M3Card(ctx: Context) : MaterialCardView(ctx) {
 
 fun Context.card(): M3Card = M3Card(this)
 
+fun View.pressScale() {
+    setOnTouchListener { v, e ->
+        when (e.actionMasked) {
+            android.view.MotionEvent.ACTION_DOWN ->
+                v.animate().scaleX(0.97f).scaleY(0.97f).setDuration(90).start()
+            android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL ->
+                v.animate().scaleX(1f).scaleY(1f).setDuration(140).start()
+        }
+        false
+    }
+}
+
 fun Context.sectionHeader(text: String, desc: String? = null): LinearLayout =
     LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
@@ -92,7 +104,7 @@ fun Context.featureGrid(features: List<Feature>): LinearLayout =
                         strokeColor = ContextCompat.getColor(context, R.color.hairline)
                         setCardBackgroundColor(ContextCompat.getColor(context, R.color.surface))
                         isClickable = true; isFocusable = true
-                        setOnClickListener { f.onClick() }
+                        pressScale(); setOnClickListener { f.onClick() }
                         layoutParams = LinearLayout.LayoutParams(0, dp(104), 1f).apply {
                             setMargins(dp(4), 0, dp(4), 0)
                         }
