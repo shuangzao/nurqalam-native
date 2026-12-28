@@ -35,6 +35,11 @@ class QuranFragment : Fragment() {
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ctx.dp(12) }
         }
         root.addView(search)
+        root.addView(Button(ctx).apply {
+            text = "Cari Ayat dari Kata Kunci"
+            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(52)).apply { bottomMargin = ctx.dp(12) }
+            setOnClickListener { act.push(CariAyatFragment()) }
+        })
         val juzCard = ctx.card()
         juzCard.addView(ctx.title("Per Juz", 19f))
         var row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
@@ -146,6 +151,17 @@ class SurahFragment : Fragment() {
                     card.addView(TextView(ctx).apply {
                         text = a.arti; textSize = 15f
                         setTextColor(ContextCompat.getColor(ctx, R.color.muted))
+                    })
+                    card.addView(Button(ctx).apply {
+                        text = "Simpan Bookmark"
+                        setOnClickListener {
+                            val repo = Repository(ctx)
+                            val lama = repo.strGet("bookmarks") ?: ""
+                            val baru = "${surah.nomor}:${a.nomor}:${surah.latin}"
+                            if (!lama.split(";").contains(baru))
+                                repo.strSet("bookmarks", if (lama.isBlank()) baru else "$lama;$baru")
+                            text = "Tersimpan ✓"
+                        }
                     })
                     root.addView(card)
                 }

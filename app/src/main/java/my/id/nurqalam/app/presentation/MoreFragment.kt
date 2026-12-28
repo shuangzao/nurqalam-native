@@ -26,6 +26,11 @@ class MoreFragment : Fragment() {
         root.addView(ctx.heroIcon(R.drawable.ic3d_sedekah))
         root.addView(ctx.title("Lainnya"))
         root.addView(ctx.sub("Kalkulator zakat, doa harian & pembaruan"))
+        root.addView(Button(ctx).apply {
+            text = "Perpustakaan NurQalam — semua fitur"
+            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(60)).apply { bottomMargin = ctx.dp(16) }
+            setOnClickListener { act.push(LibraryFragment()) }
+        })
 
         fun input(hint: String): EditText = EditText(ctx).apply {
             this.hint = hint; inputType = InputType.TYPE_CLASS_NUMBER; setSingleLine()

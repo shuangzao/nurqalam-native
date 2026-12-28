@@ -34,7 +34,21 @@ class HomeFragment : Fragment() {
         NurQalamApp.checkCrash(act)
         root.addView(ctx.heroIcon(R.drawable.ic3d_masjid))
         root.addView(ctx.title("NurQalam"))
-        root.addView(ctx.sub("Edisi Ramadhan — imsakiyah & adzan metode Kemenag"))
+        root.addView(ctx.sub("Ahlan wa Sahlan — menemani ibadah harian & belajar Al-Qur'an"))
+        val repoHome = Repository(ctx)
+        val streakCard = ctx.card()
+        streakCard.addView(ctx.title("Streak Ibadah", 19f))
+        streakCard.addView(ctx.sub("Ayat dibaca hari ini: ${repoHome.intGet("ayat_hari_ini")} dari 10 • mulai streak dengan satu ayat saja."))
+        streakCard.addView(Button(ctx).apply { text = "Mulai Membaca Al-Qur'an"; setOnClickListener { act.push(QuranFragment()) } })
+        root.addView(streakCard)
+        val hadits = ctx.card()
+        hadits.addView(ctx.title("Hadits Hari Ini · Arbain 24", 19f))
+        hadits.addView(ctx.sub("Janganlah kalian saling menzhalimi — hadits qudsi dari Abu Dzar Al-Ghifary (HR. Muslim)."))
+        hadits.addView(Button(ctx).apply { text = "Baca 42 Hadits Arbain"; setOnClickListener { act.push(GuideFragment.newInstance("hadits")) } })
+        root.addView(hadits)
+        root.addView(Button(ctx).apply { text = "Perpustakaan — semua fitur NurQalam"
+            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(56)).apply { bottomMargin = ctx.dp(12) }
+            setOnClickListener { act.push(LibraryFragment()) } })
         val status = ctx.sub("Memuat jadwal…"); root.addView(status)
         repeat(3) { root.addView(ctx.skeleton()) }
         act.loading(true)
@@ -52,7 +66,7 @@ class HomeFragment : Fragment() {
             try {
                 val day = withContext(Dispatchers.IO) { Repository(ctx).prayerDay(lat, lon) }
                 AdhanScheduler.schedule(ctx, day.times)
-                while (root.childCount > 2) root.removeViewAt(2)
+                while (root.childCount > 7) root.removeViewAt(7)
                 status.text = "$place • ${day.gregorian} • ${day.hijri}"
                 val now = Calendar.getInstance()
                 val nowMin = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
@@ -130,7 +144,7 @@ class HomeFragment : Fragment() {
                 })
                 root.addView(ctx.sub("Sumber: Aladhan API, metode 20 (Kemenag RI). Notifikasi adzan aktif untuk 5 waktu."))
             } catch (e: Exception) {
-                while (root.childCount > 2) root.removeViewAt(2)
+                while (root.childCount > 7) root.removeViewAt(7)
                 status.text = "Gagal memuat jadwal: ${e.message}"
                 root.addView(Button(ctx).apply {
                     text = "Coba lagi"; setOnClickListener { act.show(HomeFragment()) }

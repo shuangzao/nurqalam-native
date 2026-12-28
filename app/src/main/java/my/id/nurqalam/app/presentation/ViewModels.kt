@@ -43,3 +43,29 @@ class QuranViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 }
+
+data class AyatHit(val surah: Int, val ayat: Int, val nama: String, val teks: String)
+class CariAyatViewModel(app: Application) : AndroidViewModel(app) {
+    private val _state = MutableStateFlow<UiState<List<AyatHit>>>(UiState.Success(emptyList()))
+    val state: StateFlow<UiState<List<AyatHit>>> = _state
+    fun cari(keyword: String) {
+        if (keyword.isBlank()) return
+        _state.value = UiState.Loading
+        viewModelScope.launch {
+            _state.value = try {
+                UiState.Success(withContext(Dispatchers.IO) {
+                    val url = java.net.URL("https://api.alquran.cloud/v1/search/" +
+                        java.net.URLEncoder.encode(keyword, "UTF-8") + "/all/id.indonesian")
+                    val raw = (url.openConnection() as java.net.HttpURLConnection).apply {
+                        connectTimeout = 15000; readTimeout = 20000
+                    }.inputStream.bufferedReader().use { it.readText() }
+                    val matches = org.json.JSONObject(raw).getJSONObject("data").getJSONArray("matches")
+                    (0 until minOf(matches.length(), 30)).map {
+                        val m = matches.getJSONObject(it); val s = m.getJSONObject("surah")
+                        AyatHit(s.getInt("number"), m.getInt("numberInSurah"), s.getString("englishName"), m.getString("text"))
+                    }
+                })
+            } catch (e: Exception) { UiState.Error(e.message ?: "Gagal mencari") }
+        }
+    }
+}
