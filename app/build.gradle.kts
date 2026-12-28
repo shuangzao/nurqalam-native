@@ -8,7 +8,7 @@ android {
     compileSdk = 35
     defaultConfig {
         applicationId = "my.id.nurqalam.app"
-        minSdk = 26; targetSdk = 35; versionCode = 30; versionName = "2.4.3"
+        minSdk = 26; targetSdk = 35; versionCode = 31; versionName = "2.4.4"
         ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
     }
     signingConfigs {
