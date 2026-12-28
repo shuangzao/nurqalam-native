@@ -57,8 +57,20 @@ class MainActivity : AppCompatActivity() {
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
             ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
+        selected = savedInstanceState?.getInt("tab", 0)?.coerceIn(0, tabs.lastIndex) ?: 0
         buildBottomNav()
         if (savedInstanceState == null) show(HomeFragment())
+        onBackPressedDispatcher.addCallback(this,
+            object : androidx.activity.OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() {
+                    when {
+                        supportFragmentManager.backStackEntryCount > 0 ->
+                            supportFragmentManager.popBackStack()
+                        selected != 0 -> selectTab(0)
+                        else -> { isEnabled = false; onBackPressedDispatcher.onBackPressed() }
+                    }
+                }
+            })
         binding.bottomBar.post { moveIndicator(selected, animate = false) }
         Updater.check(this, manual = false)
         binding.root.postDelayed({ maybeShowAssetsPopup() }, 900)
@@ -91,13 +103,21 @@ class MainActivity : AppCompatActivity() {
         paintNav()
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt("tab", selected)
+    }
+
     private fun selectTab(index: Int) {
-        if (index == selected) {
+        if (index == selected && supportFragmentManager.backStackEntryCount == 0) {
             // Ketuk tab aktif: ikon memantul halus, layar tidak dibuat ulang.
             bounce(itemViews[index].getChildAt(0))
             return
         }
         val forward = index > selected
+        if (supportFragmentManager.backStackEntryCount > 0)
+            supportFragmentManager.popBackStackImmediate(
+                null, androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE)
         selected = index
         paintNav()
         moveIndicator(index, animate = true)
@@ -168,6 +188,9 @@ class MainActivity : AppCompatActivity() {
             .replace(R.id.container, f).commit()
     }
     fun push(f: Fragment) {
+        val top = supportFragmentManager.findFragmentById(R.id.container)
+        if (top != null && top::class == f::class &&
+            top.arguments?.toString() == f.arguments?.toString()) return
         supportFragmentManager.beginTransaction()
             .setCustomAnimations(R.anim.slide_in_right, android.R.anim.fade_out,
                 android.R.anim.fade_in, R.anim.slide_out_right)
