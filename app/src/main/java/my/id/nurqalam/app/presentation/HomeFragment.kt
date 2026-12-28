@@ -393,50 +393,27 @@ class HomeFragment : Fragment() {
                             "Buka Puasa • Maghrib $maghrib").apply {
                             gravity = Gravity.CENTER
                         })
-                        val segRow = LinearLayout(ctx).apply {
-                            orientation = LinearLayout.HORIZONTAL
+                        // Simple: satu angka besar, tanpa kotak-kotak
+                        val countdownBig = TextView(ctx).apply {
+                            text = "00:00:00"; textSize = 56f
                             gravity = Gravity.CENTER
+                            fontFeatureSettings = "tnum"
+                            includeFontPadding = false
+                            letterSpacing = -0.02f
+                            typeface = Typeface.create(
+                                "sans-serif-light", Typeface.NORMAL)
+                            setTextColor(ctx.color(R.color.text))
                             layoutParams = LinearLayout.LayoutParams(-1, -2)
-                                .apply { topMargin = ctx.dp(12) }
+                                .apply { topMargin = ctx.dp(14) }
                         }
-                        fun segmen(label: String): TextView {
-                            val angka = TextView(ctx).apply {
-                                text = "00"; textSize = 40f
-                                gravity = Gravity.CENTER
-                                fontFeatureSettings = "tnum"
-                                includeFontPadding = false
-                                typeface = Typeface.create(
-                                    "sans-serif-medium", Typeface.NORMAL)
-                                setTextColor(ctx.color(R.color.text))
-                            }
-                            segRow.addView(LinearLayout(ctx).apply {
-                                orientation = LinearLayout.VERTICAL
-                                gravity = Gravity.CENTER_HORIZONTAL
-                                background = ctx.noorBg(
-                                    R.color.emerald_deep, 18, R.color.emerald)
-                                setPadding(ctx.dp(8), ctx.dp(12),
-                                    ctx.dp(8), ctx.dp(10))
-                                layoutParams = LinearLayout.LayoutParams(
-                                    0, -2, 1f).apply {
-                                    leftMargin = ctx.dp(4)
-                                    rightMargin = ctx.dp(4)
-                                }
-                                addView(angka)
-                                addView(TextView(ctx).apply {
-                                    text = label; textSize = 11f
-                                    gravity = Gravity.CENTER
-                                    letterSpacing = 0.12f
-                                    setTextColor(0xFFBFE3D2.toInt())
-                                    layoutParams = LinearLayout.LayoutParams(
-                                        -1, -2).apply { topMargin = ctx.dp(4) }
-                                })
-                            })
-                            return angka
-                        }
-                        val segJam = segmen("JAM")
-                        val segMenit = segmen("MENIT")
-                        val segDetik = segmen("DETIK")
-                        hero.addView(segRow)
+                        hero.addView(countdownBig)
+                        hero.addView(TextView(ctx).apply {
+                            text = "jam : menit : detik lagi"
+                            textSize = 12f; gravity = Gravity.CENTER
+                            setTextColor(0xFFBFE3D2.toInt())
+                            layoutParams = LinearLayout.LayoutParams(-1, -2)
+                                .apply { topMargin = ctx.dp(6) }
+                        })
                         val statusBuka = TextView(ctx).apply {
                             textSize = 13.5f; gravity = Gravity.CENTER
                             setTextColor(0xFFBFE3D2.toInt())
@@ -484,16 +461,14 @@ class HomeFragment : Fragment() {
                                 val diff = (target -
                                     System.currentTimeMillis()) / 1000
                                 if (diff <= 0) {
-                                    segJam.text = "00"; segMenit.text = "00"
-                                    segDetik.text = "00"
+                                    countdownBig.text = "00:00:00"
                                     statusBuka.text =
                                         "Sudah waktu berbuka, selamat berbuka"
                                     progresPuasa.progress = 1000
                                     break
                                 }
-                                segJam.text = "%02d".format(diff / 3600)
-                                segMenit.text = "%02d".format(diff % 3600 / 60)
-                                segDetik.text = "%02d".format(diff % 60)
+                                countdownBig.text = "%02d:%02d:%02d".format(
+                                    diff / 3600, diff % 3600 / 60, diff % 60)
                                 statusBuka.text =
                                     "Menuju adzan Maghrib, tetap semangat"
                                 if (imsak != null) {
