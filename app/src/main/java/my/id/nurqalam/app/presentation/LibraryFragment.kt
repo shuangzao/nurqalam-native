@@ -370,7 +370,11 @@ class GuideFragment : Fragment() {
                 }
                 body.addView(rowPoin)
             }
-            body.addView(ctx.hairline())
+            body.addView(ctx.hairline().apply {
+                // Divider jangan mepet konten atas/bawah
+                layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(1))
+                    .apply { topMargin = ctx.dp(18); bottomMargin = ctx.dp(6) }
+            })
             body.addView(NoorCheckRow(
                 ctx, "Sudah dibaca",
                 checked = repo.trackerGet("guide_${guide.id}_$i")
