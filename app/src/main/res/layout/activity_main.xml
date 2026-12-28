@@ -8,12 +8,11 @@
         app:indicatorColor="@color/accent" app:trackColor="@color/bg"/>
     <FrameLayout android:id="@+id/container" android:layout_width="match_parent"
         android:layout_height="0dp" android:layout_weight="1"/>
-    <!-- Premium bottom bar: full-bleed, hairline top, sliding gold pill indicator -->
+    <!-- Bottom bar Threads: flat full-bleed, hairline atas, garis emas tipis meluncur -->
     <FrameLayout android:id="@+id/bottom_bar" android:layout_width="match_parent"
-        android:layout_height="78dp" android:background="@drawable/bg_bottom_bar"
-        android:elevation="12dp">
-        <View android:id="@+id/nav_indicator" android:layout_width="56dp" android:layout_height="34dp"
-            android:layout_gravity="top|start" android:layout_marginTop="8dp"
+        android:layout_height="74dp" android:background="@drawable/bg_bottom_bar">
+        <View android:id="@+id/nav_indicator" android:layout_width="28dp" android:layout_height="3dp"
+            android:layout_gravity="top|start"
             android:background="@drawable/bg_nav_indicator"/>
         <LinearLayout android:id="@+id/bottom_nav_items" android:layout_width="match_parent"
             android:layout_height="match_parent" android:orientation="horizontal"

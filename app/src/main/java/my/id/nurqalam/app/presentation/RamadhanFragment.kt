@@ -1,5 +1,6 @@
 package my.id.nurqalam.app.presentation
 
+import android.content.Context
 import android.graphics.Typeface
 import android.os.Bundle
 import android.view.Gravity
@@ -10,199 +11,568 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.fragment.app.Fragment
-import com.google.android.material.checkbox.MaterialCheckBox
-import com.google.android.material.progressindicator.LinearProgressIndicator
 import my.id.nurqalam.app.R
 import my.id.nurqalam.app.data.Repository
+import my.id.nurqalam.app.presentation.components.NoorAmountField
+import my.id.nurqalam.app.presentation.components.NoorButton
+import my.id.nurqalam.app.presentation.components.NoorButtonStyle
+import my.id.nurqalam.app.presentation.components.NoorCheckRow
+import my.id.nurqalam.app.presentation.components.NoorChipRow
+import my.id.nurqalam.app.presentation.components.NoorDayGrid
+import my.id.nurqalam.app.presentation.components.NoorProgress
+import my.id.nurqalam.app.presentation.components.NoorSegmented
+import my.id.nurqalam.app.presentation.components.NoorStepper
+import my.id.nurqalam.app.presentation.components.statRow
 import java.text.SimpleDateFormat
-import java.util.Date
+import java.util.Calendar
 import java.util.Locale
 
+// ── Ramadhan: hub ringkasan + 5 layar terpisah ───────────────────────────
+// Puasa, Tarawih, Khatam, Sedekah, Amal — masing-masing layar sendiri,
+// full-bleed (wrapper tanpa padding, spacing per section), komponen custom.
+
+private fun Repository.countDays(prefix: String): Int =
+    (1..30).count { trackerGet("${prefix}_$it") }
+
+private fun Repository.longestStreak(prefix: String): Int {
+    var best = 0; var run = 0
+    for (d in 1..30) {
+        if (trackerGet("${prefix}_$d")) { run++; best = maxOf(best, run) } else run = 0
+    }
+    return best
+}
+
+private fun dateKey(offsetDays: Int = 0): String {
+    val cal = Calendar.getInstance()
+    cal.add(Calendar.DAY_OF_YEAR, offsetDays)
+    return SimpleDateFormat("yyyy-MM-dd", Locale.US).format(cal.time)
+}
+
+private val AMAL_ITEMS = listOf(
+    "Sholat 5 waktu" to "Tepat waktu, berjamaah bila mampu",
+    "Tilawah Qur'an" to "Minimal 1 halaman / 1 juz target khatam",
+    "Dzikir pagi & petang" to "Al-Ma'tsurat atau dzikir pilihan",
+    "Sedekah" to "Walau sedikit, yang penting rutin",
+    "Sholat dhuha" to "2–8 rakaat di pagi hari",
+    "Tarawih & witir" to "Jangan tinggalkan witir sebelum tidur",
+    "Qiyamul lail" to "Bangun sahur sekalian tahajud",
+    "Menjaga lisan" to "Tidak ghibah, tidak berkata kasar"
+)
+
+/** Kerangka layar Ramadhan: back bar + header + isi, full-bleed. */
+private fun Fragment.ramadhanScreen(
+    inflater: LayoutInflater, container: ViewGroup?,
+    eyebrow: String, title: String, sub: String, icon: Int,
+    build: (box: LinearLayout, ctx: Context, repo: Repository) -> Unit
+): View {
+    val view = inflater.inflate(R.layout.fragment_ramadhan, container, false)
+    val root = view.findViewById<LinearLayout>(R.id.root)
+    val ctx = requireContext(); val repo = Repository(ctx)
+    val headBox = ctx.sectionBox(topDp = 18)
+    headBox.addView(ctx.backBar("Ramadhan") { parentFragmentManager.popBackStack() })
+    headBox.addView(ctx.pageHeader(eyebrow, title, sub, icon))
+    root.addView(headBox)
+    val box = ctx.sectionBox(bottomDp = 32)
+    root.addView(box)
+    build(box, ctx, repo)
+    return view
+}
+
+/** Hero emerald full-bleed untuk ringkasan di hub. */
+private fun Context.heroBand(build: LinearLayout.() -> Unit): LinearLayout =
+    LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setBackgroundResource(R.drawable.bg_hero_full)
+        setPadding(dp(20), dp(22), dp(20), dp(22))
+        layoutParams = LinearLayout.LayoutParams(-1, -2)
+        build()
+        riseIn()
+    }
+
+private fun Context.heroEyebrow(text: String) = TextView(this).apply {
+    this.text = text.uppercase(); textSize = 11f; letterSpacing = 0.18f
+    typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+    setTextColor(color(R.color.accent))
+}
+
+private fun Context.heroBig(text: String, size: Float = 30f) = TextView(this).apply {
+    this.text = text; textSize = size; fontFeatureSettings = "tnum"
+    letterSpacing = -0.02f
+    typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+    setTextColor(color(R.color.text))
+    layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) }
+}
+
+private fun Context.heroSub(text: String) = TextView(this).apply {
+    this.text = text; textSize = 13f; setLineSpacing(0f, 1.4f)
+    setTextColor(0xFFBFE3D2.toInt())
+    layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) }
+}
+
+// ── Hub ───────────────────────────────────────────────────────────────────
 class RamadhanFragment : Fragment() {
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+    override fun onCreateView(
+        inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
+    ): View {
         val view = inflater.inflate(R.layout.fragment_ramadhan, container, false)
         val root = view.findViewById<LinearLayout>(R.id.root)
         val ctx = requireContext(); val repo = Repository(ctx)
+        val act = requireActivity() as MainActivity
 
-        root.addView(ctx.pageHeader(
+        val headBox = ctx.sectionBox(topDp = 18, bottomDp = 20)
+        headBox.addView(ctx.pageHeader(
             "Bulan Suci", "Ramadhan",
-            "Puasa, tarawih, khatam & sedekah — tersimpan di HP kamu",
+            "Puasa, tarawih, khatam, sedekah & amal — tersimpan di HP kamu",
             R.drawable.ic3d_moon
         ))
+        root.addView(headBox)
 
-        // ── Hero progress ────────────────────────────────────────────────
-        val hero = ctx.heroCard()
-        hero.addView(TextView(ctx).apply {
-            text = "PERJALANAN RAMADHAN"; textSize = 11f; letterSpacing = 0.18f
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setTextColor(ctx.color(R.color.accent))
-        })
-        val summary = TextView(ctx).apply {
-            textSize = 30f; fontFeatureSettings = "tnum"
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setTextColor(ctx.color(R.color.text))
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(8) }
-        }
-        hero.addView(summary)
-        val progress = LinearProgressIndicator(ctx).apply {
-            max = 60
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
-                topMargin = ctx.dp(14); bottomMargin = ctx.dp(6)
-            }
-        }
-        hero.addView(progress)
-        val progressLabel = TextView(ctx).apply {
-            textSize = 13f; setTextColor(0xFFBFE3D2.toInt())
-        }
-        hero.addView(progressLabel)
-        root.addView(hero)
-
-        fun counts(): Pair<Int, Int> {
-            var puasa = 0; var tarawih = 0
-            for (d in 1..30) {
-                if (repo.trackerGet("puasa_$d")) puasa++
-                if (repo.trackerGet("tarawih_$d")) tarawih++
-            }
-            return puasa to tarawih
-        }
-        fun refresh() {
-            val (puasa, tarawih) = counts()
-            summary.text = "Puasa $puasa/30 • Tarawih $tarawih/30"
-            progress.progress = puasa + tarawih
-            progressLabel.text = when {
-                puasa + tarawih >= 60 -> "Masya Allah, Ramadhan tuntas."
-                puasa + tarawih == 0 -> "Ketuk hari di bawah untuk mulai mencatat."
-                else -> "${60 - puasa - tarawih} catatan lagi menuju tuntas."
-            }
+        val puasa = repo.countDays("puasa")
+        val tarawih = repo.countDays("tarawih")
+        val juz = repo.intGet("khatam_juz").coerceIn(0, 30)
+        val sedekah = repo.intGet("sedekah_total").toLong()
+        val amalHariIni = AMAL_ITEMS.count {
+            repo.trackerGet("amal_${dateKey()}_${it.first}")
         }
 
-        // ── Grid 30 hari ─────────────────────────────────────────────────
-        root.addView(ctx.sectionHeader("Catatan 30 Hari", "Pilih mode, lalu ketuk hari untuk menandai"))
-        var mode = "puasa"
-        val gridBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
-        fun renderGrid() {
-            gridBox.clear()
-            for (chunk in (1..30).chunked(6)) {
-                gridBox.addView(LinearLayout(ctx).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ctx.dp(10) }
-                    chunk.forEach { d ->
-                        val done = repo.trackerGet("${mode}_$d")
-                        addView(FrameLayout(ctx).apply {
-                            setBackgroundResource(
-                                if (done) R.drawable.bg_circle_gold else R.drawable.bg_circle
-                            )
-                            isClickable = true; isFocusable = true; pressScale()
-                            layoutParams = LinearLayout.LayoutParams(0, ctx.dp(52), 1f).apply {
-                                setMargins(ctx.dp(4), 0, ctx.dp(4), 0)
-                            }
-                            addView(TextView(ctx).apply {
-                                text = if (done) "✓" else "$d"
-                                textSize = 16f; gravity = Gravity.CENTER
-                                fontFeatureSettings = "tnum"
-                                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                                setTextColor(ctx.color(if (done) R.color.accent else R.color.muted))
-                                layoutParams = FrameLayout.LayoutParams(-1, -1, Gravity.CENTER)
-                            })
-                            setOnClickListener {
-                                repo.trackerSet("${mode}_$d", !done)
-                                renderGrid(); refresh()
-                            }
-                        })
-                    }
-                })
-            }
-        }
-        root.addView(ctx.chipRow(listOf("Puasa", "Tarawih")) { i ->
-            mode = if (i == 0) "puasa" else "tarawih"; renderGrid()
-        })
-        root.addView(gridBox)
-        renderGrid()
-
-        // ── Amal hari ini ────────────────────────────────────────────────
-        val todayKey = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-        root.addView(ctx.sectionHeader("Amal Hari Ini"))
-        val amal = ctx.card()
-        listOf("Sholat 5 waktu", "Tilawah Qur'an", "Dzikir pagi & petang", "Sedekah", "Sholat dhuha")
-            .forEachIndexed { i, item ->
-                if (i > 0) amal.addView(ctx.hairline())
-                amal.addView(MaterialCheckBox(ctx).apply {
-                    text = item; textSize = 16f
-                    setTextColor(ctx.color(R.color.text))
-                    setPadding(0, ctx.dp(8), 0, ctx.dp(8))
-                    isChecked = repo.trackerGet("amal_${todayKey}_$item")
-                    setOnCheckedChangeListener { _, v -> repo.trackerSet("amal_${todayKey}_$item", v) }
-                })
-            }
-        root.addView(amal)
-
-        // ── Target khatam ────────────────────────────────────────────────
-        root.addView(ctx.sectionHeader("Target Khatam"))
-        val khatam = ctx.card()
-        val juzLabel = TextView(ctx).apply {
-            textSize = 24f; fontFeatureSettings = "tnum"
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setTextColor(ctx.color(R.color.text))
-        }
-        val juzProgress = LinearProgressIndicator(ctx).apply {
-            max = 30
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
-                topMargin = ctx.dp(12); bottomMargin = ctx.dp(16)
-            }
-        }
-        fun renderKhatam() {
-            val juz = repo.intGet("khatam_juz").coerceIn(0, 30)
-            juzLabel.text = "$juz dari 30 juz" +
-                if (juz >= 30) " — khatam, alhamdulillah" else " • sisa ${30 - juz} juz"
-            juzProgress.progress = juz
-        }
-        khatam.addView(juzLabel); khatam.addView(juzProgress)
-        khatam.addView(LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            addView(ctx.tonalButton("− Juz") {
-                repo.intSet("khatam_juz", (repo.intGet("khatam_juz") - 1).coerceAtLeast(0)); renderKhatam()
-            }.apply {
-                layoutParams = LinearLayout.LayoutParams(0, ctx.dp(52), 1f).apply { rightMargin = ctx.dp(8) }
+        // Hero ringkasan full-bleed
+        root.addView(ctx.heroBand {
+            addView(ctx.heroEyebrow("Perjalanan Ramadhan"))
+            addView(ctx.heroBig("Puasa $puasa/30 • Tarawih $tarawih/30"))
+            addView(NoorProgress(ctx, max = 60).apply {
+                progress = puasa + tarawih
+                layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(6)).apply {
+                    topMargin = ctx.dp(16); bottomMargin = ctx.dp(10)
+                }
             })
-            addView(ctx.primaryButton("+ Juz selesai") {
-                repo.intSet("khatam_juz", (repo.intGet("khatam_juz") + 1).coerceAtMost(30)); renderKhatam()
-            }.apply {
-                layoutParams = LinearLayout.LayoutParams(0, ctx.dp(52), 1f)
-            })
+            addView(ctx.heroSub(when {
+                puasa + tarawih >= 60 -> "Masya Allah, puasa & tarawih tuntas."
+                puasa + tarawih == 0 -> "Mulai dari menu di bawah, ketuk hari untuk mencatat."
+                else -> "${60 - puasa - tarawih} catatan lagi menuju tuntas. " +
+                    "Khatam $juz/30 juz • Sedekah ${rupiah(sedekah)}"
+            }))
         })
-        khatam.addView(TextView(ctx).apply {
-            text = "Target: 1 juz per hari selama Ramadhan."
-            textSize = 13f; setTextColor(ctx.color(R.color.muted))
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(10) }
+
+        // Menu 5 layar
+        val menuBox = ctx.sectionBox(bottomDp = 8)
+        menuBox.addView(ctx.sectionHeader("Menu Ramadhan", "Tiap fitur layarnya sendiri"))
+        val menu = listOf(
+            Triple(R.drawable.ic3d_moon, "Puasa") to
+                ("$puasa dari 30 hari • streak terpanjang ${repo.longestStreak("puasa")} hari" to
+                    { act.push(PuasaFragment()) }),
+            Triple(R.drawable.ic3d_masjid, "Tarawih") to
+                ("$tarawih dari 30 malam" to { act.push(TarawihFragment()) }),
+            Triple(R.drawable.ic3d_quran, "Khatam Qur'an") to
+                ("$juz dari 30 juz" + if (juz >= 30) " — khatam" else " • sisa ${30 - juz} juz" to
+                    { act.push(KhatamFragment()) }),
+            Triple(R.drawable.ic3d_sedekah, "Sedekah") to
+                ("Total ${rupiah(sedekah)}" to { act.push(SedekahFragment()) }),
+            Triple(R.drawable.ic3d_tasbih, "Amal Harian") to
+                ("Hari ini $amalHariIni dari ${AMAL_ITEMS.size} amal" to
+                    { act.push(AmalFragment()) })
+        )
+        menu.forEachIndexed { i, (head, tail) ->
+            if (i > 0) menuBox.addView(ctx.hairline())
+            menuBox.addView(ctx.listRow(head.first, head.second, tail.first, tail.second))
+        }
+        root.addView(menuBox)
+
+        val footBox = ctx.sectionBox(bottomDp = 32)
+        footBox.addView(ctx.ornament())
+        footBox.addView(TextView(ctx).apply {
+            text = "\"Barang siapa berpuasa Ramadhan karena iman dan mengharap " +
+                "pahala, diampuni dosa-dosanya yang telah lalu.\" — HR. Bukhari & Muslim"
+            textSize = 14f; gravity = Gravity.CENTER; setLineSpacing(0f, 1.55f)
+            typeface = Typeface.create("serif", Typeface.ITALIC)
+            setTextColor(ctx.color(R.color.muted))
+            setPadding(ctx.dp(8), ctx.dp(6), ctx.dp(8), 0)
         })
-        root.addView(khatam); renderKhatam()
-
-        // ── Sedekah tracker ──────────────────────────────────────────────
-        root.addView(ctx.sectionHeader("Sedekah"))
-        val sedekah = ctx.card()
-        sedekah.addView(ctx.eyebrow("Total sedekah Ramadhan"))
-        val sedekahLabel = TextView(ctx).apply {
-            textSize = 28f; fontFeatureSettings = "tnum"
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setTextColor(ctx.color(R.color.accent))
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ctx.dp(14) }
-        }
-        fun renderSedekah() {
-            sedekahLabel.text = rupiah(repo.intGet("sedekah_total").toLong())
-        }
-        sedekah.addView(sedekahLabel)
-        val nominal = ctx.inputField("Nominal sedekah (Rp)", number = true)
-        sedekah.addView(nominal)
-        sedekah.addView(ctx.primaryButton("Catat Sedekah") {
-            val v = nominal.text.toString().filter { it.isDigit() }.toIntOrNull() ?: 0
-            if (v > 0) {
-                repo.intSet("sedekah_total", repo.intGet("sedekah_total") + v)
-                nominal.setText(""); renderSedekah()
-            }
-        }.apply { layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(52)) })
-        root.addView(sedekah); renderSedekah()
-
-        refresh()
+        root.addView(footBox)
         return view
+    }
+}
+
+// ── Layar Puasa ───────────────────────────────────────────────────────────
+class PuasaFragment : Fragment() {
+    override fun onCreateView(
+        inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
+    ): View = ramadhanScreen(
+        inflater, container, "Ramadhan", "Puasa",
+        "Ketuk hari untuk menandai puasa selesai", R.drawable.ic3d_moon
+    ) { box, ctx, repo ->
+        val stats = ctx.statRow(listOf("0" to "Selesai", "30" to "Sisa hari", "0" to "Streak"))
+        box.addView(stats)
+        val progress = NoorProgress(ctx, max = 30)
+        box.addView(progress)
+        val label = ctx.sub("")
+        box.addView(label)
+
+        fun refresh() {
+            val done = repo.countDays("puasa")
+            (stats.getChildAt(0) as? View)?.let {
+                (it as? my.id.nurqalam.app.presentation.components.NoorStatPill)
+                    ?.value = "$done"
+            }
+            (stats.getChildAt(1) as? my.id.nurqalam.app.presentation.components.NoorStatPill)
+                ?.value = "${30 - done}"
+            (stats.getChildAt(2) as? my.id.nurqalam.app.presentation.components.NoorStatPill)
+                ?.value = "${repo.longestStreak("puasa")}"
+            progress.progress = done
+            label.text = when {
+                done >= 30 -> "Masya Allah, puasa Ramadhan tuntas 30 hari."
+                done == 0 -> "Belum ada catatan. Ketuk hari pertama untuk mulai."
+                else -> "Sudah $done hari, sisa ${30 - done} hari lagi. Istiqamah!"
+            }
+        }
+
+        box.addView(ctx.sectionHeader("Catatan 30 Hari"))
+        lateinit var grid: NoorDayGrid
+        grid = NoorDayGrid(ctx, isDone = { repo.trackerGet("puasa_$it") }) { day ->
+            repo.trackerSet("puasa_$day", !repo.trackerGet("puasa_$day"))
+            refresh()
+        }
+        box.addView(grid)
+        refresh()
+
+        box.addView(ctx.sectionHeader("Pengingat"))
+        val tips = ctx.card()
+        listOf(
+            "Niat puasa" to "Niat di malam hari sebelum fajar untuk puasa Ramadhan.",
+            "Sahur" to "Sahur itu berkah, walau hanya seteguk air. Alarm sahur ada di Beranda.",
+            "Berbuka" to "Segerakan berbuka saat maghrib, mulai dengan kurma atau air."
+        ).forEachIndexed { i, (judul, desc) ->
+            if (i > 0) tips.addView(ctx.hairline())
+            tips.addView(ctx.listRow(null, judul, desc))
+        }
+        box.addView(tips)
+        box.addView(NoorButton(ctx, "Reset Catatan Puasa", NoorButtonStyle.TONAL) {
+            for (d in 1..30) repo.trackerSet("puasa_$d", false)
+            grid.render(); refresh()
+            box.snack("Catatan puasa direset")
+        })
+    }
+}
+
+// ── Layar Tarawih ─────────────────────────────────────────────────────────
+class TarawihFragment : Fragment() {
+    override fun onCreateView(
+        inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
+    ): View = ramadhanScreen(
+        inflater, container, "Ramadhan", "Tarawih",
+        "Ketuk malam untuk menandai tarawih selesai", R.drawable.ic3d_masjid
+    ) { box, ctx, repo ->
+        val stats = ctx.statRow(listOf("0" to "Malam", "30" to "Sisa", "0" to "Streak"))
+        box.addView(stats)
+        val progress = NoorProgress(ctx, max = 30)
+        box.addView(progress)
+        val label = ctx.sub("")
+        box.addView(label)
+
+        fun refresh() {
+            val done = repo.countDays("tarawih")
+            (stats.getChildAt(0) as? my.id.nurqalam.app.presentation.components.NoorStatPill)
+                ?.value = "$done"
+            (stats.getChildAt(1) as? my.id.nurqalam.app.presentation.components.NoorStatPill)
+                ?.value = "${30 - done}"
+            (stats.getChildAt(2) as? my.id.nurqalam.app.presentation.components.NoorStatPill)
+                ?.value = "${repo.longestStreak("tarawih")}"
+            progress.progress = done
+            label.text = when {
+                done >= 30 -> "Masya Allah, tarawih tuntas 30 malam."
+                done == 0 -> "Belum ada catatan. Malam pertama jangan terlewat."
+                else -> "Sudah $done malam, sisa ${30 - done} malam lagi."
+            }
+        }
+
+        box.addView(ctx.sectionHeader("Rakaat Tarawih"))
+        box.addView(ctx.sub("Pilihan rakaat yang biasa kamu kerjakan"))
+        box.addView(NoorSegmented(
+            ctx, listOf("8 rakaat + witir", "20 rakaat + witir"),
+            selected = repo.intGet("tarawih_rakaat").coerceIn(0, 1)
+        ) { i -> repo.intSet("tarawih_rakaat", i) })
+
+        box.addView(ctx.sectionHeader("Catatan 30 Malam"))
+        lateinit var grid: NoorDayGrid
+        grid = NoorDayGrid(ctx, isDone = { repo.trackerGet("tarawih_$it") }) { day ->
+            repo.trackerSet("tarawih_$day", !repo.trackerGet("tarawih_$day"))
+            refresh()
+        }
+        box.addView(grid)
+        refresh()
+
+        box.addView(ctx.sectionHeader("Pengingat"))
+        val tips = ctx.card()
+        listOf(
+            "Witir" to "Tutup malam dengan witir, jangan ditinggalkan.",
+            "Berjamaah" to "Tarawih berjamaah di masjid pahalanya besar, " +
+                "di rumah juga sah dan tetap berpahala.",
+            "Lailatul Qadar" to "Hidupkan 10 malam terakhir, terutama malam ganjil."
+        ).forEachIndexed { i, (judul, desc) ->
+            if (i > 0) tips.addView(ctx.hairline())
+            tips.addView(ctx.listRow(null, judul, desc))
+        }
+        box.addView(tips)
+        box.addView(NoorButton(ctx, "Reset Catatan Tarawih", NoorButtonStyle.TONAL) {
+            for (d in 1..30) repo.trackerSet("tarawih_$d", false)
+            grid.render(); refresh()
+            box.snack("Catatan tarawih direset")
+        })
+    }
+}
+
+// ── Layar Khatam ──────────────────────────────────────────────────────────
+class KhatamFragment : Fragment() {
+    override fun onCreateView(
+        inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
+    ): View = ramadhanScreen(
+        inflater, container, "Ramadhan", "Khatam Qur'an",
+        "Target 1 juz per hari selama Ramadhan", R.drawable.ic3d_quran
+    ) { box, ctx, repo ->
+        // Ring progress besar
+        val ringBox = FrameLayout(ctx).apply {
+            layoutParams = LinearLayout.LayoutParams(ctx.dp(220), ctx.dp(220)).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                bottomMargin = ctx.dp(8)
+            }
+        }
+        val ring = RingView(ctx).apply {
+            layoutParams = FrameLayout.LayoutParams(-1, -1)
+        }
+        val ringLabel = TextView(ctx).apply {
+            gravity = Gravity.CENTER; fontFeatureSettings = "tnum"
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(ctx.color(R.color.text))
+            layoutParams = FrameLayout.LayoutParams(-1, -2, Gravity.CENTER)
+        }
+        ringBox.addView(ring); ringBox.addView(ringLabel)
+        box.addView(ringBox)
+
+        val stats = ctx.statRow(listOf("0" to "Juz selesai", "30" to "Sisa juz", "1" to "Juz / hari"))
+        box.addView(stats)
+        val label = ctx.sub("")
+        box.addView(label)
+
+        lateinit var stepper: NoorStepper
+        lateinit var grid: NoorDayGrid
+
+        fun refresh() {
+            val juz = repo.intGet("khatam_juz").coerceIn(0, 30)
+            ring.progress = juz / 30f
+            ringLabel.text = "$juz\njuz"
+            ringLabel.textSize = 34f
+            (stats.getChildAt(0) as? my.id.nurqalam.app.presentation.components.NoorStatPill)
+                ?.value = "$juz"
+            (stats.getChildAt(1) as? my.id.nurqalam.app.presentation.components.NoorStatPill)
+                ?.value = "${30 - juz}"
+            val sisaHari = (30 - repo.countDays("puasa")).coerceAtLeast(1)
+            val perHari = if (juz >= 30) 0.0 else (30 - juz).toDouble() / sisaHari
+            (stats.getChildAt(2) as? my.id.nurqalam.app.presentation.components.NoorStatPill)
+                ?.value = if (juz >= 30) "✓" else
+                    String.format(Locale.US, "%.1f", perHari).replace('.', ',')
+            label.text = when {
+                juz >= 30 -> "Khatam, alhamdulillah. Semoga diterima dan bisa diulang."
+                juz == 0 -> "Mulai dari Juz 1 hari ini, satu juz sekitar 20 halaman."
+                else -> "Sisa ${30 - juz} juz. Agar khatam tepat waktu, " +
+                    "baca sekitar ${String.format(Locale.US, "%.1f", perHari).replace('.', ',')} juz per hari."
+            }
+            if (::stepper.isInitialized && stepper.value != juz) stepper.value = juz
+            if (::grid.isInitialized) grid.render()
+        }
+
+        box.addView(ctx.sectionHeader("Juz Selesai"))
+        stepper = NoorStepper(
+            ctx, repo.intGet("khatam_juz").coerceIn(0, 30),
+            min = 0, max = 30, format = { "$it juz" }
+        ) { v ->
+            repo.intSet("khatam_juz", v)
+            refresh()
+        }
+        box.addView(stepper)
+
+        box.addView(ctx.sectionHeader("Peta 30 Juz", "Ketuk juz terakhir yang selesai"))
+        grid = NoorDayGrid(
+            ctx,
+            isDone = { it <= repo.intGet("khatam_juz").coerceIn(0, 30) }
+        ) { juz ->
+            val now = repo.intGet("khatam_juz").coerceIn(0, 30)
+            repo.intSet("khatam_juz", if (juz == now) juz - 1 else juz)
+            refresh()
+        }
+        box.addView(grid)
+        refresh()
+
+        box.addView(NoorButton(ctx, "Buka Al-Qur'an", NoorButtonStyle.GOLD) {
+            (requireActivity() as MainActivity).push(QuranFragment())
+        })
+        box.addView(NoorButton(ctx, "Reset Target Khatam", NoorButtonStyle.TONAL) {
+            repo.intSet("khatam_juz", 0)
+            refresh()
+            box.snack("Target khatam direset")
+        })
+    }
+}
+
+// ── Layar Sedekah ─────────────────────────────────────────────────────────
+class SedekahFragment : Fragment() {
+    override fun onCreateView(
+        inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
+    ): View = ramadhanScreen(
+        inflater, container, "Ramadhan", "Sedekah",
+        "Catat sedekahmu, sekecil apa pun", R.drawable.ic3d_sedekah
+    ) { box, ctx, repo ->
+        val totalLabel = TextView(ctx).apply {
+            textSize = 38f; fontFeatureSettings = "tnum"
+            letterSpacing = -0.02f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(ctx.color(R.color.accent))
+        }
+        val stats = ctx.statRow(listOf("0" to "Kali sedekah", "Rp0" to "Rata-rata"))
+        val historyBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+
+        fun entries(): List<Pair<String, Long>> =
+            (repo.strGet("sedekah_riwayat") ?: "")
+                .split(';').filter { it.isNotBlank() }.mapNotNull {
+                    val parts = it.split('|')
+                    val nominal = parts.getOrNull(1)?.toLongOrNull()
+                    if (parts.size == 2 && nominal != null) parts[0] to nominal else null
+                }
+
+        fun refresh() {
+            val total = repo.intGet("sedekah_total").toLong()
+            totalLabel.text = rupiah(total)
+            val list = entries()
+            (stats.getChildAt(0) as? my.id.nurqalam.app.presentation.components.NoorStatPill)
+                ?.value = "${list.size}"
+            (stats.getChildAt(1) as? my.id.nurqalam.app.presentation.components.NoorStatPill)
+                ?.value = if (list.isEmpty()) "Rp0" else rupiah(total / list.size)
+            historyBox.clear()
+            if (list.isEmpty()) {
+                historyBox.addView(ctx.sub("Belum ada catatan sedekah."))
+            } else {
+                list.reversed().take(20).forEachIndexed { i, (tanggal, nominal) ->
+                    if (i > 0) historyBox.addView(ctx.hairline())
+                    historyBox.addView(ctx.row(tanggal, rupiah(nominal)))
+                }
+            }
+        }
+
+        box.addView(ctx.eyebrow("Total sedekah Ramadhan"))
+        box.addView(totalLabel)
+        box.addView(LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                topMargin = ctx.dp(16)
+            }
+            addView(stats)
+        })
+
+        box.addView(ctx.sectionHeader("Catat Sedekah"))
+        val nominal = NoorAmountField(ctx, "Nominal sedekah", label = "Nominal")
+        box.addView(nominal)
+        box.addView(NoorChipRow(
+            ctx, listOf("10 rb", "20 rb", "50 rb", "100 rb"), selected = -1
+        ) { i ->
+            nominal.setText(
+                listOf("10.000", "20.000", "50.000", "100.000")[i]
+            )
+        })
+        box.addView(NoorButton(ctx, "Catat Sedekah", NoorButtonStyle.GOLD) {
+            val v = nominal.digits()
+            if (v > 0) {
+                repo.intSet("sedekah_total", (repo.intGet("sedekah_total") + v).toInt())
+                val list = entries() + (dateKey() to v)
+                repo.strSet(
+                    "sedekah_riwayat",
+                    list.takeLast(50).joinToString(";") { "${it.first}|${it.second}" }
+                )
+                nominal.setText("")
+                refresh()
+                box.snack("Sedekah ${rupiah(v)} tercatat, barakallah")
+            } else {
+                box.snack("Isi nominal dulu")
+            }
+        })
+
+        box.addView(ctx.sectionHeader("Riwayat", "20 catatan terakhir"))
+        box.addView(historyBox)
+        refresh()
+
+        box.addView(NoorButton(ctx, "Batalkan Catatan Terakhir", NoorButtonStyle.TONAL) {
+            val list = entries()
+            if (list.isEmpty()) {
+                box.snack("Belum ada catatan")
+            } else {
+                val last = list.last()
+                repo.intSet(
+                    "sedekah_total",
+                    (repo.intGet("sedekah_total") - last.second).coerceAtLeast(0).toInt()
+                )
+                repo.strSet(
+                    "sedekah_riwayat",
+                    list.dropLast(1).joinToString(";") { "${it.first}|${it.second}" }
+                )
+                refresh()
+                box.snack("Catatan terakhir dibatalkan")
+            }
+        })
+    }
+}
+
+// ── Layar Amal Harian ─────────────────────────────────────────────────────
+class AmalFragment : Fragment() {
+    override fun onCreateView(
+        inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
+    ): View = ramadhanScreen(
+        inflater, container, "Ramadhan", "Amal Harian",
+        "Checklist amal, centang yang sudah dikerjakan", R.drawable.ic3d_tasbih
+    ) { box, ctx, repo ->
+        var offset = 0
+        val progress = NoorProgress(ctx, max = AMAL_ITEMS.size)
+        val label = ctx.sub("")
+        val listBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+
+        fun refresh() {
+            val key = dateKey(offset)
+            val done = AMAL_ITEMS.count { repo.trackerGet("amal_${key}_${it.first}") }
+            progress.progress = done
+            label.text = when {
+                done >= AMAL_ITEMS.size ->
+                    "Semua amal ${if (offset == 0) "hari ini" else "kemarin"} tuntas, masya Allah."
+                done == 0 -> "Belum ada yang dicentang."
+                else -> "$done dari ${AMAL_ITEMS.size} amal selesai."
+            }
+            listBox.clear()
+            val card = ctx.card()
+            AMAL_ITEMS.forEachIndexed { i, (item, desc) ->
+                if (i > 0) card.addView(ctx.hairline())
+                card.addView(NoorCheckRow(
+                    ctx, item, desc,
+                    checked = repo.trackerGet("amal_${key}_$item")
+                ) { v ->
+                    repo.trackerSet("amal_${key}_$item", v)
+                    refresh()
+                })
+            }
+            listBox.addView(card)
+        }
+
+        box.addView(NoorSegmented(ctx, listOf("Hari Ini", "Kemarin")) { i ->
+            offset = if (i == 0) 0 else -1
+            refresh()
+        })
+        box.addView(progress)
+        box.addView(label)
+        box.addView(listBox)
+        refresh()
+
+        box.addView(ctx.ornament())
+        box.addView(TextView(ctx).apply {
+            text = "\"Amal yang paling dicintai Allah adalah yang paling " +
+                "rutin walaupun sedikit.\" — HR. Bukhari & Muslim"
+            textSize = 14f; gravity = Gravity.CENTER; setLineSpacing(0f, 1.55f)
+            typeface = Typeface.create("serif", Typeface.ITALIC)
+            setTextColor(ctx.color(R.color.muted))
+            setPadding(ctx.dp(8), ctx.dp(6), ctx.dp(8), 0)
+        })
     }
 }

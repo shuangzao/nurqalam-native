@@ -8,7 +8,6 @@ import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
@@ -16,7 +15,6 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
-import com.google.android.material.chip.Chip
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -24,6 +22,8 @@ import my.id.nurqalam.app.R
 import my.id.nurqalam.app.data.Repository
 import my.id.nurqalam.app.domain.JUZ_START
 import my.id.nurqalam.app.domain.Surah
+import my.id.nurqalam.app.presentation.components.NoorChip
+import my.id.nurqalam.app.presentation.components.NoorSearchField
 
 class QuranFragment : Fragment() {
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
@@ -52,11 +52,7 @@ class QuranFragment : Fragment() {
         root.addView(basmalah)
 
         // Search pill + cari ayat
-        val search = EditText(ctx).apply {
-            hint = "Cari surah…"; setSingleLine(); textSize = 15f
-            setPadding(ctx.dp(20), ctx.dp(17), ctx.dp(20), ctx.dp(17))
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ctx.dp(12) }
-        }
+        val search = NoorSearchField(ctx, "Cari surah…")
         root.addView(search)
         root.addView(ctx.tonalButton("Cari Ayat dari Kata Kunci") { act.push(CariAyatFragment()) })
 
@@ -68,10 +64,8 @@ class QuranFragment : Fragment() {
         }
         val juzRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
         JUZ_START.forEachIndexed { i, (surah, ayat) ->
-            juzRow.addView(Chip(ctx).apply {
-                text = "Juz ${i + 1}"; textSize = 14f
-                layoutParams = LinearLayout.LayoutParams(-2, ctx.dp(44)).apply { rightMargin = ctx.dp(8) }
-                setOnClickListener { act.push(SurahFragment.newInstance(surah, ayat)) }
+            juzRow.addView(NoorChip(ctx, "Juz ${i + 1}") {
+                act.push(SurahFragment.newInstance(surah, ayat))
             })
         }
         juzScroll.addView(juzRow)

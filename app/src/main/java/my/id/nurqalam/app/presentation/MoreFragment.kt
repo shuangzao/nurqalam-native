@@ -6,7 +6,6 @@ import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.fragment.app.Fragment
@@ -15,6 +14,7 @@ import my.id.nurqalam.app.R
 import my.id.nurqalam.app.data.Updater
 import my.id.nurqalam.app.domain.DOA_HARIAN
 import my.id.nurqalam.app.domain.Zakat
+import my.id.nurqalam.app.presentation.components.NoorTextField
 
 class MoreFragment : Fragment() {
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
@@ -31,12 +31,12 @@ class MoreFragment : Fragment() {
             Feature(R.drawable.ic3d_calendar, "Semua Fitur") { act.push(LibraryFragment()) },
             Feature(R.drawable.ic3d_qibla, "Kiblat") { act.push(QiblaFragment()) },
             Feature(R.drawable.ic3d_quran, "Panduan") { act.push(LibraryFragment()) },
-            Feature(R.drawable.ic3d_sedekah, "Sedekah") { act.push(RamadhanFragment()) }
+            Feature(R.drawable.ic3d_sedekah, "Sedekah") { act.push(SedekahFragment()) }
         )))
 
         // ── Kalkulator zakat ─────────────────────────────────────────────
         root.addView(ctx.sectionHeader("Kalkulator Zakat", "Nisab 85 gram emas, kadar 2,5%"))
-        fun num(e: EditText) = e.text.toString().filter { it.isDigit() }.toLongOrNull() ?: 0L
+        fun num(e: NoorTextField) = e.digits()
         val zakat = ctx.card()
         val harta = ctx.inputField("Total harta (Rp) — zakat mal", number = true)
         val gaji = ctx.inputField("Gaji per bulan (Rp) — zakat profesi", number = true)

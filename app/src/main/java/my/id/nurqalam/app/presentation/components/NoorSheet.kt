@@ -1,0 +1,69 @@
+package my.id.nurqalam.app.presentation.components
+
+import android.content.Context
+import android.graphics.Typeface
+import android.view.Gravity
+import android.view.View
+import android.widget.LinearLayout
+import android.widget.TextView
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import my.id.nurqalam.app.R
+import my.id.nurqalam.app.presentation.color
+import my.id.nurqalam.app.presentation.dp
+
+// ── Bottom sheet custom NurQalam "Noor" ──────────────────────────────────
+// Terpisah & reusable, pengganti AlertDialog bawaan: handle, judul besar,
+// isi, tombol pill custom. Gaya Threads dark.
+
+class NoorSheet(ctx: Context, title: String, body: String? = null) {
+    private val dialog = BottomSheetDialog(ctx)
+    private val content = LinearLayout(ctx).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(ctx.dp(24), ctx.dp(14), ctx.dp(24), ctx.dp(32))
+        addView(View(ctx).apply {
+            background = ctx.noorBg(R.color.surface2, 999)
+            layoutParams = LinearLayout.LayoutParams(ctx.dp(44), ctx.dp(5)).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                bottomMargin = ctx.dp(22)
+            }
+        })
+        addView(TextView(ctx).apply {
+            text = title; textSize = 24f; letterSpacing = -0.02f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(ctx.color(R.color.text))
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                bottomMargin = ctx.dp(8)
+            }
+        })
+        if (body != null) addView(TextView(ctx).apply {
+            text = body; textSize = 15f; setLineSpacing(0f, 1.5f)
+            setTextColor(ctx.color(R.color.muted))
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                bottomMargin = ctx.dp(20)
+            }
+        })
+    }
+
+    fun add(view: View): NoorSheet = apply { content.addView(view) }
+
+    fun primary(label: String, onClick: () -> Unit): NoorSheet = apply {
+        content.addView(NoorButton(content.context, label) {
+            dialog.dismiss(); onClick()
+        })
+    }
+
+    fun tonal(label: String, onClick: () -> Unit = {}): NoorSheet = apply {
+        content.addView(
+            NoorButton(content.context, label, NoorButtonStyle.TONAL) {
+                dialog.dismiss(); onClick()
+            }
+        )
+    }
+
+    fun cancelable(v: Boolean): NoorSheet = apply { dialog.setCancelable(v) }
+    fun show(): NoorSheet = apply {
+        dialog.setContentView(content)
+        dialog.show()
+    }
+    fun dismiss() = dialog.dismiss()
+}

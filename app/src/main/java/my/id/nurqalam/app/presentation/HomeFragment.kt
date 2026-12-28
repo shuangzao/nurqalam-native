@@ -16,7 +16,6 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
-import com.google.android.material.materialswitch.MaterialSwitch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -26,6 +25,7 @@ import my.id.nurqalam.app.R
 import my.id.nurqalam.app.data.AdhanScheduler
 import my.id.nurqalam.app.data.Repository
 import my.id.nurqalam.app.data.SahurAlarm
+import my.id.nurqalam.app.presentation.components.NoorSwitch
 import java.util.Calendar
 
 class HomeFragment : Fragment() {
@@ -342,12 +342,9 @@ class HomeFragment : Fragment() {
                                     textSize = 13f; setTextColor(ctx.color(R.color.muted))
                                 })
                             })
-                            addView(MaterialSwitch(ctx).apply {
-                                isChecked = repo.trackerGet("alarm_sahur")
-                                setOnCheckedChangeListener { _, v ->
-                                    repo.trackerSet("alarm_sahur", v)
-                                    SahurAlarm.schedule(ctx, imsak, v)
-                                }
+                            addView(NoorSwitch(ctx, repo.trackerGet("alarm_sahur")) { v ->
+                                repo.trackerSet("alarm_sahur", v)
+                                SahurAlarm.schedule(ctx, imsak, v)
                             })
                         })
                         if (repo.trackerGet("alarm_sahur")) SahurAlarm.schedule(ctx, imsak, true)

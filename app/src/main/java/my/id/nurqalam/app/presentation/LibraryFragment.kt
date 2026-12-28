@@ -4,16 +4,10 @@ import android.content.Intent
 import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Bundle
-import android.text.Editable
-import android.text.InputType
-import android.text.TextWatcher
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import com.google.android.material.button.MaterialButton
-import com.google.android.material.checkbox.MaterialCheckBox
-import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -29,6 +23,11 @@ import my.id.nurqalam.app.domain.Guide
 import my.id.nurqalam.app.domain.HIJAIYAH
 import my.id.nurqalam.app.domain.KUIS
 import my.id.nurqalam.app.domain.NAMA_BAYI
+import my.id.nurqalam.app.presentation.components.NoorButton
+import my.id.nurqalam.app.presentation.components.NoorButtonStyle
+import my.id.nurqalam.app.presentation.components.NoorCheckRow
+import my.id.nurqalam.app.presentation.components.NoorSearchField
+import my.id.nurqalam.app.presentation.components.NoorTextField
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -121,13 +120,7 @@ class LibraryFragment : Fragment() {
             if (box.childCount == 0) box.addView(ctx.sub("Tidak ada fitur cocok."))
         }
         render("")
-        search.setOnClickListener {
-            val input = EditText(ctx).apply { hint = "Kata kunci fitur…" }
-            com.google.android.material.dialog.MaterialAlertDialogBuilder(ctx)
-                .setTitle("Cari fitur").setView(input)
-                .setPositiveButton("Cari") { _, _ -> render(input.text.toString()) }
-                .setNegativeButton("Batal", null).show()
-        }
+        search.onTextChanged = { render(it) }
         return view
     }
     private fun iconFor(g: Guide): Int = when {
@@ -161,11 +154,9 @@ class GuideFragment : Fragment() {
         if (guide.id == "aqiqah") root.addView(aqiwahCalc())
         return view
     }
-    private fun numInput(hint: String) = EditText(requireContext()).apply {
-        this.hint = hint; inputType = InputType.TYPE_CLASS_NUMBER; setSingleLine()
-        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = requireContext().dp(8) }
-    }
-    private fun num(e: EditText) = e.text.toString().filter { it.isDigit() }.toLongOrNull() ?: 0L
+    private fun numInput(hint: String) =
+        NoorTextField(requireContext(), hint, number = true)
+    private fun num(e: NoorTextField) = e.digits()
     private fun resultView() = TextView(requireContext()).apply {
         textSize = 16f; setTextColor(ContextCompat.getColor(requireContext(), R.color.accent)); setLineSpacing(0f, 1.4f)
     }
@@ -176,15 +167,15 @@ class GuideFragment : Fragment() {
         val anakL = numInput("Jumlah anak laki-laki"); val anakP = numInput("Jumlah anak perempuan")
         val hasil = resultView()
         var pasangan = "tidak ada"
-        val pilih = MaterialButton(ctx).apply { text = "Pasangan: tidak ada (ketuk ganti)"; setOnClickListener {
+        val pilih = NoorButton(ctx, "Pasangan: tidak ada (ketuk ganti)", NoorButtonStyle.TONAL).apply { setOnClickListener {
             pasangan = when (pasangan) { "tidak ada" -> "istri"; "istri" -> "suami"; else -> "tidak ada" }
             text = "Pasangan: $pasangan (ketuk ganti)"
         } }
         var ayah = false; var ibu = false
-        val cekAyah = MaterialCheckBox(ctx).apply { text = "Ayah masih hidup"; setTextColor(ContextCompat.getColor(ctx, R.color.text)); setOnCheckedChangeListener { _, v -> ayah = v } }
-        val cekIbu = MaterialCheckBox(ctx).apply { text = "Ibu masih hidup"; setTextColor(ContextCompat.getColor(ctx, R.color.text)); setOnCheckedChangeListener { _, v -> ibu = v } }
+        val cekAyah = NoorCheckRow(ctx, "Ayah masih hidup") { v -> ayah = v }
+        val cekIbu = NoorCheckRow(ctx, "Ibu masih hidup") { v -> ibu = v }
         card.addView(harta); card.addView(pilih); card.addView(anakL); card.addView(anakP); card.addView(cekAyah); card.addView(cekIbu)
-        card.addView(MaterialButton(ctx).apply { text = "Hitung Waris"; setOnClickListener {
+        card.addView(NoorButton(ctx, "Hitung Waris").apply { setOnClickListener {
             val total = num(harta); val l = num(anakL).toInt(); val p = num(anakP).toInt()
             if (total <= 0) { hasil.text = "Isi total harta dulu."; return@setOnClickListener }
             val adaAnak = l + p > 0
@@ -212,7 +203,7 @@ class GuideFragment : Fragment() {
         val harga = numInput("Harga makanan pokok per kg (Rp)")
         val hasil = resultView()
         card.addView(hari); card.addView(harga)
-        card.addView(MaterialButton(ctx).apply { text = "Hitung Fidyah"; setOnClickListener {
+        card.addView(NoorButton(ctx, "Hitung Fidyah").apply { setOnClickListener {
             val h = num(hari); val p = num(harga)
             hasil.text = if (h <= 0 || p <= 0) "Isi hari dan harga dulu." else
                 "1 mud (±0,75 kg)/hari: ${rupiah(h * 75 * p / 100)}\n1 sha' (±2,5 kg)/hari: ${rupiah(h * 25 * p / 10)}\nDiberikan sebagai makanan kepada orang miskin."
@@ -225,7 +216,7 @@ class GuideFragment : Fragment() {
         val orang = numInput("Jumlah orang kurban (sapi = 7 orang/ekor)")
         val hasil = resultView()
         card.addView(orang)
-        card.addView(MaterialButton(ctx).apply { text = "Hitung"; setOnClickListener {
+        card.addView(NoorButton(ctx, "Hitung").apply { setOnClickListener {
             val o = num(orang).toInt()
             hasil.text = if (o <= 0) "Isi jumlah orang." else
                 "Kambing: $o ekor, atau sapi: ${(o + 6) / 7} ekor.\nAqiqah: laki-laki 2 kambing, perempuan 1 kambing."
@@ -247,12 +238,11 @@ class TrackerFragment : Fragment() {
                 root.addView(ctx.pageHeader("NurQalam", "Sholat Tracker", null, R.drawable.ic3d_masjid))
                 root.addView(ctx.sub("Checklist lima waktu hari ini"))
                 val card = ctx.card()
-                listOf("Subuh","Dzuhur","Ashar","Maghrib","Isya").forEach { waktu ->
+                listOf("Subuh","Dzuhur","Ashar","Maghrib","Isya").forEachIndexed { i, waktu ->
                     val key = "sholat_${today}_$waktu"
-                    card.addView(MaterialCheckBox(ctx).apply {
-                        text = waktu; textSize = 17f; setTextColor(ContextCompat.getColor(ctx, R.color.text))
-                        isChecked = repo.trackerGet(key)
-                        setOnCheckedChangeListener { _, v -> repo.trackerSet(key, v) }
+                    if (i > 0) card.addView(ctx.hairline())
+                    card.addView(NoorCheckRow(ctx, waktu, checked = repo.trackerGet(key)) { v ->
+                        repo.trackerSet(key, v)
                     })
                 }
                 root.addView(card)
@@ -263,10 +253,11 @@ class TrackerFragment : Fragment() {
                 val utang = repo.intGet("qadha_utang"); val lunas = repo.intGet("qadha_lunas")
                 val info = ctx.title("Sisa utang: ${maxOf(0, utang - lunas)} hari", 22f)
                 root.addView(info)
-                fun tombol(label: String, aksi: () -> Unit) = MaterialButton(ctx).apply {
-                    text = label; layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(52)).apply { bottomMargin = ctx.dp(8) }
-                    setOnClickListener { aksi(); info.text = "Sisa utang: ${maxOf(0, repo.intGet("qadha_utang") - repo.intGet("qadha_lunas"))} hari" }
-                }
+                fun tombol(label: String, aksi: () -> Unit) =
+                    NoorButton(ctx, label, NoorButtonStyle.TONAL) {
+                        aksi()
+                        info.text = "Sisa utang: ${maxOf(0, repo.intGet("qadha_utang") - repo.intGet("qadha_lunas"))} hari"
+                    }
                 root.addView(tombol("+1 hari utang") { repo.intSet("qadha_utang", repo.intGet("qadha_utang") + 1) })
                 root.addView(tombol("Sudah qadha 1 hari") { repo.intSet("qadha_lunas", repo.intGet("qadha_lunas") + 1) })
                 root.addView(tombol("Reset catatan") { repo.intSet("qadha_utang", 0); repo.intSet("qadha_lunas", 0) })
@@ -275,12 +266,11 @@ class TrackerFragment : Fragment() {
                 root.addView(ctx.pageHeader("NurQalam", "Mutaba'ah Yaumiyah", null, R.drawable.ic3d_calendar))
                 root.addView(ctx.sub("Checklist amal harian — $today"))
                 val card = ctx.card()
-                listOf("Sholat berjamaah","Tilawah Qur'an","Dzikir pagi","Dzikir petang","Sedekah","Sholat sunnah rawatib","Qiyamul lail","Membaca hadits/ilmu").forEach { amal ->
+                listOf("Sholat berjamaah","Tilawah Qur'an","Dzikir pagi","Dzikir petang","Sedekah","Sholat sunnah rawatib","Qiyamul lail","Membaca hadits/ilmu").forEachIndexed { i, amal ->
                     val key = "mutabaah_${today}_$amal"
-                    card.addView(MaterialCheckBox(ctx).apply {
-                        text = amal; textSize = 16f; setTextColor(ContextCompat.getColor(ctx, R.color.text))
-                        isChecked = repo.trackerGet(key)
-                        setOnCheckedChangeListener { _, v -> repo.trackerSet(key, v) }
+                    if (i > 0) card.addView(ctx.hairline())
+                    card.addView(NoorCheckRow(ctx, amal, checked = repo.trackerGet(key)) { v ->
+                        repo.trackerSet(key, v)
                     })
                 }
                 root.addView(card)
@@ -289,14 +279,13 @@ class TrackerFragment : Fragment() {
                 root.addView(ctx.pageHeader("NurQalam", "Jurnal Syukur", null, R.drawable.ic3d_sedekah))
                 root.addView(ctx.sub("Tiga hal yang kamu syukuri hari ini"))
                 val inputs = (1..3).map { i ->
-                    EditText(ctx).apply {
-                        hint = "Syukur $i…"; setText(repo.strGet("jurnal_${today}_$i") ?: "")
-                        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ctx.dp(8) }
+                    NoorTextField(ctx, "Syukur $i…", label = "Syukur $i").apply {
+                        setText(repo.strGet("jurnal_${today}_$i") ?: "")
                     }.also { root.addView(it) }
                 }
                 val status = ctx.sub("")
-                root.addView(MaterialButton(ctx).apply { text = "Simpan Jurnal"; setOnClickListener {
-                    inputs.forEachIndexed { i, e -> repo.strSet("jurnal_${today}_${i + 1}", e.text.toString()) }
+                root.addView(NoorButton(ctx, "Simpan Jurnal").apply { setOnClickListener {
+                    inputs.forEachIndexed { i, e -> repo.strSet("jurnal_${today}_${i + 1}", e.text) }
                     status.text = "Tersimpan. Alhamdulillah."
                 } })
                 root.addView(status)
@@ -318,8 +307,7 @@ class KuisFragment : Fragment() {
             val card = ctx.card(); card.addView(ctx.title("${idx + 1}. ${kuis.soal}", 17f))
             val status = TextView(ctx).apply { textSize = 15f }
             kuis.pilihan.forEachIndexed { i, pilihan ->
-                card.addView(MaterialButton(ctx).apply {
-                    text = pilihan
+                card.addView(NoorButton(ctx, pilihan, NoorButtonStyle.TONAL).apply {
                     layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ctx.dp(6) }
                     setOnClickListener {
                         if (status.text.isNotEmpty()) return@setOnClickListener
@@ -347,8 +335,8 @@ class HijaiyahFragment : Fragment() {
         var row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
         HIJAIYAH.forEachIndexed { i, (huruf, nama) ->
             if (i % 4 == 0 && i > 0) { root.addView(row); row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL } }
-            row.addView(MaterialButton(ctx).apply {
-                text = huruf; textSize = 26f
+            row.addView(NoorButton(ctx, huruf, NoorButtonStyle.TONAL).apply {
+                textSizeSp = 26f
                 layoutParams = LinearLayout.LayoutParams(0, ctx.dp(72), 1f).apply { setMargins(3, 3, 3, 3) }
                 setOnClickListener { besar.text = "$huruf — $nama"; besar.animate().scaleX(1.15f).scaleY(1.15f).setDuration(150).withEndAction { besar.animate().scaleX(1f).scaleY(1f).setDuration(150).start() }.start() }
             })
@@ -364,7 +352,7 @@ class NamaBayiFragment : Fragment() {
         val ctx = requireContext()
         root.addView(ctx.backBar("KEMBALI") { parentFragmentManager.popBackStack() })
         root.addView(ctx.pageHeader("NurQalam", "Nama Bayi Islami", null, R.drawable.ic3d_moon))
-        val search = EditText(ctx).apply { hint = "Cari nama…"; setSingleLine(); layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ctx.dp(12) } }
+        val search = NoorSearchField(ctx, "Cari nama…")
         root.addView(search)
         val box = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }; root.addView(box)
         fun render(f: String) {
@@ -377,11 +365,7 @@ class NamaBayiFragment : Fragment() {
             if (box.childCount == 0) box.addView(ctx.sub("Tidak ada nama cocok."))
         }
         render("")
-        search.addTextChangedListener(object : TextWatcher {
-            override fun afterTextChanged(e: Editable?) = render(e?.toString() ?: "")
-            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
-            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
-        })
+        search.onTextChanged = { render(it) }
         return view
     }
 }
@@ -396,8 +380,7 @@ class RadioFragment : Fragment() {
         root.addView(ctx.sub("Murottal Mishary Alafasy — ketuk surah untuk memutar"))
         val status = ctx.sub(""); root.addView(status)
         listOf(1 to "Al-Fatihah", 18 to "Al-Kahf", 36 to "Ya-Sin", 55 to "Ar-Rahman", 56 to "Al-Waqi'ah", 67 to "Al-Mulk", 78 to "An-Naba", 112 to "Al-Ikhlas").forEach { (nomor, nama) ->
-            root.addView(MaterialButton(ctx).apply {
-                text = "▶ $nama"
+            root.addView(NoorButton(ctx, "Putar $nama", NoorButtonStyle.TONAL).apply {
                 layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(54)).apply { bottomMargin = ctx.dp(8) }
                 setOnClickListener {
                     player?.release()
@@ -411,7 +394,7 @@ class RadioFragment : Fragment() {
                 }
             })
         }
-        root.addView(MaterialButton(ctx).apply { text = "■ Berhenti"; setOnClickListener { player?.release(); player = null; status.text = "Berhenti." } })
+        root.addView(NoorButton(ctx, "Berhenti") { player?.release(); player = null; status.text = "Berhenti." })
         return view
     }
     override fun onDestroyView() { player?.release(); player = null; super.onDestroyView() }
@@ -447,11 +430,9 @@ class CariAyatFragment : Fragment() {
         root.addView(ctx.backBar("KEMBALI") { parentFragmentManager.popBackStack() })
         root.addView(ctx.pageHeader("NurQalam", "Cari Ayat", null, R.drawable.ic3d_quran))
         root.addView(ctx.sub("Temukan ayat dari kata kunci terjemahan"))
-        val input = EditText(ctx).apply { hint = "Kata kunci, mis. sabar"; setSingleLine()
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ctx.dp(8) } }
+        val input = NoorSearchField(ctx, "Kata kunci, mis. sabar")
         root.addView(input)
-        root.addView(MaterialButton(ctx).apply { text = "Cari"; layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(52)).apply { bottomMargin = ctx.dp(12) }
-            setOnClickListener { vm.cari(input.text.toString().trim()) } })
+        root.addView(NoorButton(ctx, "Cari") { vm.cari(input.text.trim()) })
         val box = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }; root.addView(box)
         lifecycleScope.launch {
             vm.state.collect { state ->

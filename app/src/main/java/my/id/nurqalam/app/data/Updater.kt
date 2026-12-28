@@ -6,13 +6,14 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.core.content.FileProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import my.id.nurqalam.app.BuildConfig
+import my.id.nurqalam.app.presentation.components.NoorProgress
+import my.id.nurqalam.app.presentation.components.NoorSheet
 import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
@@ -33,11 +34,13 @@ object Updater {
                 val o = JSONObject(raw)
                 val code = o.getInt("versionCode")
                 if (code > BuildConfig.VERSION_CODE) {
-                    AlertDialog.Builder(activity)
-                        .setTitle("Pembaruan ${o.optString("versionName")}")
-                        .setMessage(o.optString("notes", "Versi baru NurQalam tersedia."))
-                        .setPositiveButton("Unduh & Pasang") { _, _ -> download(activity, o.getString("apkUrl")) }
-                        .setNegativeButton("Nanti", null).show()
+                    NoorSheet(
+                        activity,
+                        "Pembaruan ${o.optString("versionName")}",
+                        o.optString("notes", "Versi baru NurQalam tersedia.")
+                    ).primary("Unduh & Pasang") {
+                        download(activity, o.getString("apkUrl"))
+                    }.tonal("Nanti").show()
                 } else if (manual) Toast.makeText(activity, "Sudah versi terbaru (${BuildConfig.VERSION_NAME})", Toast.LENGTH_SHORT).show()
             } catch (e: Exception) {
                 if (manual) Toast.makeText(activity, "Gagal cek pembaruan: ${e.message}", Toast.LENGTH_LONG).show()
@@ -52,8 +55,9 @@ object Updater {
                 Uri.parse("package:${activity.packageName}")))
             return
         }
-        val dialog = AlertDialog.Builder(activity).setTitle("Mengunduh pembaruan…")
-            .setMessage("0%").setCancelable(false).show()
+        val progressBar = NoorProgress(activity, max = 100)
+        val dialog = NoorSheet(activity, "Mengunduh pembaruan…", "0%")
+            .add(progressBar).cancelable(false).show()
         CoroutineScope(Dispatchers.Main).launch {
             try {
                 val file = withContext(Dispatchers.IO) {
@@ -69,7 +73,7 @@ object Updater {
                                 val n = input.read(buf); if (n < 0) break
                                 output.write(buf, 0, n); done += n
                                 if (total > 0) withContext(Dispatchers.Main) {
-                                    dialog.setMessage("${done * 100 / total}%")
+                                    progressBar.progress = (done * 100 / total).toInt()
                                 }
                             }
                         }

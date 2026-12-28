@@ -5,26 +5,25 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
-import android.text.InputType
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.DecelerateInterpolator
-import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
-import com.google.android.material.bottomsheet.BottomSheetDialog
-import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
-import com.google.android.material.chip.Chip
-import com.google.android.material.chip.ChipGroup
-import com.google.android.material.search.SearchBar
 import com.google.android.material.snackbar.Snackbar
 import my.id.nurqalam.app.R
+import my.id.nurqalam.app.presentation.components.NoorButton
+import my.id.nurqalam.app.presentation.components.NoorButtonStyle
+import my.id.nurqalam.app.presentation.components.NoorChipRow
+import my.id.nurqalam.app.presentation.components.NoorSearchField
+import my.id.nurqalam.app.presentation.components.NoorSheet
+import my.id.nurqalam.app.presentation.components.NoorTextField
 
 // ── NurQalam design system v2 "Noor" ─────────────────────────────────────
 // Threads-dark canvas, emerald hero, gold accent. No stock Material look:
@@ -303,56 +302,28 @@ fun Context.listRow(icon: Int?, judul: String, desc: String?, onClick: (() -> Un
     }
 
 // ── Buttons / inputs / chips ──────────────────────────────────────────────
-fun Context.primaryButton(text: String, onClick: () -> Unit): MaterialButton =
-    MaterialButton(this).apply {
-        this.text = text; textSize = 15f; letterSpacing = 0f; maxLines = 1
-        ellipsize = android.text.TextUtils.TruncateAt.END
-        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        layoutParams = LinearLayout.LayoutParams(-1, dp(54)).apply { bottomMargin = dp(10) }
-        pressScale(); setOnClickListener { onClick() }
-    }
+// Semua delegasi ke komponen custom terpisah di presentation/components.
+// Tidak ada input/tombol bawaan Material yang dipakai langsung lagi.
+fun Context.primaryButton(text: String, onClick: () -> Unit): NoorButton =
+    NoorButton(this, text, NoorButtonStyle.PRIMARY, onClick)
 
-fun Context.tonalButton(text: String, onClick: () -> Unit): MaterialButton =
-    MaterialButton(this).apply {
-        this.text = text; textSize = 15f; letterSpacing = 0f; maxLines = 1
-        ellipsize = android.text.TextUtils.TruncateAt.END
-        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        backgroundTintList = android.content.res.ColorStateList.valueOf(color(R.color.surface2))
-        setTextColor(color(R.color.text))
-        layoutParams = LinearLayout.LayoutParams(-1, dp(54)).apply { bottomMargin = dp(10) }
-        pressScale(); setOnClickListener { onClick() }
-    }
+fun Context.tonalButton(text: String, onClick: () -> Unit): NoorButton =
+    NoorButton(this, text, NoorButtonStyle.TONAL, onClick)
 
-fun Context.materialButton(text: String, onClick: () -> Unit): MaterialButton = primaryButton(text, onClick)
+fun Context.goldButton(text: String, onClick: () -> Unit): NoorButton =
+    NoorButton(this, text, NoorButtonStyle.GOLD, onClick)
 
-fun Context.inputField(hint: String, number: Boolean = false): EditText = EditText(this).apply {
-    this.hint = hint; setSingleLine(); textSize = 15f
-    setHintTextColor(color(R.color.muted)); setTextColor(color(R.color.text))
-    imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE
-    if (number) inputType = InputType.TYPE_CLASS_NUMBER
-    setPadding(dp(18), dp(16), dp(18), dp(16))
-    layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) }
-}
+fun Context.materialButton(text: String, onClick: () -> Unit): NoorButton =
+    primaryButton(text, onClick)
 
-fun Context.chipRow(labels: List<String>, selected: Int = 0, onPick: (Int) -> Unit): ChipGroup =
-    ChipGroup(this).apply {
-        isSingleSelection = true; isSelectionRequired = true
-        chipSpacingHorizontal = dp(8)
-        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(14) }
-        labels.forEachIndexed { i, label ->
-            addView(Chip(context).apply {
-                text = label; isCheckable = true; isChecked = i == selected
-                textSize = 14f; minHeight = dp(40); chipMinHeight = dp(40).toFloat()
-                setOnClickListener { onPick(i) }
-            })
-        }
-    }
+fun Context.inputField(
+    hint: String, number: Boolean = false, label: String? = null
+): NoorTextField = NoorTextField(this, hint, label = label, number = number)
 
-fun Context.searchBar(hint: String): SearchBar =
-    SearchBar(this, null, R.style.Widget_NurQalam_SearchBar).apply {
-        this.hint = hint
-        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(16) }
-    }
+fun Context.chipRow(labels: List<String>, selected: Int = 0, onPick: (Int) -> Unit): NoorChipRow =
+    NoorChipRow(this, labels, selected, onPick)
+
+fun Context.searchBar(hint: String): NoorSearchField = NoorSearchField(this, hint)
 
 // ── Rows, dividers, ornament ──────────────────────────────────────────────
 fun Context.row(left: String, right: String, bold: Boolean = false): LinearLayout =
@@ -421,22 +392,7 @@ fun View.snack(text: String) {
 }
 
 fun Context.bottomSheet(sheetTitle: String, body: String) {
-    val sheet = BottomSheetDialog(this)
-    val content = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        setPadding(dp(24), dp(14), dp(24), dp(32))
-        addView(View(context).apply {
-            setBackgroundResource(R.drawable.bg_skeleton)
-            layoutParams = LinearLayout.LayoutParams(dp(44), dp(5)).apply {
-                gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = dp(20)
-            }
-        })
-        addView(title(sheetTitle, 22f))
-        addView(sub(body))
-        addView(primaryButton("Tutup") { sheet.dismiss() })
-    }
-    sheet.setContentView(content)
-    sheet.show()
+    NoorSheet(this, sheetTitle, body).primary("Tutup") {}.show()
 }
 
 // Section wrapper: spacing diatur di dalam section, bukan wrapper global.

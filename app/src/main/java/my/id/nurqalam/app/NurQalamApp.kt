@@ -2,8 +2,8 @@ package my.id.nurqalam.app
 
 import android.app.Application
 import android.content.Intent
-import androidx.appcompat.app.AlertDialog
 import my.id.nurqalam.app.presentation.MainActivity
+import my.id.nurqalam.app.presentation.components.NoorSheet
 import java.io.PrintWriter
 import java.io.StringWriter
 
@@ -24,9 +24,8 @@ class NurQalamApp : Application() {
             val prefs = activity.getSharedPreferences("nurqalam", MODE_PRIVATE)
             val crash = prefs.getString("last_crash", null) ?: return
             prefs.edit().remove("last_crash").apply()
-            AlertDialog.Builder(activity).setTitle("NurQalam sempat tertutup")
-                .setMessage(crash.take(1500))
-                .setPositiveButton("Salin & Tutup") { _, _ ->
+            NoorSheet(activity, "NurQalam sempat tertutup", crash.take(1500))
+                .primary("Salin & Tutup") {
                     val cm = activity.getSystemService(android.content.ClipboardManager::class.java)
                     cm.setPrimaryClip(android.content.ClipData.newPlainText("crash", crash))
                 }.show()
