@@ -39,7 +39,7 @@ fun View.riseIn() {
     alpha = 0f; translationY = context.dp(16).toFloat()
     post {
         animate().alpha(1f).translationY(0f).setStartDelay(delay)
-            .setDuration(380).setInterpolator(DecelerateInterpolator()).start()
+            .setDuration(420).setInterpolator(android.view.animation.OvershootInterpolator(0.55f)).start()
     }
 }
 
@@ -51,8 +51,8 @@ fun View.pressScale() {
             MotionEvent.ACTION_DOWN ->
                 v.animate().scaleX(0.965f).scaleY(0.965f).setDuration(90).start()
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL ->
-                v.animate().scaleX(1f).scaleY(1f).setDuration(160)
-                    .setInterpolator(DecelerateInterpolator()).start()
+                v.animate().scaleX(1f).scaleY(1f).setDuration(220)
+                    .setInterpolator(android.view.animation.OvershootInterpolator(1.6f)).start()
         }
         false
     }
