@@ -17,5 +17,5 @@
     <com.google.android.material.bottomnavigation.BottomNavigationView
         android:id="@+id/bottom_nav" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:background="@color/bg" app:menu="@menu/bottom_nav"
-        app:itemIconSize="24dp" app:itemActiveIndicatorColor="@color/surface2" app:labelVisibilityMode="labeled"/>
+        app:itemIconSize="24dp" app:labelVisibilityMode="labeled"/>
 </LinearLayout>
