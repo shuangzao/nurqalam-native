@@ -635,7 +635,8 @@ class TrackerFragment : Fragment() {
                     NoorButton(ctx, label, NoorButtonStyle.TONAL) {
                         aksi(); refresh()
                     }.apply {
-                        layoutParams = LinearLayout.LayoutParams(0, ctx.dp(52), 1f)
+                        layoutParams = LinearLayout.LayoutParams(0, ctx.dp(54), 1f)
+                .apply { bottomMargin = 0 }
                     }
                 rowBtn.addView(halfBtn("+1 Hari Utang") {
                     repo.intSet("qadha_utang", repo.intGet("qadha_utang") + 1)
@@ -1557,7 +1558,8 @@ class KalenderFragment : Fragment() {
                 }
                 for (kolom in 0..6) {
                     val cell = android.widget.FrameLayout(ctx).apply {
-                        layoutParams = LinearLayout.LayoutParams(0, ctx.dp(52), 1f)
+                        layoutParams = LinearLayout.LayoutParams(0, ctx.dp(54), 1f)
+                .apply { bottomMargin = 0 }
                             .apply { setMargins(ctx.dp(2), ctx.dp(2), ctx.dp(2), ctx.dp(2)) }
                     }
                     val nomorHari = if (minggu == 0 && kolom < offset) 0 else hari
@@ -1920,12 +1922,13 @@ class GuideDetailFragment : Fragment() {
                 act.push(GuideDetailFragment.newInstance(guide.id, target))
             }.apply {
                 isEnabled = enabled
-                layoutParams = LinearLayout.LayoutParams(0, ctx.dp(52), 1f)
+                layoutParams = LinearLayout.LayoutParams(0, ctx.dp(54), 1f)
+                .apply { bottomMargin = 0 }
             }
-        nav.addView(navBtn("‹ Bagian Sebelumnya", i - 1, i > 0).apply {
+        nav.addView(navBtn("‹ Sebelumnya", i - 1, i > 0).apply {
             (layoutParams as LinearLayout.LayoutParams).rightMargin = ctx.dp(5)
         })
-        nav.addView(navBtn("Bagian Berikutnya ›", i + 1, i < guide.isi.lastIndex)
+        nav.addView(navBtn("Berikutnya ›", i + 1, i < guide.isi.lastIndex)
             .apply {
                 (layoutParams as LinearLayout.LayoutParams).leftMargin = ctx.dp(5)
             })
@@ -1941,8 +1944,12 @@ class GuideDetailFragment : Fragment() {
                     )
                 }, "Bagikan panduan"))
         }.apply {
-            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(52))
-                .apply { topMargin = ctx.dp(10) }
+            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(54))
+                .apply { topMargin = ctx.dp(10); bottomMargin = 0 }
+        })
+        // Ruang bawah: tombol tidak terpotong bottom nav
+        root.addView(View(ctx).apply {
+            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(110))
         })
         return view
     }
