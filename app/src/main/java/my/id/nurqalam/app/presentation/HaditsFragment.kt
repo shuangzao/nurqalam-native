@@ -211,7 +211,7 @@ class HaditsFragment : Fragment() {
             }
         }
         hero.addView(ctx.ornament())
-        hero.addView(ctx.eyebrow("Hadits Pilihan").apply { gravity = Gravity.CENTER })
+        hero.addView(ctx.eyebrow("HR. $kitab No. $nomor").apply { gravity = Gravity.CENTER })
         hero.addView(heroArab); hero.addView(heroArti); hero.addView(heroSumber)
         hero.addView(LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -655,6 +655,11 @@ class HaditsDetailFragment : Fragment() {
                 .apply { topMargin = ctx.dp(14) }
         })
         root.addView(hero)
+        // Dibuka dari sitasi/card AI: hero ter-highlight dengan pulse
+        hero.scaleX = 0.985f; hero.scaleY = 0.985f; hero.alpha = 0.6f
+        hero.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(500)
+            .setInterpolator(android.view.animation.OvershootInterpolator(1.6f))
+            .start()
         val teks = "“$arti”\n\n— HR. $kitab No. $nomor\n\nNurQalam"
         root.addView(ctx.primaryButton("Bagikan") {
             startActivity(Intent.createChooser(
