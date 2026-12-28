@@ -252,7 +252,7 @@ class SurahFragment : Fragment() {
             try {
                 val (surah, allAyat) = withContext(Dispatchers.IO) { Repository(ctx).ayatList(nomor) }
                 val ayat = allAyat.filter { it.nomor >= startAyat }
-                val cards = mutableListOf<M3Card>()
+                val cards = MutableList<M3Card?>(ayat.size) { null }
                 lateinit var status: TextView
                 // ── Sticky audio player di bawah (kayak app Qur'an lain) ──
                 lateinit var playerTitle: TextView
@@ -317,7 +317,8 @@ class SurahFragment : Fragment() {
                 }
 
                 fun highlight(index: Int, scrollTo: Boolean) {
-                    cards.forEachIndexed { i, card ->
+                    cards.forEachIndexed { i, cardOrNull ->
+                        val card = cardOrNull ?: return@forEachIndexed
                         val active = i == index
                         card.strokeColor = ctx.color(if (active) R.color.accent else R.color.hairline)
                         card.strokeWidth = ctx.dp(if (active) 2 else 1)
@@ -326,7 +327,7 @@ class SurahFragment : Fragment() {
                         )
                     }
                     if (scrollTo && index in cards.indices) {
-                        val card = cards[index]
+                        val card = cards[index] ?: return
                         card.post {
                             var y = 0; var v: View? = card
                             while (v != null && v != root) { y += v.top; v = v.parent as? View }
@@ -701,9 +702,16 @@ class SurahFragment : Fragment() {
                     headBox.addView(about)
                 }
 
-                ayat.forEachIndexed { index, a ->
+                // Render bertahap: 12 ayat pertama langsung, sisanya
+                // per frame — buka Al-Baqarah (286 ayat) tidak nge-lag.
+                val bookmarkSet = withContext(Dispatchers.IO) {
+                    Repository(ctx).bookmarkKeys().toHashSet()
+                }
+                for ((index, a) in ayat.withIndex()) {
+                    if (!isAdded) break
+                    if (index > 0 && index % 12 == 0) delay(16)
                     val card = ctx.card()
-                    cards += card
+                    cards[index] = card
                     card.addView(LinearLayout(ctx).apply {
                         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
                         addView(TextView(ctx).apply {
@@ -733,7 +741,7 @@ class SurahFragment : Fragment() {
                         })
                         val repo = Repository(ctx)
                         val key = "${surah.nomor}:${a.nomor}:${surah.latin}"
-                        val saved = repo.bookmarkKeys().contains(key)
+                        val saved = bookmarkSet.contains(key)
                         addView(FrameLayout(ctx).apply {
                             setBackgroundResource(R.drawable.bg_circle)
                             isClickable = true; pressScale()
