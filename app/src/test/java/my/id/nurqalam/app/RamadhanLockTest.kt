@@ -24,6 +24,25 @@ class RamadhanLockTest {
         assertTrue(RamadhanLock.isVisible(trialMode = true, cal = rajab))
     }
 
+    @Test fun countdownMunculSebulanSebelumHilangSaatRamadhan() {
+        // 28 Des 2026 = 18 Rajab: 42 hari lagi, countdown belum muncul
+        val rajab = Calendar.getInstance().apply { set(2026, 11, 28) }
+        assertEquals(42, RamadhanLock.daysUntilRamadhan(rajab))
+        assertFalse(RamadhanLock.showCountdown(rajab))
+        // 9 Jan 2027 = tepat 30 hari sebelum 1 Ramadhan (8 Feb 2027): muncul
+        val sebulanSebelum = Calendar.getInstance().apply { set(2027, 0, 9) }
+        assertEquals(30, RamadhanLock.daysUntilRamadhan(sebulanSebelum))
+        assertTrue(RamadhanLock.showCountdown(sebulanSebelum))
+        // Sehari sebelum: tetap muncul
+        val sehariSebelum = Calendar.getInstance().apply { set(2027, 1, 7) }
+        assertEquals(1, RamadhanLock.daysUntilRamadhan(sehariSebelum))
+        assertTrue(RamadhanLock.showCountdown(sehariSebelum))
+        // 1 Ramadhan: countdown hilang
+        val ramadhan = Calendar.getInstance().apply { set(2027, 1, 8) }
+        assertEquals(0, RamadhanLock.daysUntilRamadhan(ramadhan))
+        assertFalse(RamadhanLock.showCountdown(ramadhan))
+    }
+
     @Test fun saatRamadhanTampilOtomatis() {
         // 18 Feb 2027 = Ramadhan 1448 H (tabular)
         val ramadhan = Calendar.getInstance().apply { set(2027, 1, 18) }

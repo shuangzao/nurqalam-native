@@ -48,4 +48,37 @@ object RamadhanLock {
 
     /** Lock hiburan hanya saat Ramadhan sungguhan, bukan mode uji coba. */
     fun isActive(cal: Calendar = Calendar.getInstance()): Boolean = isRamadhan(cal)
+
+    /**
+     * Hari menuju 1 Ramadhan berikutnya (tabular, tanpa server).
+     * 0 bila hari ini sudah Ramadhan.
+     */
+    fun daysUntilRamadhan(cal: Calendar = Calendar.getInstance()): Int {
+        if (isRamadhan(cal)) return 0
+        val cursor = cal.clone() as Calendar
+        for (days in 1..400) {
+            cursor.add(Calendar.DAY_OF_YEAR, 1)
+            val (_, month, day) = hijri(cursor)
+            if (month == 9 && day == 1) return days
+        }
+        return -1
+    }
+
+    /** Tanggal (tengah malam) 1 Ramadhan berikutnya, null bila sedang Ramadhan. */
+    fun nextRamadhanStart(cal: Calendar = Calendar.getInstance()): Calendar? {
+        val days = daysUntilRamadhan(cal)
+        if (days <= 0) return null
+        return (cal.clone() as Calendar).apply {
+            add(Calendar.DAY_OF_YEAR, days)
+            set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+        }
+    }
+
+    /**
+     * Countdown beranda: muncul 1 bulan (30 hari) sebelum Ramadhan,
+     * hilang begitu Ramadhan tiba (dan jauh sebelum itu tidak tampil).
+     */
+    fun showCountdown(cal: Calendar = Calendar.getInstance()): Boolean =
+        daysUntilRamadhan(cal) in 1..30
 }

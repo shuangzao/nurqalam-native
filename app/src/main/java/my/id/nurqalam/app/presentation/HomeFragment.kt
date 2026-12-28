@@ -26,8 +26,11 @@ import my.id.nurqalam.app.R
 import my.id.nurqalam.app.data.AdhanScheduler
 import my.id.nurqalam.app.data.Repository
 import my.id.nurqalam.app.data.SahurAlarm
+import my.id.nurqalam.app.domain.RamadhanLock
 import my.id.nurqalam.app.presentation.components.NoorSwitch
+import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.Locale
 
 class HomeFragment : Fragment() {
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
@@ -82,6 +85,52 @@ class HomeFragment : Fragment() {
             layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(252))
         })
         root.addView(heroBox)
+
+        // ── Countdown Ramadhan: muncul 1 bulan sebelum, hilang saat tiba ──
+        val ramadhanStart = RamadhanLock.nextRamadhanStart()
+        if (RamadhanLock.showCountdown() && ramadhanStart != null) {
+            val hijriYear = RamadhanLock.hijri(ramadhanStart).first
+            val tanggal = SimpleDateFormat("d MMMM yyyy", Locale("id", "ID"))
+                .format(ramadhanStart.time)
+            val cdCard = ctx.card()
+            cdCard.orientation = LinearLayout.HORIZONTAL
+            cdCard.gravity = Gravity.CENTER_VERTICAL
+            cdCard.addView(ImageView(ctx).apply {
+                setImageResource(R.drawable.ic3d2_puasa)
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                layoutParams = LinearLayout.LayoutParams(ctx.dp(56), ctx.dp(56))
+                    .apply { rightMargin = ctx.dp(14) }
+            })
+            val cdText = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+            }
+            cdText.addView(ctx.eyebrow("Menuju Ramadhan $hijriYear H"))
+            val cdBig = TextView(ctx).apply {
+                textSize = 26f; fontFeatureSettings = "tnum"
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                setTextColor(ctx.color(R.color.text))
+            }
+            cdText.addView(cdBig)
+            cdText.addView(TextView(ctx).apply {
+                text = "1 Ramadhan perkiraan $tanggal • menunggu sidang isbat"
+                textSize = 13f; setTextColor(ctx.color(R.color.muted))
+                layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(2) }
+            })
+            cdCard.addView(cdText)
+            cdCard.riseIn()
+            root.addView(ctx.sectionBox(topDp = 14, bottomDp = 2).apply { addView(cdCard) })
+            // Hitung mundur hidup: hari • jam • menit • detik
+            lifecycleScope.launch {
+                while (isAdded) {
+                    val diff = (ramadhanStart.timeInMillis - System.currentTimeMillis()) / 1000
+                    if (diff <= 0) { cdBig.text = "Ramadhan telah tiba"; break }
+                    cdBig.text = "%d hari %02d:%02d:%02d lagi".format(
+                        diff / 86400, diff % 86400 / 3600, diff % 3600 / 60, diff % 60)
+                    delay(1000)
+                }
+            }
+        }
 
         // ── Akses cepat ──────────────────────────────────────────────────
         val cepatBox = ctx.sectionBox()
