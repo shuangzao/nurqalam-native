@@ -33,7 +33,7 @@ class DzikirFragment : Fragment() {
 
         root.addView(ctx.pageHeader(
             "Tasbih Digital", "Dzikir",
-            "Ketuk lingkaran untuk menghitung", R.drawable.ic3d_tasbih
+            "Ketuk lingkaran untuk menghitung", R.drawable.ic3d2_dzikir
         ))
 
         var index = repo.intGet("dzikir_index").coerceIn(0, bacaan.lastIndex)

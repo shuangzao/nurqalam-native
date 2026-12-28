@@ -33,7 +33,7 @@ class QuranFragment : Fragment() {
 
         root.addView(ctx.pageHeader(
             "Al-Qur'anul Karim", "Al-Qur'an",
-            "114 surah • Arab, latin & terjemahan Kemenag", R.drawable.ic3d_quran
+            "114 surah • Arab, latin & terjemahan Kemenag", R.drawable.ic3d2_quran
         ))
 
         // Basmalah ornament card
@@ -134,14 +134,13 @@ class QuranFragment : Fragment() {
             setPadding(0, ctx.dp(14), 0, ctx.dp(14))
             isClickable = true; isFocusable = true; pressScale()
             setOnClickListener { onClick() }
-            // Diamond number ornament
+            // Rosette bintang delapan emas
             addView(FrameLayout(ctx).apply {
                 layoutParams = LinearLayout.LayoutParams(ctx.dp(46), ctx.dp(46)).apply {
-                    rightMargin = ctx.dp(14)
+                    rightMargin = ctx.dp(12)
                 }
-                addView(View(ctx).apply {
-                    setBackgroundResource(R.drawable.bg_diamond)
-                    layoutParams = FrameLayout.LayoutParams(ctx.dp(34), ctx.dp(34), Gravity.CENTER)
+                addView(RosetteView(ctx).apply {
+                    layoutParams = FrameLayout.LayoutParams(ctx.dp(44), ctx.dp(44), Gravity.CENTER)
                 })
                 addView(TextView(ctx).apply {
                     text = "${s.nomor}"; textSize = 14f; gravity = Gravity.CENTER

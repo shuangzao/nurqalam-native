@@ -33,7 +33,7 @@ class QiblaFragment : Fragment(), SensorEventListener {
         val root = view.findViewById<LinearLayout>(R.id.root)
         val ctx = requireContext()
         root.addView(ctx.backBar("KEMBALI") { parentFragmentManager.popBackStack() })
-        root.addView(ctx.pageHeader("Kompas", "Arah Kiblat", null, R.drawable.ic3d_qibla))
+        root.addView(ctx.pageHeader("Kompas", "Arah Kiblat", null, R.drawable.ic3d2_kiblat))
         // Hitung bearing ke Ka'bah dari lokasi terakhir / bawaan Sumedang
         var lat = -6.85; var lon = 107.92; var place = "Sumedang (bawaan)"
         try {

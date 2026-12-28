@@ -123,7 +123,7 @@ class RamadhanFragment : Fragment() {
         headBox.addView(ctx.pageHeader(
             "Bulan Suci", "Ramadhan",
             "Puasa, tarawih, khatam, sedekah & amal — tersimpan di HP kamu",
-            R.drawable.ic3d_moon
+            R.drawable.ic3d2_puasa
         ))
         root.addView(headBox)
 
@@ -162,21 +162,21 @@ class RamadhanFragment : Fragment() {
         )
         val menu = listOf(
             MenuItem(
-                R.drawable.ic3d_moon, "Puasa",
+                R.drawable.ic3d2_puasa, "Puasa",
                 "$puasa dari 30 hari • streak terpanjang ${repo.longestStreak("puasa")} hari"
             ) { act.push(PuasaFragment()) },
             MenuItem(
-                R.drawable.ic3d_masjid, "Tarawih", "$tarawih dari 30 malam"
+                R.drawable.ic3d2_masjid, "Tarawih", "$tarawih dari 30 malam"
             ) { act.push(TarawihFragment()) },
             MenuItem(
-                R.drawable.ic3d_quran, "Khatam Qur'an",
+                R.drawable.ic3d2_buku, "Khatam Qur'an",
                 "$juz dari 30 juz" + if (juz >= 30) " — khatam" else " • sisa ${30 - juz} juz"
             ) { act.push(KhatamFragment()) },
             MenuItem(
-                R.drawable.ic3d_sedekah, "Sedekah", "Total ${rupiah(sedekah)}"
+                R.drawable.ic3d2_sedekah, "Sedekah", "Total ${rupiah(sedekah)}"
             ) { act.push(SedekahFragment()) },
             MenuItem(
-                R.drawable.ic3d_tasbih, "Amal Harian",
+                R.drawable.ic3d2_doa, "Amal Harian",
                 "Hari ini $amalHariIni dari ${AMAL_ITEMS.size} amal"
             ) { act.push(AmalFragment()) }
         )
@@ -207,7 +207,7 @@ class PuasaFragment : Fragment() {
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
     ): View = ramadhanScreen(
         inflater, container, "Ramadhan", "Puasa",
-        "Ketuk hari untuk menandai puasa selesai", R.drawable.ic3d_moon
+        "Ketuk hari untuk menandai puasa selesai", R.drawable.ic3d2_puasa
     ) { box, ctx, repo ->
         val stats = ctx.statRow(listOf("0" to "Selesai", "30" to "Sisa hari", "0" to "Streak"))
         box.addView(stats)
@@ -276,7 +276,7 @@ class TarawihFragment : Fragment() {
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
     ): View = ramadhanScreen(
         inflater, container, "Ramadhan", "Tarawih",
-        "Ketuk malam untuk menandai tarawih selesai", R.drawable.ic3d_masjid
+        "Ketuk malam untuk menandai tarawih selesai", R.drawable.ic3d2_masjid
     ) { box, ctx, repo ->
         val stats = ctx.statRow(listOf("0" to "Malam", "30" to "Sisa", "0" to "Streak"))
         box.addView(stats)
@@ -350,7 +350,7 @@ class KhatamFragment : Fragment() {
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
     ): View = ramadhanScreen(
         inflater, container, "Ramadhan", "Khatam Qur'an",
-        "Target 1 juz per hari selama Ramadhan", R.drawable.ic3d_quran
+        "Target 1 juz per hari selama Ramadhan", R.drawable.ic3d2_buku
     ) { box, ctx, repo ->
         // Ring progress besar
         val ringBox = FrameLayout(ctx).apply {
@@ -442,7 +442,7 @@ class SedekahFragment : Fragment() {
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
     ): View = ramadhanScreen(
         inflater, container, "Ramadhan", "Sedekah",
-        "Catat sedekahmu, sekecil apa pun", R.drawable.ic3d_sedekah
+        "Catat sedekahmu, sekecil apa pun", R.drawable.ic3d2_sedekah
     ) { box, ctx, repo ->
         val totalLabel = TextView(ctx).apply {
             textSize = 34f; fontFeatureSettings = "tnum"
@@ -546,7 +546,7 @@ class AmalFragment : Fragment() {
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
     ): View = ramadhanScreen(
         inflater, container, "Ramadhan", "Amal Harian",
-        "Checklist amal, centang yang sudah dikerjakan", R.drawable.ic3d_tasbih
+        "Checklist amal, centang yang sudah dikerjakan", R.drawable.ic3d2_doa
     ) { box, ctx, repo ->
         var offset = 0
         val progress = NoorProgress(ctx, max = AMAL_ITEMS.size).apply {

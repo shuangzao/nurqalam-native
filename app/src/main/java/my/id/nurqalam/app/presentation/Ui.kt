@@ -208,14 +208,25 @@ fun Context.sectionHeader(text: String, desc: String? = null): LinearLayout =
         }
         addView(LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            addView(View(context).apply {
-                setBackgroundColor(color(R.color.accent))
-                layoutParams = LinearLayout.LayoutParams(dp(18), dp(2)).apply { rightMargin = dp(10) }
+            addView(RosetteView(context).apply {
+                layoutParams = LinearLayout.LayoutParams(dp(20), dp(20)).apply { rightMargin = dp(9) }
+                floatBob()
             })
             addView(TextView(context).apply {
-                this.text = text; textSize = 20f; letterSpacing = -0.01f
+                this.text = text; textSize = 19f; letterSpacing = -0.01f
+                maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 setTextColor(color(R.color.text))
+            })
+            addView(View(context).apply {
+                setBackgroundColor(color(R.color.hairline))
+                layoutParams = LinearLayout.LayoutParams(0, maxOf(1, dp(1) / 2), 1f).apply {
+                    leftMargin = dp(12)
+                }
+            })
+            addView(TextView(context).apply {
+                text = "۞"; textSize = 13f; setTextColor(color(R.color.accent))
+                layoutParams = LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(8) }
             })
         })
         if (desc != null) addView(TextView(context).apply {
@@ -441,5 +452,33 @@ class RingView(ctx: Context) : View(ctx) {
         val rect = RectF(inset, inset, width - inset, height - inset)
         canvas.drawArc(rect, 0f, 360f, false, track)
         canvas.drawArc(rect, -90f, 360f * progress, false, arc)
+    }
+}
+
+// ── Rosette bintang delapan (ornamen nomor surah) ────────────────────────
+class RosetteView(ctx: Context) : View(ctx) {
+    private val gold = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE; strokeWidth = ctx.dp(1).toFloat() * 1.4f
+        color = ctx.color(R.color.accent)
+    }
+    private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL; color = ctx.color(R.color.accent_soft)
+    }
+    override fun onDraw(canvas: Canvas) {
+        val cx = width / 2f; val cy = height / 2f
+        val rOut = minOf(cx, cy) - gold.strokeWidth
+        val rIn = rOut * 0.72f
+        val path = android.graphics.Path()
+        for (i in 0 until 16) {
+            val r = if (i % 2 == 0) rOut else rIn
+            val a = Math.PI * i / 8 - Math.PI / 2
+            val x = cx + (r * kotlin.math.cos(a)).toFloat()
+            val y = cy + (r * kotlin.math.sin(a)).toFloat()
+            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        }
+        path.close()
+        canvas.drawPath(path, fill)
+        canvas.drawPath(path, gold)
+        canvas.drawCircle(cx, cy, rOut * 0.58f, gold)
     }
 }

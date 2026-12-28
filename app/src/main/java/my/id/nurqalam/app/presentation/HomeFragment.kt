@@ -43,7 +43,7 @@ class HomeFragment : Fragment() {
         appBarBox.addView(LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             addView(ImageView(ctx).apply {
-                setImageResource(R.drawable.ic3d_quran)
+                setImageResource(R.drawable.ic3d2_quran)
                 scaleType = ImageView.ScaleType.FIT_CENTER
                 layoutParams = LinearLayout.LayoutParams(ctx.dp(46), ctx.dp(46))
                 floatBob()
@@ -88,14 +88,14 @@ class HomeFragment : Fragment() {
         root.addView(cepatBox)
         cepatBox.addView(ctx.sectionHeader("Akses Cepat"))
         cepatBox.addView(ctx.featureGrid(listOf(
-            Feature(R.drawable.ic3d_quran, "Al-Qur'an") { act.push(QuranFragment()) },
-            Feature(R.drawable.ic3d_qibla, "Kiblat") { act.push(QiblaFragment()) },
-            Feature(R.drawable.ic3d_tasbih, "Dzikir") { act.push(DzikirFragment()) },
-            Feature(R.drawable.ic3d_moon, "Ramadhan") { act.push(RamadhanFragment()) },
-            Feature(R.drawable.ic3d_masjid, "Sholat") { act.push(TrackerFragment.newInstance("sholat")) },
-            Feature(R.drawable.ic3d_sedekah, "Zakat") { act.push(MoreFragment()) },
-            Feature(R.drawable.ic3d_alarm, "Murottal") { act.push(RadioFragment()) },
-            Feature(R.drawable.ic3d_calendar, "Semua Fitur") { act.push(LibraryFragment()) }
+            Feature(R.drawable.ic3d2_quran, "Al-Qur'an") { act.push(QuranFragment()) },
+            Feature(R.drawable.ic3d2_kiblat, "Kiblat") { act.push(QiblaFragment()) },
+            Feature(R.drawable.ic3d2_dzikir, "Dzikir") { act.push(DzikirFragment()) },
+            Feature(R.drawable.ic3d2_puasa, "Ramadhan") { act.push(RamadhanFragment()) },
+            Feature(R.drawable.ic3d2_sholat, "Sholat") { act.push(TrackerFragment.newInstance("sholat")) },
+            Feature(R.drawable.ic3d2_zakat, "Zakat") { act.push(ZakatFragment()) },
+            Feature(R.drawable.ic3d2_radio, "Murottal") { act.push(RadioFragment()) },
+            Feature(R.drawable.ic3d2_buku, "Semua Fitur") { act.push(LibraryFragment()) }
         )))
 
         // ── Lanjutkan membaca ────────────────────────────────────────────
@@ -105,7 +105,7 @@ class HomeFragment : Fragment() {
         lanjut.isClickable = true; lanjut.pressScale()
         lanjut.setOnClickListener { act.push(QuranFragment()) }
         lanjut.addView(ImageView(ctx).apply {
-            setImageResource(R.drawable.ic3d_quran)
+            setImageResource(R.drawable.ic3d2_quran)
             scaleType = ImageView.ScaleType.FIT_CENTER
             layoutParams = LinearLayout.LayoutParams(ctx.dp(52), ctx.dp(52)).apply { rightMargin = ctx.dp(12) }
             floatBob()
@@ -218,7 +218,7 @@ class HomeFragment : Fragment() {
                         layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
                     })
                     addView(ImageView(ctx).apply {
-                        setImageResource(R.drawable.ic3d_masjid)
+                        setImageResource(R.drawable.ic3d2_masjid)
                         scaleType = ImageView.ScaleType.FIT_CENTER
                         layoutParams = LinearLayout.LayoutParams(ctx.dp(44), ctx.dp(44))
                     })
