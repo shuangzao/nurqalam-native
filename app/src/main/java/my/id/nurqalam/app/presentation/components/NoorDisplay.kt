@@ -161,7 +161,7 @@ class NoorStatPill(ctx: Context, value: String, label: String) : LinearLayout(ct
 /** Baris tiga pill statistik sejajar. */
 fun Context.statRow(stats: List<Pair<String, String>>): LinearLayout =
     LinearLayout(this).apply {
-        orientation = HORIZONTAL
+        orientation = LinearLayout.HORIZONTAL
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
             leftMargin = -dp(4); rightMargin = -dp(4); bottomMargin = dp(14)
         }
