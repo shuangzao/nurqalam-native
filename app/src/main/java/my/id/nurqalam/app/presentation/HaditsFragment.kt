@@ -211,7 +211,7 @@ class HaditsFragment : Fragment() {
             }
         }
         hero.addView(ctx.ornament())
-        hero.addView(ctx.eyebrow("HR. $kitab No. $nomor").apply { gravity = Gravity.CENTER })
+        hero.addView(ctx.eyebrow("Hadits Pilihan").apply { gravity = Gravity.CENTER })
         hero.addView(heroArab); hero.addView(heroArti); hero.addView(heroSumber)
         hero.addView(LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -631,7 +631,7 @@ class HaditsDetailFragment : Fragment() {
         root.addView(ctx.backBar("KEMBALI") { parentFragmentManager.popBackStack() })
         val hero = ctx.heroCard()
         hero.transitionName = "hadits_pilihan"
-        hero.addView(ctx.eyebrow("Hadits Pilihan").apply { gravity = Gravity.CENTER })
+        hero.addView(ctx.eyebrow("HR. $kitab No. $nomor").apply { gravity = Gravity.CENTER })
         if (arab.isNotBlank()) hero.addView(TextView(ctx).apply {
             text = arab; textSize = 26f; gravity = Gravity.CENTER
             setLineSpacing(0f, 1.75f)
