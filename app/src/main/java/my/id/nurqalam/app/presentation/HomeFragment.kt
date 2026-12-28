@@ -27,7 +27,9 @@ import my.id.nurqalam.app.data.AdhanScheduler
 import my.id.nurqalam.app.data.Repository
 import my.id.nurqalam.app.data.SahurAlarm
 import my.id.nurqalam.app.domain.RamadhanLock
+import my.id.nurqalam.app.presentation.components.NoorProgress
 import my.id.nurqalam.app.presentation.components.NoorSwitch
+import my.id.nurqalam.app.presentation.components.noorBg
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -373,64 +375,185 @@ class HomeFragment : Fragment() {
                 }
                 detailBox.addView(card)
 
-                // Buka puasa + alarm sahur: hanya saat Ramadhan / uji coba,
-                // di luar itu section ini hilang dari beranda.
+                // Buka puasa + alarm sahur: hero nyaman, segmen waktu,
+                // progres puasa hari ini, sahur satu baris rapi.
                 val maghrib = day.times.firstOrNull { it.first == "Maghrib" }?.second
                 val imsak = day.times.firstOrNull { it.first == "Imsak" }?.second
                 if (repo.ramadhanVisible() && (maghrib != null || imsak != null)) {
                     detailBox.addView(ctx.sectionHeader("Ramadhan"))
-                    val alat = ctx.card()
+                    fun menitDari(hm: String): Int {
+                        val p = hm.split(":")
+                        return p[0].toInt() * 60 + p[1].toInt()
+                    }
+                    fun fmtMenit(m: Int) =
+                        "%02d:%02d".format((m / 60) % 24, m % 60)
                     if (maghrib != null) {
-                        alat.addView(ctx.eyebrow("Countdown buka puasa • Maghrib $maghrib"))
-                        val bukaText = TextView(ctx).apply {
-                            textSize = 30f; fontFeatureSettings = "tnum"
-                            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                            setTextColor(ctx.color(R.color.text))
-                            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ctx.dp(6) }
+                        val hero = ctx.heroCard()
+                        hero.addView(ctx.eyebrow(
+                            "Buka Puasa • Maghrib $maghrib").apply {
+                            gravity = Gravity.CENTER
+                        })
+                        val segRow = LinearLayout(ctx).apply {
+                            orientation = LinearLayout.HORIZONTAL
+                            gravity = Gravity.CENTER
+                            layoutParams = LinearLayout.LayoutParams(-1, -2)
+                                .apply { topMargin = ctx.dp(12) }
                         }
-                        alat.addView(bukaText)
+                        fun segmen(label: String): TextView {
+                            val angka = TextView(ctx).apply {
+                                text = "00"; textSize = 40f
+                                gravity = Gravity.CENTER
+                                fontFeatureSettings = "tnum"
+                                includeFontPadding = false
+                                typeface = Typeface.create(
+                                    "sans-serif-medium", Typeface.NORMAL)
+                                setTextColor(ctx.color(R.color.text))
+                            }
+                            segRow.addView(LinearLayout(ctx).apply {
+                                orientation = LinearLayout.VERTICAL
+                                gravity = Gravity.CENTER_HORIZONTAL
+                                background = ctx.noorBg(
+                                    R.color.emerald_deep, 18, R.color.emerald)
+                                setPadding(ctx.dp(8), ctx.dp(12),
+                                    ctx.dp(8), ctx.dp(10))
+                                layoutParams = LinearLayout.LayoutParams(
+                                    0, -2, 1f).apply {
+                                    leftMargin = ctx.dp(4)
+                                    rightMargin = ctx.dp(4)
+                                }
+                                addView(angka)
+                                addView(TextView(ctx).apply {
+                                    text = label; textSize = 11f
+                                    gravity = Gravity.CENTER
+                                    letterSpacing = 0.12f
+                                    setTextColor(0xFFBFE3D2.toInt())
+                                    layoutParams = LinearLayout.LayoutParams(
+                                        -1, -2).apply { topMargin = ctx.dp(4) }
+                                })
+                            })
+                            return angka
+                        }
+                        val segJam = segmen("JAM")
+                        val segMenit = segmen("MENIT")
+                        val segDetik = segmen("DETIK")
+                        hero.addView(segRow)
+                        val statusBuka = TextView(ctx).apply {
+                            textSize = 13.5f; gravity = Gravity.CENTER
+                            setTextColor(0xFFBFE3D2.toInt())
+                            layoutParams = LinearLayout.LayoutParams(-1, -2)
+                                .apply { topMargin = ctx.dp(14) }
+                        }
+                        hero.addView(statusBuka)
+                        val progresPuasa = NoorProgress(ctx, max = 1000).apply {
+                            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(8))
+                                .apply { topMargin = ctx.dp(10) }
+                        }
+                        hero.addView(progresPuasa)
+                        if (imsak != null) hero.addView(
+                            LinearLayout(ctx).apply {
+                                orientation = LinearLayout.HORIZONTAL
+                                layoutParams = LinearLayout.LayoutParams(-1, -2)
+                                    .apply { topMargin = ctx.dp(8) }
+                                addView(TextView(ctx).apply {
+                                    text = "Imsak $imsak"; textSize = 12f
+                                    fontFeatureSettings = "tnum"
+                                    setTextColor(0xFFBFE3D2.toInt())
+                                    layoutParams = LinearLayout.LayoutParams(
+                                        0, -2, 1f)
+                                })
+                                addView(TextView(ctx).apply {
+                                    text = "Maghrib $maghrib"; textSize = 12f
+                                    fontFeatureSettings = "tnum"
+                                    gravity = Gravity.END
+                                    setTextColor(0xFFBFE3D2.toInt())
+                                    layoutParams = LinearLayout.LayoutParams(
+                                        0, -2, 1f)
+                                })
+                            })
+                        detailBox.addView(hero)
                         lifecycleScope.launch {
                             while (isAdded) {
+                                val now = Calendar.getInstance()
                                 val target = Calendar.getInstance().apply {
-                                    set(Calendar.HOUR_OF_DAY, maghrib.split(":")[0].toInt())
-                                    set(Calendar.MINUTE, maghrib.split(":")[1].toInt())
+                                    set(Calendar.HOUR_OF_DAY,
+                                        maghrib.split(":")[0].toInt())
+                                    set(Calendar.MINUTE,
+                                        maghrib.split(":")[1].toInt())
                                     set(Calendar.SECOND, 0)
                                 }.timeInMillis
-                                val diff = (target - System.currentTimeMillis()) / 1000
-                                bukaText.text = if (diff <= 0) "Sudah waktu berbuka"
-                                    else "%d jam %02d menit %02d detik"
-                                        .format(diff / 3600, diff % 3600 / 60, diff % 60)
-                                if (diff <= 0) break
+                                val diff = (target -
+                                    System.currentTimeMillis()) / 1000
+                                if (diff <= 0) {
+                                    segJam.text = "00"; segMenit.text = "00"
+                                    segDetik.text = "00"
+                                    statusBuka.text =
+                                        "Sudah waktu berbuka, selamat berbuka"
+                                    progresPuasa.progress = 1000
+                                    break
+                                }
+                                segJam.text = "%02d".format(diff / 3600)
+                                segMenit.text = "%02d".format(diff % 3600 / 60)
+                                segDetik.text = "%02d".format(diff % 60)
+                                statusBuka.text =
+                                    "Menuju adzan Maghrib, tetap semangat"
+                                if (imsak != null) {
+                                    val mulai = menitDari(imsak) * 60
+                                    val selesai = menitDari(maghrib) * 60
+                                    val kini = now.get(Calendar.HOUR_OF_DAY) *
+                                        3600 + now.get(Calendar.MINUTE) * 60 +
+                                        now.get(Calendar.SECOND)
+                                    progresPuasa.progress =
+                                        ((kini - mulai) * 1000 /
+                                            maxOf(1, selesai - mulai))
+                                            .coerceIn(0, 1000)
+                                }
                                 delay(1000)
                             }
                         }
                     }
                     if (imsak != null) {
-                        if (maghrib != null) alat.addView(ctx.hairline())
-                        alat.addView(LinearLayout(ctx).apply {
-                            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-                            setPadding(0, ctx.dp(12), 0, ctx.dp(4))
+                        val sahurCard = ctx.card()
+                        val alarmMenit = menitDari(imsak) - 30
+                        sahurCard.addView(LinearLayout(ctx).apply {
+                            orientation = LinearLayout.HORIZONTAL
+                            gravity = Gravity.CENTER_VERTICAL
+                            addView(ImageView(ctx).apply {
+                                setImageResource(R.drawable.ic3d3_pagi_petang)
+                                layoutParams = LinearLayout.LayoutParams(
+                                    ctx.dp(46), ctx.dp(46)).apply {
+                                    rightMargin = ctx.dp(14)
+                                }
+                            })
                             addView(LinearLayout(ctx).apply {
                                 orientation = LinearLayout.VERTICAL
                                 layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+                                    .apply { rightMargin = ctx.dp(10) }
                                 addView(TextView(ctx).apply {
                                     text = "Alarm Sahur"; textSize = 16f
-                                    typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                                    typeface = Typeface.create(
+                                        "sans-serif-medium", Typeface.NORMAL)
                                     setTextColor(ctx.color(R.color.text))
                                 })
                                 addView(TextView(ctx).apply {
-                                    text = "Berbunyi 30 menit sebelum imsak ($imsak)"
-                                    textSize = 13f; setTextColor(ctx.color(R.color.muted))
+                                    text = "Berbunyi ${fmtMenit(alarmMenit)} • " +
+                                        "30 menit sebelum imsak $imsak"
+                                    textSize = 13f
+                                    setLineSpacing(0f, 1.45f)
+                                    setTextColor(ctx.color(R.color.muted))
+                                    layoutParams = LinearLayout.LayoutParams(
+                                        -1, -2).apply { topMargin = ctx.dp(3) }
                                 })
                             })
-                            addView(NoorSwitch(ctx, repo.trackerGet("alarm_sahur")) { v ->
+                            addView(NoorSwitch(ctx,
+                                repo.trackerGet("alarm_sahur")) { v ->
                                 repo.trackerSet("alarm_sahur", v)
                                 SahurAlarm.schedule(ctx, imsak, v)
                             })
                         })
-                        if (repo.trackerGet("alarm_sahur")) SahurAlarm.schedule(ctx, imsak, true)
+                        if (repo.trackerGet("alarm_sahur"))
+                            SahurAlarm.schedule(ctx, imsak, true)
+                        detailBox.addView(sahurCard)
                     }
-                    detailBox.addView(alat)
                 }
                 detailBox.addView(ctx.tonalButton("Muat ulang jadwal") { act.show(HomeFragment()) })
                 detailBox.addView(ctx.sub("Kemenag RI • 5 waktu"))
