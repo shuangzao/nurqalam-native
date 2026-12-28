@@ -1456,7 +1456,7 @@ class KalenderFragment : Fragment() {
             (12 to 10) to "Idul Adha"
         )
         val hariIni = java.time.chrono.HijrahDate.now()
-        var tampil = hariIni.withDayOfMonth(1)
+        var tampil = hariIni.with(java.time.temporal.ChronoField.DAY_OF_MONTH, 1) as java.time.chrono.HijrahDate
         var terpilih: java.time.chrono.HijrahDate = hariIni
 
         val hero = ctx.heroCard()
@@ -1535,7 +1535,7 @@ class KalenderFragment : Fragment() {
             // Header hari
             gridBox.addView(LinearLayout(ctx).apply {
                 orientation = LinearLayout.HORIZONTAL
-                hariNama.forEach { h ->
+                for (h in hariNama) {
                     addView(TextView(ctx).apply {
                         text = h; textSize = 12f; gravity = Gravity.CENTER
                         typeface = Typeface.create(
@@ -1561,10 +1561,10 @@ class KalenderFragment : Fragment() {
                     }
                     val nomorHari = if (minggu == 0 && kolom < offset) 0 else hari
                     if (nomorHari in 1..jumlahHari) {
-                        val tanggal = tampil.withDayOfMonth(nomorHari)
+                        val tanggal = tampil.with(java.time.temporal.ChronoField.DAY_OF_MONTH, nomorHari.toLong()) as java.time.chrono.HijrahDate
                         val isToday = tanggal == hariIni
                         val isSel = tanggal == terpilih
-                        val adaPeristiwa = peristiwa.containsKey(m to nomorHari)
+                        val adaPeristiwa = peristiwa.containsKey(Pair(m, nomorHari))
                         if (isSel) cell.setBackgroundResource(
                             R.drawable.bg_circle_accent)
                         else if (isToday) cell.setBackgroundResource(
@@ -1619,7 +1619,7 @@ class KalenderFragment : Fragment() {
             detail.addView(ctx.sub(fmtGreg(terpilih)))
             val pm = terpilih.get(java.time.temporal.ChronoField.MONTH_OF_YEAR)
             val pd = terpilih.get(java.time.temporal.ChronoField.DAY_OF_MONTH)
-            peristiwa[pm to pd]?.let { nama ->
+            peristiwa[Pair(pm, pd)]?.let { nama ->
                 detail.addView(TextView(ctx).apply {
                     text = nama; textSize = 15f
                     typeface = Typeface.create(
@@ -1641,7 +1641,7 @@ class KalenderFragment : Fragment() {
         root.addView(gridCard)
         root.addView(detail)
         root.addView(NoorButton(ctx, "Kembali ke Bulan Ini", NoorButtonStyle.TONAL) {
-            tampil = hariIni.withDayOfMonth(1); terpilih = hariIni; render()
+            tampil = hariIni.with(java.time.temporal.ChronoField.DAY_OF_MONTH, 1) as java.time.chrono.HijrahDate; terpilih = hariIni; render()
         }.apply {
             layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(50))
         })
