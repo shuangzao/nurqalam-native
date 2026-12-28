@@ -18,7 +18,7 @@ class AssetsWorker(ctx: Context, params: WorkerParameters) :
         try {
             setProgressAsync(
                 workDataOf(
-                    "percent" to 0, "detail" to "Memulai…",
+                    "percent" to 0f, "detail" to "Memulai…",
                     "label" to "Menghubungi server aset…"
                 )
             )
@@ -32,7 +32,7 @@ class AssetsWorker(ctx: Context, params: WorkerParameters) :
             SettingsStore.setAssetsComplete(applicationContext, true)
             Result.success(
                 workDataOf(
-                    "percent" to 100,
+                    "percent" to 100f,
                     "detail" to "Konten + 6.236 audio ayat terinstal",
                     "label" to "Selesai. NurQalam 100% offline."
                 )
