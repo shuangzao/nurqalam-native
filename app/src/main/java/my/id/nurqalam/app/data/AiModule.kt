@@ -93,6 +93,29 @@ object AiModule {
      * Body minimal model+messages di sisi Worker: gateway SubQ menolak
      * parameter tambahan seperti max_tokens/stream.
      */
+    /** Cache jawaban: pertanyaan sama = kilat, hemat token. */
+    fun cachedReply(ctx: Context, key: String): String? =
+        ctx.getSharedPreferences("ai_cache", Context.MODE_PRIVATE)
+            .getString(key, null)
+
+    fun cacheReply(ctx: Context, key: String, reply: String) {
+        val prefs = ctx.getSharedPreferences("ai_cache", Context.MODE_PRIVATE)
+        val e = prefs.edit().putString(key, reply)
+        if (prefs.all.size > 60) prefs.all.keys.take(20)
+            .forEach { e.remove(it) }
+        e.apply()
+    }
+
+    /** Panaskan koneksi Worker saat chat dibuka: request pertama cepat. */
+    fun warmup() {
+        runCatching {
+            val c = URL("https://nurqalam-ai.dadanhidayt0.workers.dev/health")
+                .openConnection() as HttpURLConnection
+            c.connectTimeout = 8000; c.readTimeout = 8000
+            c.inputStream.use { it.readBytes() }
+        }
+    }
+
     fun chat(ctx: Context, messages: List<Pair<String, String>>): String {
         val body = JSONObject().put("messages", JSONArray().apply {
             messages.forEach { (role, content) ->
