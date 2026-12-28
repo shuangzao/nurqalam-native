@@ -36,7 +36,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Tanya AI — fitur terpisah (modul diunduh sekali dari repo release).
+ * Tanya Nura — fitur terpisah (modul diunduh sekali dari repo release).
  * Halaman khusus full-screen: TANPA bottom nav, kosong bersih.
  * AI terhubung harness: aplikasi mencari konten NurQalam (Qur'an,
  * hadits, panduan, doa), AI menjawab dengan sitasi + tag aksi yang
@@ -102,9 +102,9 @@ class AiChatFragment : Fragment() {
             }
             riseIn()
         })
-        root.addView(ctx.title("Tanya AI", 32f).apply { gravity = Gravity.CENTER })
+        root.addView(ctx.title("Tanya Nura", 32f).apply { gravity = Gravity.CENTER })
         root.addView(ctx.sub(
-            "Chat AI Islami yang membaca konten NurQalam. " +
+            "Nura, asisten AI NurQalam, membaca konten aplikasi. " +
                 "Fitur terpisah — unduh sekali, sesudah itu langsung pakai."
         ).apply { gravity = Gravity.CENTER })
         val fitur = listOf(
@@ -135,7 +135,7 @@ class AiChatFragment : Fragment() {
                     withContext(Dispatchers.IO) {
                         AiModule.download(ctx) { done, total ->
                             activity?.runOnUiThread {
-                                status.showBytes(done, total, "Mengunduh modul Tanya AI…")
+                                status.showBytes(done, total, "Mengunduh modul Tanya Nura…")
                             }
                         }
                     }
@@ -198,7 +198,7 @@ class AiChatFragment : Fragment() {
                 leftMargin = ctx.dp(10)
             }
             addView(TextView(ctx).apply {
-                text = "Tanya AI"; textSize = 18f
+                text = "Tanya Nura"; textSize = 18f
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 setTextColor(ctx.color(R.color.text))
             })
@@ -210,7 +210,7 @@ class AiChatFragment : Fragment() {
                     layoutParams = LinearLayout.LayoutParams(ctx.dp(7), ctx.dp(7))
                 })
                 addView(TextView(ctx).apply {
-                    text = "Siap membantu"
+                    text = "Asisten AI NurQalam • siap membantu"
                     textSize = 12f; setTextColor(ctx.color(R.color.muted))
                     maxLines = 1
                     ellipsize = android.text.TextUtils.TruncateAt.END
@@ -376,7 +376,7 @@ class AiChatFragment : Fragment() {
 
     private fun showMenu() {
         val ctx = requireContext()
-        NoorSheet(ctx, "Tanya AI", "Modul terpisah • versi ${AiModule.pack(ctx)?.version ?: 1}")
+        NoorSheet(ctx, "Tanya Nura", "Modul terpisah • versi ${AiModule.pack(ctx)?.version ?: 1}")
             .tonal("Pengaturan Chat") { showSettings() }
             .tonal("Bersihkan Chat") {
                 AiModule.clearHistory(ctx)
@@ -389,13 +389,13 @@ class AiChatFragment : Fragment() {
                         withContext(Dispatchers.IO) {
                             AiModule.download(ctx) { _, _ -> }
                         }
-                    }.onSuccess { view?.snack("Modul Tanya AI diperbarui") }
+                    }.onSuccess { view?.snack("Modul Tanya Nura diperbarui") }
                         .onFailure { view?.snack("Gagal memperbarui modul") }
                 }
             }
             .tonal("Hapus Modul AI") {
                 NoorSheet(ctx, "Hapus Modul AI?",
-                    "Fitur Tanya AI dan riwayat chat akan dihapus dari perangkat.")
+                    "Fitur Tanya Nura dan riwayat chat akan dihapus dari perangkat.")
                     .primary("Ya, Hapus") {
                         AiModule.remove(ctx)
                         history.clear(); saved.clear()
@@ -488,7 +488,7 @@ class AiChatFragment : Fragment() {
                 layoutParams = LinearLayout.LayoutParams(ctx.dp(26), ctx.dp(26))
             })
             addView(TextView(ctx).apply {
-                text = "Tanya AI"; textSize = 13f
+                text = "Nura"; textSize = 13f
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 setTextColor(ctx.color(R.color.accent))
                 layoutParams = LinearLayout.LayoutParams(-2, -2).apply {
@@ -905,7 +905,7 @@ class AiChatFragment : Fragment() {
                 val instruction = pack?.harnessInstruction?.ifBlank { null }
                     ?: "Kutip label referensi persis. Tag [[buka:kiblat]] untuk navigasi, [[saran:...]] saran lanjutan."
                 val sp = aiPrefs()
-                val styleNote = "Bicara natural seperti manusia yang hangat dan paham: " +
+                val styleNote = "Kamu Nura, asisten AI NurQalam. Bicara natural seperti manusia yang hangat dan paham: " +
                     "langsung ke inti, jangan kaku, jangan template 'Berikut adalah', " +
                     "jangan menyebut diri AI, variasi kalimat, empati seperlunya, " +
                     "markdown seperlunya saja (tebal untuk poin penting, daftar bila memang " +
