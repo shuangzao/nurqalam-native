@@ -175,14 +175,14 @@ class HaditsFragment : Fragment() {
         }, 0)
         val heroArab = TextView(ctx).apply {
             textSize = 20f; gravity = Gravity.CENTER
-            setLineSpacing(0f, 1.6f)
+            setLineSpacing(0f, 1.45f)
             setTextColor(ctx.color(R.color.text))
             maxLines = 2
             ellipsize = android.text.TextUtils.TruncateAt.END
         }
         val heroArti = TextView(ctx).apply {
             textSize = 15f; gravity = Gravity.CENTER
-            setLineSpacing(0f, 1.5f)
+            setLineSpacing(0f, 1.38f)
             typeface = Typeface.create("serif", Typeface.ITALIC)
             setTextColor(0xFFE8F2EC.toInt())
             maxLines = 3
@@ -401,7 +401,7 @@ class HaditsFragment : Fragment() {
             card.addView(TextView(ctx).apply {
                 text = h.arab; textSize = 21f
                 typeface = ctx.arabTypeface()
-                setLineSpacing(0f, 1.9f)
+                setLineSpacing(0f, 1.45f)
                 setTextColor(ctx.color(R.color.text))
                 layoutParams = LinearLayout.LayoutParams(-1, -2)
                     .apply { topMargin = ctx.dp(12) }
@@ -410,7 +410,7 @@ class HaditsFragment : Fragment() {
         }
         card.addView(TextView(ctx).apply {
             text = h.arti; textSize = 15.5f
-            setLineSpacing(0f, 1.6f)
+            setLineSpacing(0f, 1.45f)
             setTextColor(ctx.color(R.color.muted))
         })
         card.addView(LinearLayout(ctx).apply {
@@ -634,7 +634,7 @@ class HaditsDetailFragment : Fragment() {
         hero.addView(ctx.eyebrow("HR. $kitab No. $nomor").apply { gravity = Gravity.CENTER })
         if (arab.isNotBlank()) hero.addView(TextView(ctx).apply {
             text = arab; textSize = 26f; gravity = Gravity.CENTER
-            setLineSpacing(0f, 1.75f)
+            setLineSpacing(0f, 1.45f)
             setTextColor(ctx.color(R.color.text))
             layoutParams = LinearLayout.LayoutParams(-1, -2)
                 .apply { topMargin = ctx.dp(10) }
@@ -642,7 +642,7 @@ class HaditsDetailFragment : Fragment() {
         hero.addView(ctx.ornament())
         hero.addView(TextView(ctx).apply {
             text = "“$arti”"; textSize = 18f; gravity = Gravity.CENTER
-            setLineSpacing(0f, 1.65f)
+            setLineSpacing(0f, 1.45f)
             typeface = Typeface.create("serif", Typeface.ITALIC)
             setTextColor(0xFFE8F2EC.toInt())
         })

@@ -363,7 +363,7 @@ class GuideFragment : Fragment() {
                     })
                     addView(TextView(ctx).apply {
                         text = p; textSize = fontSp
-                        setLineSpacing(0f, 1.6f)
+                        setLineSpacing(0f, 1.45f)
                         setTextColor(ctx.color(R.color.text))
                         layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
                     }.also { bodyViews += it })
@@ -1529,7 +1529,7 @@ class BookmarkFragment : Fragment() {
                         card.addView(TextView(ctx).apply {
                             text = ayat.arab; textSize = 24f
                             gravity = Gravity.END
-                            setLineSpacing(0f, 1.65f)
+                            setLineSpacing(0f, 1.45f)
                             maxLines = 2
                             ellipsize = android.text.TextUtils.TruncateAt.END
                             setTextColor(ctx.color(R.color.text))
@@ -1539,7 +1539,7 @@ class BookmarkFragment : Fragment() {
                         card.addView(ctx.ornament())
                         card.addView(TextView(ctx).apply {
                             text = ayat.arti; textSize = 14.5f
-                            setLineSpacing(0f, 1.55f)
+                            setLineSpacing(0f, 1.38f)
                             maxLines = 3
                             ellipsize = android.text.TextUtils.TruncateAt.END
                             setTextColor(ctx.color(R.color.muted))
@@ -1589,7 +1589,7 @@ class CariAyatFragment : Fragment() {
                                 setOnClickListener { act.push(SurahFragment.newInstance(hit.surah, hit.ayat)) } }
                             card.addView(ctx.title("${hit.nama} ${hit.surah}:${hit.ayat}", 16f))
                             card.addView(TextView(ctx).apply { text = hit.teks; textSize = 15f
-                                setTextColor(ContextCompat.getColor(ctx, R.color.muted)); setLineSpacing(0f, 1.4f) })
+                                setTextColor(ContextCompat.getColor(ctx, R.color.muted)); setLineSpacing(0f, 1.32f) })
                             box.addView(card)
                         }
                     }
@@ -1612,7 +1612,7 @@ class AsmaFragment : Fragment() {
         val hero = ctx.heroCard()
         val heroArab = TextView(ctx).apply {
             textSize = 52f; gravity = Gravity.CENTER
-            setLineSpacing(0f, 1.5f)
+            setLineSpacing(0f, 1.38f)
             setTextColor(ctx.color(R.color.text))
         }
         val heroLatin = TextView(ctx).apply {
@@ -1722,7 +1722,7 @@ class AsmaFragment : Fragment() {
                         text = asma.arab; textSize = 25f
                         gravity = Gravity.CENTER
                         typeface = ctx.arabTypeface()
-                        setLineSpacing(0f, 1.6f); maxLines = 1
+                        setLineSpacing(0f, 1.45f); maxLines = 1
                         ellipsize = android.text.TextUtils.TruncateAt.END
                         setTextColor(ctx.color(R.color.text))
                     })
@@ -2290,12 +2290,12 @@ class GuideDetailFragment : Fragment() {
         hero.transitionName = "guide_section_$i"
         hero.addView(ctx.eyebrow("${guide.judul} • Bagian ${i + 1} dari ${guide.isi.size}"))
         hero.addView(TextView(ctx).apply {
-            text = judul; textSize = 28f; setLineSpacing(0f, 1.2f)
+            text = judul; textSize = 28f; setLineSpacing(0f, 1.20f)
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             setTextColor(ctx.color(R.color.text))
         })
         hero.addView(TextView(ctx).apply {
-            text = guide.desc; textSize = 14f; setLineSpacing(0f, 1.5f)
+            text = guide.desc; textSize = 14f; setLineSpacing(0f, 1.38f)
             setTextColor(0xFFBFE3D2.toInt())
             layoutParams = LinearLayout.LayoutParams(-1, -2)
                 .apply { topMargin = ctx.dp(6) }
@@ -2316,7 +2316,7 @@ class GuideDetailFragment : Fragment() {
                             .apply { topMargin = ctx.dp(10); rightMargin = ctx.dp(12) }
                     })
                     addView(TextView(ctx).apply {
-                        text = p; textSize = 16.5f; setLineSpacing(0f, 1.65f)
+                        text = p; textSize = 16.5f; setLineSpacing(0f, 1.45f)
                         setTextColor(ctx.color(R.color.text))
                         layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
                     })

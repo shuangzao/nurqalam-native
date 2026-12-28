@@ -80,7 +80,7 @@ class MoreFragment : Fragment() {
         root.addView(ctx.ornament())
         root.addView(TextView(ctx).apply {
             text = "\"Sebaik-baik kalian adalah yang belajar Al-Qur'an dan mengajarkannya.\" — HR. Bukhari"
-            textSize = 14f; gravity = Gravity.CENTER; setLineSpacing(0f, 1.55f)
+            textSize = 14f; gravity = Gravity.CENTER; setLineSpacing(0f, 1.38f)
             typeface = Typeface.create("serif", Typeface.ITALIC)
             setTextColor(ctx.color(R.color.muted))
             setPadding(ctx.dp(6), ctx.dp(4), ctx.dp(6), 0)
@@ -184,12 +184,12 @@ class DoaFragment : Fragment() {
                 card.addView(ctx.arabText(doa.arab, 26f))
                 card.addView(ctx.ornament())
                 card.addView(TextView(ctx).apply {
-                    text = doa.latin; textSize = 14f; setLineSpacing(0f, 1.5f)
+                    text = doa.latin; textSize = 14f; setLineSpacing(0f, 1.38f)
                     typeface = Typeface.create("sans-serif", Typeface.ITALIC)
                     setTextColor(ctx.color(R.color.accent))
                 })
                 card.addView(TextView(ctx).apply {
-                    text = doa.arti; textSize = 14f; setLineSpacing(0f, 1.55f)
+                    text = doa.arti; textSize = 14f; setLineSpacing(0f, 1.38f)
                     setTextColor(ctx.color(R.color.muted))
                     layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(6) }
                 })

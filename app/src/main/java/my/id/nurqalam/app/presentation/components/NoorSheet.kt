@@ -38,7 +38,7 @@ class NoorSheet(ctx: Context, title: String, body: String? = null) {
             }
         })
         if (body != null) addView(TextView(ctx).apply {
-            text = body; textSize = 15f; setLineSpacing(0f, 1.5f)
+            text = body; textSize = 15f; setLineSpacing(0f, 1.38f)
             setTextColor(ctx.color(R.color.muted))
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
                 bottomMargin = ctx.dp(20)

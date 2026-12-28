@@ -178,7 +178,7 @@ class AiChatFragment : Fragment() {
                 "Token AI tidak ada di aplikasi."
             textSize = 12.5f; gravity = Gravity.CENTER
             setTextColor(ctx.color(R.color.muted))
-            setLineSpacing(0f, 1.45f)
+            setLineSpacing(0f, 1.35f)
             setPadding(ctx.dp(12), ctx.dp(6), ctx.dp(12), 0)
         })
         return scroll
@@ -518,7 +518,7 @@ class AiChatFragment : Fragment() {
         }
         row.addView(TextView(ctx).apply {
             this.text = text; textSize = 15f
-            setLineSpacing(0f, 1.45f)
+            setLineSpacing(0f, 1.35f)
             setTextColor(ctx.color(R.color.on_pill))
             background = ctx.noorBg(R.color.pill, 22)
             setPadding(ctx.dp(16), ctx.dp(11), ctx.dp(16), ctx.dp(11))
@@ -563,7 +563,7 @@ class AiChatFragment : Fragment() {
             highlightColor = android.graphics.Color.TRANSPARENT
             textSize = when (aiPrefs().getString("ukuran", "Sedang")) {
                 "Kecil" -> 13.5f; "Besar" -> 17f; else -> 15f
-            }; setLineSpacing(0f, 1.5f)
+            }; setLineSpacing(0f, 1.38f)
             setTextColor(ctx.color(R.color.text))
             setPadding(0, 0, 0, 0)
         }
@@ -754,7 +754,7 @@ class AiChatFragment : Fragment() {
             setPadding(ctx.dp(56), 0, ctx.dp(4), ctx.dp(2))
             addView(TextView(ctx).apply {
                 text = o.optString("snippet"); textSize = 13f
-                setLineSpacing(0f, 1.4f)
+                setLineSpacing(0f, 1.32f)
                 setTextColor(ctx.color(R.color.muted))
             })
             addView(TextView(ctx).apply {
@@ -1097,7 +1097,7 @@ class AiChatFragment : Fragment() {
         wrap.addView(nuraAvatar(44, "confused"))
         wrap.addView(TextView(ctx).apply {
             text = message; textSize = 14.5f
-            setLineSpacing(0f, 1.5f)
+            setLineSpacing(0f, 1.38f)
             setTextColor(ctx.color(R.color.danger))
         })
         wrap.addView(pillBtn("Coba Lagi", gold = true) {

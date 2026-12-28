@@ -97,7 +97,7 @@ class PengaturanFragment : Fragment() {
                     setTextColor(ctx.color(R.color.text))
                 })
                 addView(TextView(ctx).apply {
-                    text = desc; textSize = 13f; setLineSpacing(0f, 1.4f)
+                    text = desc; textSize = 13f; setLineSpacing(0f, 1.32f)
                     setTextColor(ctx.color(R.color.muted))
                     layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
                         topMargin = ctx.dp(2); rightMargin = ctx.dp(12)
@@ -197,7 +197,7 @@ class PengaturanFragment : Fragment() {
         // ── Picker suara adzan: biasa & Subuh terpisah ───────────────────
         notifCard.addView(ctx.hairline())
         val adzanStatus = TextView(ctx).apply {
-            textSize = 14f; setLineSpacing(0f, 1.5f)
+            textSize = 14f; setLineSpacing(0f, 1.38f)
             setTextColor(ctx.color(R.color.muted))
             setPadding(0, ctx.dp(10), 0, ctx.dp(4))
         }

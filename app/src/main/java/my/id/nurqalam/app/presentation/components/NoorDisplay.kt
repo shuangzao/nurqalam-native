@@ -243,7 +243,7 @@ class NoorDownloadStatus(ctx: Context) : LinearLayout(ctx) {
         }
         bar.layoutParams = LayoutParams(-1, ctx.dp(8))
         statusView.apply {
-            text = ""; textSize = 13f; setLineSpacing(0f, 1.4f)
+            text = ""; textSize = 13f; setLineSpacing(0f, 1.32f)
             setTextColor(ctx.color(R.color.muted))
             layoutParams = LayoutParams(-1, -2).apply { topMargin = ctx.dp(10) }
         }
@@ -354,7 +354,7 @@ fun LinearLayout.showCalcResult(
         })
     }
     if (note != null) addView(TextView(ctx).apply {
-        text = note; textSize = 12.5f; setLineSpacing(0f, 1.45f)
+        text = note; textSize = 12.5f; setLineSpacing(0f, 1.35f)
         setTextColor(ctx.color(R.color.muted))
         layoutParams = LinearLayout.LayoutParams(-1, -2)
             .apply { topMargin = ctx.dp(12) }

@@ -178,7 +178,7 @@ class HomeFragment : Fragment() {
                     "Nura menjawab berdalil dari konten NurQalam"
                 else "Unduh sekali, lalu tanya Nura berdalil dari konten NurQalam"
                 textSize = 13f; setTextColor(ctx.color(R.color.muted))
-                setLineSpacing(0f, 1.4f)
+                setLineSpacing(0f, 1.32f)
                 layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
                     topMargin = ctx.dp(2)
                 }
@@ -554,7 +554,7 @@ class HomeFragment : Fragment() {
                                     text = "Berbunyi ${fmtMenit(alarmMenit)} • " +
                                         "30 menit sebelum imsak $imsak"
                                     textSize = 13f
-                                    setLineSpacing(0f, 1.45f)
+                                    setLineSpacing(0f, 1.35f)
                                     setTextColor(ctx.color(R.color.muted))
                                     layoutParams = LinearLayout.LayoutParams(
                                         -1, -2).apply { topMargin = ctx.dp(3) }

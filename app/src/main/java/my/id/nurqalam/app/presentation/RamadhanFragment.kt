@@ -115,7 +115,7 @@ private fun Context.heroBig(text: String, size: Float = 30f) = TextView(this).ap
 }
 
 private fun Context.heroSub(text: String) = TextView(this).apply {
-    this.text = text; textSize = 13f; setLineSpacing(0f, 1.4f)
+    this.text = text; textSize = 13f; setLineSpacing(0f, 1.32f)
     setTextColor(0xFFBFE3D2.toInt())
     layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) }
 }
@@ -215,7 +215,7 @@ class RamadhanFragment : Fragment() {
                             "Mode uji coba (tes) • hari ini ${hijri.third}/${hijri.second}/${hijri.first} H, belum Ramadhan"
                         else -> "Tampil otomatis saat 1 Ramadhan, tanpa server"
                     }
-                    textSize = 14f; setLineSpacing(0f, 1.4f)
+                    textSize = 14f; setLineSpacing(0f, 1.32f)
                     setTextColor(ctx.color(R.color.muted))
                 })
             })
@@ -268,7 +268,7 @@ class RamadhanFragment : Fragment() {
         footBox.addView(TextView(ctx).apply {
             text = "\"Barang siapa berpuasa Ramadhan karena iman dan mengharap " +
                 "pahala, diampuni dosa-dosanya yang telah lalu.\" — HR. Bukhari & Muslim"
-            textSize = 14f; gravity = Gravity.CENTER; setLineSpacing(0f, 1.55f)
+            textSize = 14f; gravity = Gravity.CENTER; setLineSpacing(0f, 1.38f)
             typeface = Typeface.create("serif", Typeface.ITALIC)
             setTextColor(ctx.color(R.color.muted))
             setPadding(ctx.dp(8), ctx.dp(6), ctx.dp(8), 0)
@@ -683,7 +683,7 @@ class AmalFragment : Fragment() {
         box.addView(TextView(ctx).apply {
             text = "\"Amal yang paling dicintai Allah adalah yang paling " +
                 "rutin walaupun sedikit.\" — HR. Bukhari & Muslim"
-            textSize = 14f; gravity = Gravity.CENTER; setLineSpacing(0f, 1.55f)
+            textSize = 14f; gravity = Gravity.CENTER; setLineSpacing(0f, 1.38f)
             typeface = Typeface.create("serif", Typeface.ITALIC)
             setTextColor(ctx.color(R.color.muted))
             setPadding(ctx.dp(8), ctx.dp(6), ctx.dp(8), 0)

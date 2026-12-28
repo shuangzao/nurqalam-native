@@ -42,7 +42,7 @@ class DzikirFragment : Fragment() {
         var target = if (repo.intGet("dzikir_target", 33) == 100) 100 else 33
 
         val arab = TextView(ctx).apply {
-            textSize = 36f; gravity = Gravity.CENTER; setLineSpacing(0f, 1.6f)
+            textSize = 36f; gravity = Gravity.CENTER; setLineSpacing(0f, 1.45f)
             setTextColor(ctx.color(R.color.text))
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(6) }
         }

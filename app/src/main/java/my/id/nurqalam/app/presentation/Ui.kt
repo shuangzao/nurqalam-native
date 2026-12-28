@@ -74,13 +74,13 @@ fun Context.title(text: String, size: Float = 30f): TextView = TextView(this).ap
 }
 
 fun Context.sub(text: String): TextView = TextView(this).apply {
-    this.text = text; textSize = 14f; setLineSpacing(0f, 1.45f)
+    this.text = text; textSize = 14f; setLineSpacing(0f, 1.35f)
     setTextColor(color(R.color.muted))
     layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(16) }
 }
 
 fun Context.bodyText(text: String, size: Float = 15f): TextView = TextView(this).apply {
-    this.text = text; textSize = size; setLineSpacing(0f, 1.5f)
+    this.text = text; textSize = size; setLineSpacing(0f, 1.38f)
     setTextColor(color(R.color.text))
 }
 
@@ -122,7 +122,7 @@ fun Context.pageHeader(eyebrowText: String, titleText: String, subText: String? 
             })
             if (subText != null) addView(TextView(context).apply {
                 text = subText; textSize = 14f; setTextColor(color(R.color.muted))
-                setLineSpacing(0f, 1.4f)
+                setLineSpacing(0f, 1.32f)
                 layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) }
             })
         })
@@ -303,14 +303,14 @@ fun Context.listRow(icon: Int?, judul: String, desc: String?, selected: Boolean 
             addView(TextView(context).apply {
                 text = judul; textSize = 16f; maxLines = 2
                 ellipsize = android.text.TextUtils.TruncateAt.END
-                setLineSpacing(0f, 1.2f)
+                setLineSpacing(0f, 1.20f)
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 setTextColor(color(R.color.text))
             })
             if (desc != null) addView(TextView(context).apply {
                 text = desc; textSize = 13f; setTextColor(color(R.color.muted))
                 maxLines = 3; ellipsize = android.text.TextUtils.TruncateAt.END
-                setLineSpacing(0f, 1.3f)
+                setLineSpacing(0f, 1.30f)
                 layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) }
             })
         })

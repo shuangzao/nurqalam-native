@@ -44,7 +44,7 @@ class QuranFragment : Fragment() {
         val basmalah = ctx.heroCard()
         basmalah.addView(TextView(ctx).apply {
             text = "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ"
-            textSize = 30f; gravity = Gravity.CENTER; setLineSpacing(0f, 1.7f)
+            textSize = 30f; gravity = Gravity.CENTER; setLineSpacing(0f, 1.45f)
             setTextColor(ctx.color(R.color.text))
         })
         basmalah.addView(TextView(ctx).apply {
@@ -428,7 +428,7 @@ class SurahFragment : Fragment() {
                 val hero = ctx.heroCard()
                 hero.addView(TextView(ctx).apply {
                     text = surah.nama; textSize = 38f; gravity = Gravity.CENTER
-                    setLineSpacing(0f, 1.5f); setTextColor(ctx.color(R.color.text))
+                    setLineSpacing(0f, 1.38f); setTextColor(ctx.color(R.color.text))
                 })
                 hero.addView(TextView(ctx).apply {
                     text = surah.latin; textSize = 21f; gravity = Gravity.CENTER
@@ -780,7 +780,7 @@ class SurahFragment : Fragment() {
                     about.addView(ctx.eyebrow("Tentang Surah"))
                     val desc = TextView(ctx).apply {
                         text = surah.deskripsi; textSize = 14f
-                        setLineSpacing(0f, 1.55f)
+                        setLineSpacing(0f, 1.38f)
                         setTextColor(ctx.color(R.color.muted))
                         maxLines = 4
                         ellipsize = android.text.TextUtils.TruncateAt.END
@@ -884,13 +884,13 @@ class SurahFragment : Fragment() {
                     card.addView(ctx.ornament())
                     if (ReadingSettings.showLatin(ctx)) card.addView(TextView(ctx).apply {
                         text = a.latin; textSize = ReadingSettings.latinSize(ctx)
-                        setLineSpacing(0f, 1.5f)
+                        setLineSpacing(0f, 1.38f)
                         typeface = Typeface.create("sans-serif", Typeface.ITALIC)
                         setTextColor(ctx.color(R.color.accent))
                     })
                     if (ReadingSettings.showArti(ctx)) card.addView(TextView(ctx).apply {
                         text = a.arti; textSize = ReadingSettings.artiSize(ctx)
-                        setLineSpacing(0f, 1.55f)
+                        setLineSpacing(0f, 1.38f)
                         setTextColor(ctx.color(R.color.muted))
                         layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(6) }
                     })
@@ -982,14 +982,14 @@ class TafsirFragment : Fragment() {
                 .apply { topMargin = ctx.dp(14) }
         })
         if (latinTeks.isNotBlank()) hero.addView(TextView(ctx).apply {
-            text = latinTeks; textSize = 14.5f; setLineSpacing(0f, 1.6f)
+            text = latinTeks; textSize = 14.5f; setLineSpacing(0f, 1.45f)
             typeface = Typeface.create("sans-serif", Typeface.ITALIC)
             setTextColor(ctx.color(R.color.accent))
             layoutParams = LinearLayout.LayoutParams(-1, -2)
                 .apply { topMargin = ctx.dp(16) }
         })
         if (arti.isNotBlank()) hero.addView(TextView(ctx).apply {
-            text = arti; textSize = 15.5f; setLineSpacing(0f, 1.65f)
+            text = arti; textSize = 15.5f; setLineSpacing(0f, 1.45f)
             setTextColor(ctx.color(R.color.text))
             layoutParams = LinearLayout.LayoutParams(-1, -2)
                 .apply { topMargin = ctx.dp(10) }
@@ -1023,7 +1023,7 @@ class TafsirFragment : Fragment() {
                     .forEachIndexed { pi, p ->
                         isiBox.addView(TextView(ctx).apply {
                             text = p; textSize = 16.5f
-                            setLineSpacing(0f, 1.78f)
+                            setLineSpacing(0f, 1.45f)
                             if (android.os.Build.VERSION.SDK_INT >= 29)
                                 justificationMode = android.graphics.text
                                     .LineBreaker.JUSTIFICATION_MODE_INTER_WORD
