@@ -2,9 +2,6 @@ package my.id.nurqalam.app.presentation
 
 import android.graphics.Typeface
 import android.os.Bundle
-import android.text.SpannableStringBuilder
-import android.text.Spanned
-import android.text.style.StyleSpan
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -34,6 +31,7 @@ import my.id.nurqalam.app.presentation.components.NoorDownloadStatus
 import my.id.nurqalam.app.presentation.components.NoorSheet
 import my.id.nurqalam.app.presentation.components.formatBytes
 import my.id.nurqalam.app.presentation.components.noorBg
+import my.id.nurqalam.app.presentation.components.noorMarkdown
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -89,7 +87,7 @@ class AiChatFragment : Fragment() {
         }
         val root = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(ctx.dp(16), ctx.dp(14), ctx.dp(16), ctx.dp(32))
+            setPadding(ctx.dp(12), ctx.dp(10), ctx.dp(12), ctx.dp(28))
         }
         scroll.addView(root)
         root.addView(ctx.backBar("Fitur Terpisah") {
@@ -182,7 +180,7 @@ class AiChatFragment : Fragment() {
         // Header: kembali • ikon + judul + status • menu
         val header = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            setPadding(ctx.dp(12), ctx.dp(12), ctx.dp(12), ctx.dp(10))
+            setPadding(ctx.dp(10), ctx.dp(10), ctx.dp(10), ctx.dp(8))
         }
         header.addView(circleBtn(R.drawable.ic_lucide_chevron_left, "Kembali") {
             parentFragmentManager.popBackStack()
@@ -212,7 +210,7 @@ class AiChatFragment : Fragment() {
                     layoutParams = LinearLayout.LayoutParams(ctx.dp(7), ctx.dp(7))
                 })
                 addView(TextView(ctx).apply {
-                    text = "Siap membantu • dalil dari konten NurQalam"
+                    text = "Siap membantu"
                     textSize = 12f; setTextColor(ctx.color(R.color.muted))
                     maxLines = 1
                     ellipsize = android.text.TextUtils.TruncateAt.END
@@ -233,7 +231,7 @@ class AiChatFragment : Fragment() {
         }
         messagesBox = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(ctx.dp(14), ctx.dp(16), ctx.dp(14), ctx.dp(16))
+            setPadding(ctx.dp(10), ctx.dp(12), ctx.dp(10), ctx.dp(12))
         }
         scroll.addView(messagesBox)
         root.addView(scroll)
@@ -296,7 +294,7 @@ class AiChatFragment : Fragment() {
         root.addView(ctx.hairline())
         val inputRow = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.BOTTOM
-            setPadding(ctx.dp(12), ctx.dp(10), ctx.dp(12), ctx.dp(12))
+            setPadding(ctx.dp(10), ctx.dp(8), ctx.dp(10), ctx.dp(10))
         }
         input = EditText(ctx).apply {
             hint = "Tanya seputar Islam…"
@@ -476,7 +474,7 @@ class AiChatFragment : Fragment() {
         val wrap = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
-                bottomMargin = ctx.dp(18); rightMargin = ctx.dp(10)
+                bottomMargin = ctx.dp(20)
             }
         }
         val head = LinearLayout(ctx).apply {
@@ -500,19 +498,26 @@ class AiChatFragment : Fragment() {
         }
         wrap.addView(head)
         val body = TextView(ctx).apply {
-            text = renderMarkdown(o.optString("text"))
+            text = ctx.noorMarkdown(o.optString("text"),
+                onAyat = { sn, an ->
+                    (requireActivity() as MainActivity)
+                        .push(SurahFragment.newInstance(sn, an))
+                },
+                onHadith = { kitab, nomor -> openHadith(kitab, nomor) })
+            movementMethod = android.text.method.LinkMovementMethod.getInstance()
+            highlightColor = android.graphics.Color.TRANSPARENT
             textSize = when (aiPrefs().getString("ukuran", "Sedang")) {
                 "Kecil" -> 13.5f; "Besar" -> 17f; else -> 15f
-            }; setLineSpacing(0f, 1.55f)
+            }; setLineSpacing(0f, 1.62f)
             setTextColor(ctx.color(R.color.text))
-            setPadding(ctx.dp(34), 0, 0, 0)
+            setPadding(0, 0, 0, 0)
         }
         wrap.addView(body)
         wrap.addView(actionRow(o.optString("text")))
 
         val extra = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(ctx.dp(34), 0, 0, 0)
+            setPadding(0, 0, 0, 0)
         }
         wrap.addView(extra)
         // Kartu referensi ayat/hadits/panduan/doa
@@ -578,7 +583,7 @@ class AiChatFragment : Fragment() {
         val ctx = requireContext()
         return LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(ctx.dp(34), ctx.dp(8), 0, 0)
+            setPadding(0, ctx.dp(6), 0, 0)
             fun iconBtn(icon: Int, desc: String, onClick: (ImageView) -> Unit) {
                 addView(ImageView(ctx).apply {
                     setImageResource(icon)
@@ -680,52 +685,110 @@ class AiChatFragment : Fragment() {
         }
     }
 
+    /** Kartu referensi: badge ikon per jenis, chip label emas, judul,
+     *  cuplikan, dan affordance "Buka" — full width, interaktif. */
     private fun refCard(o: JSONObject): LinearLayout {
         val ctx = requireContext()
         val kind = o.optString("kind")
+        val (icon, kindLabel, openLabel) = when (kind) {
+            "ayat" -> Triple(R.drawable.ic_lucide_book_open, "Ayat Al-Qur'an", "Buka ayat")
+            "hadits" -> Triple(R.drawable.ic_lucide_bookmark, "Hadits", "Buka hadits")
+            "panduan" -> Triple(R.drawable.ic_lucide_sparkles, "Panduan", "Buka panduan")
+            else -> Triple(R.drawable.ic_lucide_moon_star, "Doa", "Buka doa")
+        }
         return LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            background = ctx.noorBg(R.color.surface, 18, R.color.hairline)
-            setPadding(ctx.dp(14), ctx.dp(12), ctx.dp(12), ctx.dp(12))
+            background = ctx.noorBg(
+                if (kind == "ayat") R.color.emerald_deep else R.color.surface,
+                20, 0xFF3A2E14.toInt()
+            )
+            setPadding(ctx.dp(12), ctx.dp(12), ctx.dp(10), ctx.dp(12))
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
-                topMargin = ctx.dp(10)
+                topMargin = ctx.dp(8)
             }
             isClickable = true; isFocusable = true; pressScale()
+            contentDescription = openLabel + ": " + o.optString("title")
+            // Badge ikon lingkaran
+            addView(FrameLayout(ctx).apply {
+                background = ctx.noorBg(R.color.accent_soft, 999, 0xFF3A2E14.toInt())
+                layoutParams = LinearLayout.LayoutParams(ctx.dp(44), ctx.dp(44)).apply {
+                    rightMargin = ctx.dp(12)
+                }
+                addView(ImageView(ctx).apply {
+                    setImageResource(icon)
+                    setColorFilter(ctx.color(R.color.accent))
+                    layoutParams = FrameLayout.LayoutParams(
+                        ctx.dp(21), ctx.dp(21), Gravity.CENTER
+                    )
+                })
+            })
             addView(LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL
                 layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-                addView(TextView(ctx).apply {
-                    text = o.optString("label").trim('[', ']')
-                    textSize = 11f; letterSpacing = 0.08f
-                    typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                    setTextColor(ctx.color(R.color.accent))
+                // Chip label sitasi + jenis
+                addView(LinearLayout(ctx).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    addView(TextView(ctx).apply {
+                        text = o.optString("label").trim('[', ']')
+                        textSize = 10.5f; letterSpacing = 0.06f
+                        includeFontPadding = false
+                        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                        setTextColor(ctx.color(R.color.on_accent))
+                        background = ctx.noorBg(R.color.accent, 999)
+                        setPadding(ctx.dp(8), ctx.dp(3), ctx.dp(8), ctx.dp(3))
+                    })
+                    addView(TextView(ctx).apply {
+                        text = kindLabel; textSize = 11f
+                        setTextColor(ctx.color(R.color.muted))
+                        layoutParams = LinearLayout.LayoutParams(-2, -2).apply {
+                            leftMargin = ctx.dp(8)
+                        }
+                    })
                 })
                 addView(TextView(ctx).apply {
-                    text = o.optString("title"); textSize = 14.5f
+                    text = o.optString("title"); textSize = 15f
                     typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                     setTextColor(ctx.color(R.color.text))
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
                     layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
-                        topMargin = ctx.dp(3)
+                        topMargin = ctx.dp(6)
                     }
                 })
                 addView(TextView(ctx).apply {
                     text = o.optString("snippet"); textSize = 13f
-                    setLineSpacing(0f, 1.4f)
+                    setLineSpacing(0f, 1.45f)
                     maxLines = 2
                     ellipsize = android.text.TextUtils.TruncateAt.END
                     setTextColor(ctx.color(R.color.muted))
                     layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
-                        topMargin = ctx.dp(3)
+                        topMargin = ctx.dp(2)
+                    }
+                })
+                addView(TextView(ctx).apply {
+                    text = "$openLabel  ›"; textSize = 12.5f
+                    typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                    setTextColor(ctx.color(R.color.accent))
+                    layoutParams = LinearLayout.LayoutParams(-2, -2).apply {
+                        topMargin = ctx.dp(7)
                     }
                 })
             })
-            addView(ImageView(ctx).apply {
-                setImageResource(R.drawable.ic_lucide_chevron_right)
-                setColorFilter(ctx.color(R.color.accent))
-                layoutParams = LinearLayout.LayoutParams(ctx.dp(20), ctx.dp(20)).apply {
+            // Chevron dalam lingkaran
+            addView(FrameLayout(ctx).apply {
+                background = ctx.noorBg(R.color.surface2, 999, R.color.hairline)
+                layoutParams = LinearLayout.LayoutParams(ctx.dp(32), ctx.dp(32)).apply {
                     leftMargin = ctx.dp(8)
                 }
+                addView(ImageView(ctx).apply {
+                    setImageResource(R.drawable.ic_lucide_chevron_right)
+                    setColorFilter(ctx.color(R.color.accent))
+                    layoutParams = FrameLayout.LayoutParams(
+                        ctx.dp(17), ctx.dp(17), Gravity.CENTER
+                    )
+                })
             })
             setOnClickListener {
                 val act = requireActivity() as MainActivity
@@ -734,10 +797,32 @@ class AiChatFragment : Fragment() {
                         SurahFragment.newInstance(o.optInt("surah"), o.optInt("ayat"))
                     )
                     "panduan" -> act.push(GuideFragment.newInstance(o.optString("guideId")))
-                    "hadits" -> act.push(HaditsFragment())
+                    "hadits" -> openHadith(
+                        o.optString("kitab"), o.optInt("nomor"),
+                        o.optString("arab"), o.optString("snippet"))
                     "doa" -> act.push(DoaFragment())
                 }
             }
+        }
+    }
+
+    /** HR langsung ke detail hadits ter-highlight, bukan daftar. */
+    private fun openHadith(
+        kitab: String, nomor: Int, arab: String = "", arti: String = ""
+    ) {
+        val act = requireActivity() as MainActivity
+        val found = if (kitab.isNotBlank() && nomor > 0)
+            runCatching {
+                repo.hadithList().firstOrNull {
+                    it.kitab.equals(kitab, true) && it.nomor == nomor
+                }
+            }.getOrNull() else null
+        when {
+            found != null -> act.push(HaditsDetailFragment.newInstance(found))
+            kitab.isNotBlank() && nomor > 0 -> act.push(
+                HaditsDetailFragment.newInstance(
+                    Repository.HadithItem(kitab, nomor, arab, arti)))
+            else -> act.push(HaditsFragment())
         }
     }
 
@@ -759,33 +844,6 @@ class AiChatFragment : Fragment() {
         }
     }
 
-    /** Markdown ringan: **tebal**, baris "- " jadi bullet, "#" dibuang. */
-    private fun renderMarkdown(raw: String): CharSequence {
-        val out = SpannableStringBuilder()
-        raw.lines().forEachIndexed { i, line ->
-            if (i > 0) out.append("\n")
-            var s = line.trim()
-            if (s.startsWith("#")) s = s.trimStart('#').trim()
-            if (s.startsWith("- ") || s.startsWith("* ")) s = "•  " + s.drop(2)
-            var rest = s
-            while (true) {
-                val start = rest.indexOf("**")
-                if (start < 0) { out.append(rest); break }
-                val end = rest.indexOf("**", start + 2)
-                if (end < 0) { out.append(rest); break }
-                out.append(rest.substring(0, start))
-                val boldStart = out.length
-                out.append(rest.substring(start + 2, end))
-                out.setSpan(
-                    StyleSpan(Typeface.BOLD), boldStart, out.length,
-                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
-                )
-                rest = rest.substring(end + 2)
-            }
-        }
-        return out
-    }
-
     private fun scrollToBottom(animate: Boolean = true) {
         if (!::scroll.isInitialized) return
         scroll.post {
@@ -803,6 +861,29 @@ class AiChatFragment : Fragment() {
         input.setText("")
         emptyBox.visibility = View.GONE
         addUserBubble(question)
+        // Perintah "buka kiblat" dsb: fitur langsung terbuka otomatis
+        val cmd = Regex(
+            "^(tolong\\s+)?(buka|bukakan|masuk|tampilkan|pergi ke)\\s+" +
+                "(fitur\\s+)?(kiblat|dzikir|tasbih|radio|murottal|kalender|" +
+                "hijriah|asmaul husna|asma|zakat|bookmark|ramadhan|hadits|" +
+                "hadis|doa|alquran|al-qur'an|quran|tracker sholat|sholat)\\b"
+        ).find(question.lowercase())
+        if (cmd != null) {
+            val key = when (val w = cmd.groupValues[4]) {
+                "tasbih" -> "dzikir"; "murottal" -> "radio"
+                "hijriah" -> "kalender"; "asmaul husna" -> "asma"
+                "hadis" -> "hadits"; "alquran", "al-qur'an", "quran" -> "quran"
+                "tracker sholat", "sholat" -> "sholat"
+                else -> w
+            }
+            history += "user" to question
+            saved += JSONObject().put("role", "user").put("text", question)
+            if (aiPrefs().getString("riwayat", "Simpan") == "Simpan")
+                AiModule.saveHistory(ctx, saved)
+            scrollToBottom(false)
+            openAction(key)
+            return
+        }
         history += "user" to question
         saved += JSONObject().put("role", "user").put("text", question)
         if (aiPrefs().getString("riwayat", "Simpan") == "Simpan") AiModule.saveHistory(ctx, saved)
@@ -824,7 +905,11 @@ class AiChatFragment : Fragment() {
                 val instruction = pack?.harnessInstruction?.ifBlank { null }
                     ?: "Kutip label referensi persis. Tag [[buka:kiblat]] untuk navigasi, [[saran:...]] saran lanjutan."
                 val sp = aiPrefs()
-                val styleNote = "Gaya: ${sp.getString("gaya", "Ringkas")}. " +
+                val styleNote = "Bicara natural seperti manusia yang hangat dan paham: " +
+                    "langsung ke inti, jangan kaku, jangan template 'Berikut adalah', " +
+                    "jangan menyebut diri AI, variasi kalimat, empati seperlunya, " +
+                    "markdown seperlunya saja (tebal untuk poin penting, daftar bila memang " +
+                    "berurutan, kutipan untuk dalil). Gaya: ${sp.getString("gaya", "Ringkas")}. " +
                     "Bahasa: ${sp.getString("bahasa", "Indonesia")}. " +
                     "Dalil: ${sp.getString("dalil", "Selalu sertakan")}."
                 val finalUser = buildString {
@@ -854,7 +939,9 @@ class AiChatFragment : Fragment() {
                                 .put("title", r.title)
                                 .put("snippet", r.snippet.take(300))
                                 .put("surah", r.surah).put("ayat", r.ayat)
-                                .put("guideId", r.guideId))
+                                .put("guideId", r.guideId)
+                                .put("kitab", r.kitab).put("nomor", r.nomor)
+                                .put("arab", r.arab))
                         }
                     })
                     .put("actions", JSONArray(actions))
@@ -891,7 +978,7 @@ class AiChatFragment : Fragment() {
         val row = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(ctx.dp(34), ctx.dp(4), 0, ctx.dp(4))
+            setPadding(0, ctx.dp(4), 0, ctx.dp(4))
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
                 bottomMargin = ctx.dp(14)
             }
@@ -933,7 +1020,7 @@ class AiChatFragment : Fragment() {
         val ctx = requireContext()
         val wrap = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(ctx.dp(34), 0, ctx.dp(10), 0)
+            setPadding(0, 0, 0, 0)
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
                 bottomMargin = ctx.dp(18)
             }
