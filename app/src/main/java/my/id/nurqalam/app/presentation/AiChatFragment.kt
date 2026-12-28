@@ -1,0 +1,809 @@
+package my.id.nurqalam.app.presentation
+
+import android.graphics.Typeface
+import android.os.Bundle
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.StyleSpan
+import android.view.Gravity
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import my.id.nurqalam.app.R
+import my.id.nurqalam.app.data.AiHarness
+import my.id.nurqalam.app.data.AiModule
+import my.id.nurqalam.app.data.Repository
+import my.id.nurqalam.app.presentation.components.NoorButton
+import my.id.nurqalam.app.presentation.components.NoorButtonStyle
+import my.id.nurqalam.app.presentation.components.NoorDownloadStatus
+import my.id.nurqalam.app.presentation.components.NoorSheet
+import my.id.nurqalam.app.presentation.components.formatBytes
+import my.id.nurqalam.app.presentation.components.noorBg
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * Tanya AI — fitur terpisah (modul diunduh sekali dari repo release).
+ * Halaman khusus full-screen: TANPA bottom nav, kosong bersih.
+ * AI terhubung harness: aplikasi mencari konten NurQalam (Qur'an,
+ * hadits, panduan, doa), AI menjawab dengan sitasi + tag aksi yang
+ * diubah jadi kartu referensi & tombol navigasi di chat.
+ */
+class AiChatFragment : Fragment() {
+
+    private lateinit var repo: Repository
+    private var sending = false
+    private var typingJob: Job? = null
+
+    // Riwayat untuk konteks AI (role to text), tanpa blok konteks harness.
+    private val history = mutableListOf<Pair<String, String>>()
+    private val saved = mutableListOf<JSONObject>()
+
+    override fun onCreateView(
+        inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
+    ): View {
+        repo = Repository(requireContext())
+        (requireActivity() as MainActivity).setBottomNavVisible(false)
+        return if (AiModule.installed(requireContext())) chatView()
+        else downloadView()
+    }
+
+    override fun onDestroyView() {
+        typingJob?.cancel()
+        (activity as? MainActivity)?.setBottomNavVisible(true)
+        super.onDestroyView()
+    }
+
+    private fun rebuild() {
+        val parent = view?.parent as? ViewGroup ?: return
+        val index = parent.indexOfChild(view)
+        parent.removeView(view)
+        val fresh = if (AiModule.installed(requireContext())) chatView()
+        else downloadView()
+        parent.addView(fresh, index)
+    }
+
+    // ── Halaman unduh fitur (modul belum terinstal) ─────────────────────
+    private fun downloadView(): View {
+        val ctx = requireContext()
+        val scroll = ScrollView(ctx).apply {
+            setBackgroundColor(ctx.color(R.color.bg))
+            isFillViewport = true; scrollbars = View.SCROLLBAR_NONE
+            overScrollMode = View.OVER_SCROLL_NEVER
+        }
+        val root = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(ctx.dp(16), ctx.dp(14), ctx.dp(16), ctx.dp(32))
+        }
+        scroll.addView(root)
+        root.addView(ctx.backBar("Fitur Terpisah") {
+            parentFragmentManager.popBackStack()
+        })
+        root.addView(ImageView(ctx).apply {
+            setImageResource(R.drawable.ic3d3_ai)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            layoutParams = LinearLayout.LayoutParams(ctx.dp(104), ctx.dp(104)).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                topMargin = ctx.dp(10); bottomMargin = ctx.dp(14)
+            }
+            riseIn()
+        })
+        root.addView(ctx.title("Tanya AI", 32f).apply { gravity = Gravity.CENTER })
+        root.addView(ctx.sub(
+            "Chat AI Islami yang membaca konten NurQalam. " +
+                "Fitur terpisah — unduh sekali, sesudah itu langsung pakai."
+        ).apply { gravity = Gravity.CENTER })
+        val fitur = listOf(
+            "Berdalil dari konten aplikasi" to
+                "Jawaban memakai ayat, hadits, panduan & doa dari NurQalam, lengkap dengan sitasinya",
+            "Kartu referensi di chat" to
+                "Ketuk kartu ayat untuk langsung membuka surah pada ayat tersebut",
+            "Bisa membuka fitur" to
+                "Minta AI membuka kiblat, dzikir, radio murottal, dan fitur lain dari chat",
+            "Saran pertanyaan" to
+                "Pertanyaan lanjutan muncul sebagai tombol, tinggal ketuk"
+        )
+        val card = ctx.card()
+        fitur.forEachIndexed { i, (judul, desc) ->
+            if (i > 0) card.addView(ctx.hairline())
+            card.addView(ctx.listRow(null, judul, desc))
+        }
+        root.addView(card)
+        val status = NoorDownloadStatus(ctx)
+        status.reset("Ukuran modul ±2 KB • chat butuh internet")
+        root.addView(status)
+        lateinit var btn: NoorButton
+        btn = NoorButton(ctx, "Unduh Fitur AI") {
+            btn.isEnabled = false
+            status.reset("Menghubungi server modul…")
+            lifecycleScope.launch {
+                try {
+                    withContext(Dispatchers.IO) {
+                        AiModule.download(ctx) { done, total ->
+                            activity?.runOnUiThread {
+                                status.showBytes(done, total, "Mengunduh modul Tanya AI…")
+                            }
+                        }
+                    }
+                    val size = java.io.File(
+                        ctx.filesDir, "modules/ai/module.json"
+                    ).length()
+                    status.success(formatBytes(size) + " terunduh", "Modul terinstal")
+                    delay(650)
+                    if (isAdded) rebuild()
+                } catch (e: Exception) {
+                    btn.isEnabled = true
+                    status.failure("Gagal: ${e.message ?: "koneksi terputus"}. Coba lagi.")
+                }
+            }
+        }
+        root.addView(btn)
+        root.addView(TextView(ctx).apply {
+            text = "Modul bisa dihapus kapan saja dari menu di halaman chat. " +
+                "Token AI tidak ada di aplikasi."
+            textSize = 12.5f; gravity = Gravity.CENTER
+            setTextColor(ctx.color(R.color.muted))
+            setLineSpacing(0f, 1.45f)
+            setPadding(ctx.dp(12), ctx.dp(6), ctx.dp(12), 0)
+        })
+        return scroll
+    }
+
+    // ── Halaman chat khusus (tanpa bottom nav) ──────────────────────────
+    private lateinit var scroll: ScrollView
+    private lateinit var messagesBox: LinearLayout
+    private lateinit var emptyBox: LinearLayout
+    private lateinit var input: EditText
+    private lateinit var sendBtn: FrameLayout
+
+    private fun chatView(): View {
+        val ctx = requireContext()
+        val pack = AiModule.pack(ctx)
+        val root = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(ctx.color(R.color.bg))
+        }
+        // Header: kembali • ikon + judul + status • menu
+        val header = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            setPadding(ctx.dp(12), ctx.dp(12), ctx.dp(12), ctx.dp(10))
+        }
+        header.addView(circleBtn(R.drawable.ic_lucide_chevron_left, "Kembali") {
+            parentFragmentManager.popBackStack()
+        })
+        header.addView(ImageView(ctx).apply {
+            setImageResource(R.drawable.ic3d3_ai)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            layoutParams = LinearLayout.LayoutParams(ctx.dp(42), ctx.dp(42)).apply {
+                leftMargin = ctx.dp(12)
+            }
+        })
+        header.addView(LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply {
+                leftMargin = ctx.dp(10)
+            }
+            addView(TextView(ctx).apply {
+                text = "Tanya AI"; textSize = 18f
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                setTextColor(ctx.color(R.color.text))
+            })
+            addView(LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                addView(View(ctx).apply {
+                    background = ctx.noorBg(R.color.green, 999)
+                    layoutParams = LinearLayout.LayoutParams(ctx.dp(7), ctx.dp(7))
+                })
+                addView(TextView(ctx).apply {
+                    text = "Siap membantu • dalil dari konten NurQalam"
+                    textSize = 12f; setTextColor(ctx.color(R.color.muted))
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                    layoutParams = LinearLayout.LayoutParams(-2, -2).apply {
+                        leftMargin = ctx.dp(6)
+                    }
+                })
+            })
+        })
+        header.addView(circleBtn(R.drawable.ic_lucide_ellipsis, "Menu") { showMenu() })
+        root.addView(header)
+        root.addView(ctx.hairline())
+
+        scroll = ScrollView(ctx).apply {
+            isFillViewport = true; scrollbars = View.SCROLLBAR_NONE
+            overScrollMode = View.OVER_SCROLL_NEVER
+            layoutParams = LinearLayout.LayoutParams(-1, 0, 1f)
+        }
+        messagesBox = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(ctx.dp(14), ctx.dp(16), ctx.dp(14), ctx.dp(16))
+        }
+        scroll.addView(messagesBox)
+        root.addView(scroll)
+
+        // Empty state: sambutan + saran pertanyaan dari modul
+        emptyBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        emptyBox.addView(ImageView(ctx).apply {
+            setImageResource(R.drawable.ic3d3_ai)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            layoutParams = LinearLayout.LayoutParams(ctx.dp(88), ctx.dp(88)).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                topMargin = ctx.dp(18); bottomMargin = ctx.dp(12)
+            }
+        })
+        emptyBox.addView(ctx.title("Assalamu'alaikum", 26f).apply {
+            gravity = Gravity.CENTER
+        })
+        emptyBox.addView(ctx.sub(
+            pack?.greeting?.ifBlank { null }
+                ?: "Tanya apa saja seputar Islam, saya carikan dalilnya."
+        ).apply { gravity = Gravity.CENTER })
+        val suggestions = pack?.suggestions?.ifEmpty { null } ?: listOf(
+            "Apa dalil tentang sabar?", "Jelaskan QS Al-Baqarah ayat 255",
+            "Doa sebelum tidur apa?", "Hadits tentang niat"
+        )
+        suggestions.chunked(2).forEach { pair ->
+            val row = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                    bottomMargin = ctx.dp(10)
+                }
+            }
+            pair.forEachIndexed { i, s ->
+                row.addView(suggestionCard(s).apply {
+                    layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply {
+                        if (i == 0) rightMargin = ctx.dp(10)
+                    }
+                })
+            }
+            if (pair.size == 1) row.addView(View(ctx).apply {
+                layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
+            })
+            emptyBox.addView(row)
+        }
+        messagesBox.addView(emptyBox)
+
+        // Pulihkan riwayat
+        history.clear(); saved.clear()
+        AiModule.loadHistory(ctx).forEach { o ->
+            saved += o
+            val role = o.optString("role"); val text = o.optString("text")
+            if (text.isNotBlank()) history += role to text
+            if (role == "user") addUserBubble(text, animate = false)
+            else addAiBubble(o, animate = false)
+        }
+        if (history.isNotEmpty()) emptyBox.visibility = View.GONE
+        scroll.post { scrollToBottom(false) }
+
+        // Input pill + tombol kirim lingkaran emas
+        root.addView(ctx.hairline())
+        val inputRow = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.BOTTOM
+            setPadding(ctx.dp(12), ctx.dp(10), ctx.dp(12), ctx.dp(12))
+        }
+        input = EditText(ctx).apply {
+            hint = "Tanya seputar Islam…"
+            textSize = 15f
+            setTextColor(ctx.color(R.color.text))
+            setHintTextColor(ctx.color(R.color.muted))
+            background = ctx.noorBg(R.color.surface2, 26, R.color.hairline)
+            setPadding(ctx.dp(18), ctx.dp(13), ctx.dp(18), ctx.dp(13))
+            maxLines = 4
+            imeOptions = EditorInfo.IME_ACTION_SEND
+            setOnEditorActionListener { _, action, _ ->
+                if (action == EditorInfo.IME_ACTION_SEND) { send(); true } else false
+            }
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        }
+        inputRow.addView(input)
+        sendBtn = FrameLayout(ctx).apply {
+            background = ctx.noorBg(R.color.accent, 999)
+            isClickable = true; isFocusable = true; pressScale()
+            contentDescription = "Kirim"
+            layoutParams = LinearLayout.LayoutParams(ctx.dp(48), ctx.dp(48)).apply {
+                leftMargin = ctx.dp(10)
+            }
+            addView(ImageView(ctx).apply {
+                setImageResource(R.drawable.ic_lucide_send)
+                setColorFilter(ctx.color(R.color.on_accent))
+                layoutParams = FrameLayout.LayoutParams(ctx.dp(21), ctx.dp(21), Gravity.CENTER)
+            })
+            setOnClickListener { send() }
+        }
+        inputRow.addView(sendBtn)
+        root.addView(inputRow)
+        return root
+    }
+
+    private fun circleBtn(icon: Int, desc: String, onClick: () -> Unit): FrameLayout {
+        val ctx = requireContext()
+        return FrameLayout(ctx).apply {
+            setBackgroundResource(R.drawable.bg_circle)
+            isClickable = true; isFocusable = true; pressScale()
+            contentDescription = desc
+            layoutParams = LinearLayout.LayoutParams(ctx.dp(42), ctx.dp(42))
+            addView(ImageView(ctx).apply {
+                setImageResource(icon)
+                setColorFilter(ctx.color(R.color.text))
+                layoutParams = FrameLayout.LayoutParams(ctx.dp(21), ctx.dp(21), Gravity.CENTER)
+            })
+            setOnClickListener { onClick() }
+        }
+    }
+
+    private fun suggestionCard(text: String): LinearLayout {
+        val ctx = requireContext()
+        return LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            background = ctx.noorBg(R.color.surface, 20, R.color.hairline)
+            setPadding(ctx.dp(14), ctx.dp(13), ctx.dp(14), ctx.dp(13))
+            minimumHeight = ctx.dp(72)
+            isClickable = true; isFocusable = true; pressScale()
+            addView(TextView(ctx).apply {
+                this.text = text; textSize = 13.5f
+                setLineSpacing(0f, 1.35f)
+                setTextColor(ctx.color(R.color.text))
+            })
+            setOnClickListener { send(text) }
+        }
+    }
+
+    private fun showMenu() {
+        val ctx = requireContext()
+        NoorSheet(ctx, "Tanya AI", "Modul terpisah • versi ${AiModule.pack(ctx)?.version ?: 1}")
+            .tonal("Bersihkan Chat") {
+                AiModule.clearHistory(ctx)
+                history.clear(); saved.clear()
+                rebuild()
+            }
+            .tonal("Perbarui Modul") {
+                lifecycleScope.launch {
+                    runCatching {
+                        withContext(Dispatchers.IO) {
+                            AiModule.download(ctx) { _, _ -> }
+                        }
+                    }.onSuccess { view?.snack("Modul Tanya AI diperbarui") }
+                        .onFailure { view?.snack("Gagal memperbarui modul") }
+                }
+            }
+            .tonal("Hapus Modul AI") {
+                NoorSheet(ctx, "Hapus Modul AI?",
+                    "Fitur Tanya AI dan riwayat chat akan dihapus dari perangkat.")
+                    .primary("Ya, Hapus") {
+                        AiModule.remove(ctx)
+                        history.clear(); saved.clear()
+                        rebuild()
+                    }
+                    .tonal("Batal") {}
+                    .show()
+            }
+            .primary("Tutup") {}
+            .show()
+    }
+
+    // ── Bubble & kartu ──────────────────────────────────────────────────
+    private fun addUserBubble(text: String, animate: Boolean = true) {
+        val ctx = requireContext()
+        val row = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.END
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                bottomMargin = ctx.dp(14); leftMargin = ctx.dp(48)
+            }
+        }
+        row.addView(TextView(ctx).apply {
+            this.text = text; textSize = 15f
+            setLineSpacing(0f, 1.45f)
+            setTextColor(ctx.color(R.color.on_pill))
+            background = ctx.noorBg(R.color.pill, 22)
+            setPadding(ctx.dp(16), ctx.dp(11), ctx.dp(16), ctx.dp(11))
+        })
+        messagesBox.addView(row)
+        if (animate) row.riseIn()
+    }
+
+    /** Bubble AI dari JSON tersimpan: teks + refs + actions + suggestions. */
+    private fun addAiBubble(o: JSONObject, animate: Boolean = true): TextView {
+        val ctx = requireContext()
+        val wrap = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                bottomMargin = ctx.dp(18); rightMargin = ctx.dp(10)
+            }
+        }
+        val head = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                bottomMargin = ctx.dp(6)
+            }
+            addView(ImageView(ctx).apply {
+                setImageResource(R.drawable.ic3d3_ai)
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                layoutParams = LinearLayout.LayoutParams(ctx.dp(26), ctx.dp(26))
+            })
+            addView(TextView(ctx).apply {
+                text = "Tanya AI"; textSize = 13f
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                setTextColor(ctx.color(R.color.accent))
+                layoutParams = LinearLayout.LayoutParams(-2, -2).apply {
+                    leftMargin = ctx.dp(8)
+                }
+            })
+        }
+        wrap.addView(head)
+        val body = TextView(ctx).apply {
+            text = renderMarkdown(o.optString("text"))
+            textSize = 15f; setLineSpacing(0f, 1.55f)
+            setTextColor(ctx.color(R.color.text))
+            setPadding(ctx.dp(34), 0, 0, 0)
+        }
+        wrap.addView(body)
+
+        val extra = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(ctx.dp(34), 0, 0, 0)
+        }
+        wrap.addView(extra)
+        // Kartu referensi ayat/hadits/panduan/doa
+        val refs = o.optJSONArray("refs") ?: JSONArray()
+        for (i in 0 until refs.length()) {
+            extra.addView(refCard(refs.getJSONObject(i)))
+        }
+        // Tombol aksi navigasi dari tag [[buka:...]]
+        val actions = o.optJSONArray("actions") ?: JSONArray()
+        if (actions.length() > 0) {
+            val row = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                    topMargin = ctx.dp(10)
+                }
+            }
+            for (i in 0 until actions.length()) {
+                val key = actions.getString(i)
+                val label = AiHarness.ACTION_LABELS[key] ?: continue
+                row.addView(pillBtn(label, gold = true) { openAction(key) }.apply {
+                    (layoutParams as LinearLayout.LayoutParams).rightMargin = ctx.dp(8)
+                })
+            }
+            extra.addView(row)
+        }
+        // Saran pertanyaan lanjutan
+        val sug = o.optJSONArray("suggestions") ?: JSONArray()
+        if (sug.length() > 0) {
+            val col = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                    topMargin = ctx.dp(12)
+                }
+            }
+            for (i in 0 until sug.length()) {
+                val s = sug.getString(i)
+                col.addView(pillBtn(s, gold = false) { send(s) }.apply {
+                    layoutParams = LinearLayout.LayoutParams(-2, -2).apply {
+                        bottomMargin = ctx.dp(8)
+                    }
+                })
+            }
+            extra.addView(col)
+        }
+        messagesBox.addView(wrap)
+        if (animate) wrap.riseIn()
+        return body
+    }
+
+    private fun pillBtn(label: String, gold: Boolean, onClick: () -> Unit): TextView {
+        val ctx = requireContext()
+        return TextView(ctx).apply {
+            text = label; textSize = 13.5f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            gravity = Gravity.CENTER
+            includeFontPadding = false
+            setTextColor(ctx.color(if (gold) R.color.on_accent else R.color.text))
+            background = ctx.noorBg(
+                if (gold) R.color.accent else R.color.surface2, 999,
+                if (gold) null else R.color.hairline
+            )
+            setPadding(ctx.dp(16), ctx.dp(10), ctx.dp(16), ctx.dp(10))
+            isClickable = true; isFocusable = true; pressScale()
+            layoutParams = LinearLayout.LayoutParams(-2, -2)
+            setOnClickListener { onClick() }
+        }
+    }
+
+    private fun refCard(o: JSONObject): LinearLayout {
+        val ctx = requireContext()
+        val kind = o.optString("kind")
+        return LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = ctx.noorBg(R.color.surface, 18, R.color.hairline)
+            setPadding(ctx.dp(14), ctx.dp(12), ctx.dp(12), ctx.dp(12))
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                topMargin = ctx.dp(10)
+            }
+            isClickable = true; isFocusable = true; pressScale()
+            addView(LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+                addView(TextView(ctx).apply {
+                    text = o.optString("label").trim('[', ']')
+                    textSize = 11f; letterSpacing = 0.08f
+                    typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                    setTextColor(ctx.color(R.color.accent))
+                })
+                addView(TextView(ctx).apply {
+                    text = o.optString("title"); textSize = 14.5f
+                    typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                    setTextColor(ctx.color(R.color.text))
+                    layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                        topMargin = ctx.dp(3)
+                    }
+                })
+                addView(TextView(ctx).apply {
+                    text = o.optString("snippet"); textSize = 13f
+                    setLineSpacing(0f, 1.4f)
+                    maxLines = 2
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                    setTextColor(ctx.color(R.color.muted))
+                    layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                        topMargin = ctx.dp(3)
+                    }
+                })
+            })
+            addView(ImageView(ctx).apply {
+                setImageResource(R.drawable.ic_lucide_chevron_right)
+                setColorFilter(ctx.color(R.color.accent))
+                layoutParams = LinearLayout.LayoutParams(ctx.dp(20), ctx.dp(20)).apply {
+                    leftMargin = ctx.dp(8)
+                }
+            })
+            setOnClickListener {
+                val act = requireActivity() as MainActivity
+                when (kind) {
+                    "ayat" -> act.push(
+                        SurahFragment.newInstance(o.optInt("surah"), o.optInt("ayat"))
+                    )
+                    "panduan" -> act.push(GuideFragment.newInstance(o.optString("guideId")))
+                    "hadits" -> act.push(HaditsFragment())
+                    "doa" -> act.push(DoaFragment())
+                }
+            }
+        }
+    }
+
+    private fun openAction(key: String) {
+        val act = requireActivity() as MainActivity
+        when (key) {
+            "quran" -> act.push(QuranFragment())
+            "kiblat" -> act.push(QiblaFragment())
+            "dzikir" -> act.push(DzikirFragment())
+            "hadits" -> act.push(HaditsFragment())
+            "doa" -> act.push(DoaFragment())
+            "radio" -> act.push(RadioFragment())
+            "kalender" -> act.push(KalenderFragment())
+            "asma" -> act.push(AsmaFragment())
+            "zakat" -> act.push(ZakatFragment())
+            "ramadhan" -> act.push(RamadhanFragment())
+            "sholat" -> act.push(TrackerFragment.newInstance("sholat"))
+            "bookmark" -> act.push(BookmarkFragment())
+        }
+    }
+
+    /** Markdown ringan: **tebal**, baris "- " jadi bullet, "#" dibuang. */
+    private fun renderMarkdown(raw: String): CharSequence {
+        val out = SpannableStringBuilder()
+        raw.lines().forEachIndexed { i, line ->
+            if (i > 0) out.append("\n")
+            var s = line.trim()
+            if (s.startsWith("#")) s = s.trimStart('#').trim()
+            if (s.startsWith("- ") || s.startsWith("* ")) s = "•  " + s.drop(2)
+            var rest = s
+            while (true) {
+                val start = rest.indexOf("**")
+                if (start < 0) { out.append(rest); break }
+                val end = rest.indexOf("**", start + 2)
+                if (end < 0) { out.append(rest); break }
+                out.append(rest.substring(0, start))
+                val boldStart = out.length
+                out.append(rest.substring(start + 2, end))
+                out.setSpan(
+                    StyleSpan(Typeface.BOLD), boldStart, out.length,
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+                rest = rest.substring(end + 2)
+            }
+        }
+        return out
+    }
+
+    private fun scrollToBottom(animate: Boolean = true) {
+        if (!::scroll.isInitialized) return
+        scroll.post {
+            if (animate) scroll.smoothScrollTo(0, messagesBox.height)
+            else scroll.scrollTo(0, messagesBox.height)
+        }
+    }
+
+    // ── Kirim: harness lokal → Worker → kartu/tombol ────────────────────
+    private fun send(prefill: String? = null) {
+        if (sending) return
+        val ctx = requireContext()
+        val question = (prefill ?: input.text.toString()).trim()
+        if (question.isBlank()) return
+        input.setText("")
+        emptyBox.visibility = View.GONE
+        addUserBubble(question)
+        history += "user" to question
+        saved += JSONObject().put("role", "user").put("text", question)
+        AiModule.saveHistory(ctx, saved)
+        scrollToBottom()
+
+        sending = true
+        sendBtn.alpha = 0.45f
+        val typing = addTyping()
+        scrollToBottom()
+
+        lifecycleScope.launch {
+            try {
+                val pack = AiModule.pack(ctx)
+                // 1) Harness: cari konten NurQalam yang relevan (lokal)
+                val found = withContext(Dispatchers.IO) {
+                    AiHarness.retrieve(ctx, repo, question)
+                }
+                // 2) Susun pesan: riwayat singkat + konteks + pertanyaan
+                val instruction = pack?.harnessInstruction?.ifBlank { null }
+                    ?: "Kutip label referensi persis. Tag [[buka:kiblat]] untuk navigasi, [[saran:...]] saran lanjutan."
+                val finalUser = buildString {
+                    append(instruction.take(900)); append("\n\n")
+                    append(found.contextBlock.take(2100)); append("\n")
+                    append("PERTANYAAN: "); append(question.take(600))
+                }.take(3900)
+                val messages = history.dropLast(1).takeLast(6)
+                    .map { (r, t) -> r to t.take(1200) } + ("user" to finalUser)
+                // 3) Worker proxy (token hanya di secret Worker)
+                val raw = withContext(Dispatchers.IO) { AiModule.chat(ctx, messages) }
+                val parsed = AiHarness.parseReply(raw)
+                // Kartu: referensi yang dikutip AI dulu, lalu hasil harness
+                val cited = AiHarness.citedAyat(parsed.text)
+                val refs = found.refs.sortedByDescending { r ->
+                    cited.any { it.first == r.surah && it.second == r.ayat }
+                }.take(4)
+                val actions = (parsed.actions + found.actions).distinct().take(3)
+                val o = JSONObject()
+                    .put("role", "assistant")
+                    .put("text", parsed.text)
+                    .put("refs", JSONArray().apply {
+                        refs.forEach { r ->
+                            put(JSONObject()
+                                .put("kind", r.kind).put("label", r.label)
+                                .put("title", r.title)
+                                .put("snippet", r.snippet.take(300))
+                                .put("surah", r.surah).put("ayat", r.ayat)
+                                .put("guideId", r.guideId))
+                        }
+                    })
+                    .put("actions", JSONArray(actions))
+                    .put("suggestions", JSONArray(parsed.suggestions))
+                messagesBox.removeView(typing)
+                history += "assistant" to parsed.text
+                saved += o
+                AiModule.saveHistory(ctx, saved)
+                val body = addAiBubble(o)
+                typewriter(body, parsed.text)
+                scrollToBottom()
+            } catch (e: Exception) {
+                messagesBox.removeView(typing)
+                addError(e.message ?: "Koneksi bermasalah. Coba lagi.", question)
+                scrollToBottom()
+            } finally {
+                sending = false
+                if (::sendBtn.isInitialized) sendBtn.alpha = 1f
+            }
+        }
+    }
+
+    private fun addTyping(): LinearLayout {
+        val ctx = requireContext()
+        val row = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(ctx.dp(34), ctx.dp(4), 0, ctx.dp(4))
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                bottomMargin = ctx.dp(14)
+            }
+        }
+        val dots = (0..2).map {
+            View(ctx).apply {
+                background = ctx.noorBg(R.color.accent, 999)
+                layoutParams = LinearLayout.LayoutParams(ctx.dp(8), ctx.dp(8)).apply {
+                    rightMargin = ctx.dp(6)
+                }
+                alpha = 0.25f
+            }.also { row.addView(it) }
+        }
+        row.addView(TextView(ctx).apply {
+            text = "Mencari dalil…"; textSize = 13f
+            setTextColor(ctx.color(R.color.muted))
+            layoutParams = LinearLayout.LayoutParams(-2, -2).apply {
+                leftMargin = ctx.dp(4)
+            }
+        })
+        typingJob = lifecycleScope.launch {
+            var i = 0
+            while (isActive) {
+                dots.forEachIndexed { idx, d ->
+                    d.animate().alpha(if (idx == i % 3) 1f else 0.25f)
+                        .scaleX(if (idx == i % 3) 1.35f else 1f)
+                        .scaleY(if (idx == i % 3) 1.35f else 1f)
+                        .setDuration(240).start()
+                }
+                i++; delay(300)
+            }
+        }
+        messagesBox.addView(row)
+        return row
+    }
+
+    private fun typewriter(body: TextView, full: String) {
+        if (full.length < 60) return
+        lifecycleScope.launch {
+            var shown = 0
+            val step = maxOf(4, full.length / 55)
+            while (shown < full.length && isActive) {
+                shown = minOf(full.length, shown + step)
+                body.text = renderMarkdown(full.substring(0, shown))
+                if (shown % (step * 6) < step) scrollToBottom()
+                delay(24)
+            }
+            body.text = renderMarkdown(full)
+            scrollToBottom()
+        }
+    }
+
+    private fun addError(message: String, question: String) {
+        val ctx = requireContext()
+        val wrap = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(ctx.dp(34), 0, ctx.dp(10), 0)
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                bottomMargin = ctx.dp(18)
+            }
+        }
+        wrap.addView(TextView(ctx).apply {
+            text = message; textSize = 14.5f
+            setLineSpacing(0f, 1.5f)
+            setTextColor(ctx.color(R.color.danger))
+        })
+        wrap.addView(pillBtn("Coba Lagi", gold = true) {
+            messagesBox.removeView(wrap)
+            // buang pertanyaan terakhir dari riwayat agar tidak dobel
+            if (history.lastOrNull()?.first == "user") {
+                history.removeAt(history.lastIndex)
+                if (saved.isNotEmpty()) saved.removeAt(saved.lastIndex)
+            }
+            send(question)
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(-2, -2).apply {
+                topMargin = ctx.dp(10)
+            }
+        })
+        messagesBox.addView(wrap)
+        wrap.riseIn()
+    }
+}

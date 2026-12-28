@@ -1,0 +1,151 @@
+package my.id.nurqalam.app.data
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.UUID
+
+/**
+ * Fitur AI adalah MODUL TERPISAH: paket modul (konfigurasi, saran
+ * pertanyaan, instruksi harness) diunduh sekali dari repo release,
+ * disimpan di folder app-private, bisa dihapus kapan saja.
+ * Token AI tidak pernah ada di APK — chat lewat Cloudflare Worker.
+ */
+object AiModule {
+    private const val MODULE_URL =
+        "https://raw.githubusercontent.com/shuangzao/nurqalam-releases/main/modules/ai/module.json"
+    private const val WORKER_URL = "https://nurqalam-ai.dadanhidayt0.workers.dev/v1/chat"
+
+    data class Pack(
+        val version: Int,
+        val greeting: String,
+        val suggestions: List<String>,
+        val harnessInstruction: String
+    )
+
+    private fun dir(ctx: Context) =
+        File(ctx.filesDir, "modules/ai").apply { mkdirs() }
+    private fun file(ctx: Context) = File(dir(ctx), "module.json")
+
+    fun installed(ctx: Context): Boolean =
+        file(ctx).exists() && file(ctx).length() > 200
+
+    fun pack(ctx: Context): Pack? {
+        if (!installed(ctx)) return null
+        return runCatching {
+            val o = JSONObject(file(ctx).readText())
+            val sug = o.optJSONArray("suggestions") ?: JSONArray()
+            Pack(
+                version = o.optInt("version", 1),
+                greeting = o.optString("greeting"),
+                suggestions = (0 until sug.length()).map { sug.getString(it) },
+                harnessInstruction = o.optString("harnessInstruction")
+            )
+        }.getOrNull()
+    }
+
+    /** Unduh modul dengan progres byte real; verifikasi isi sebelum simpan. */
+    fun download(ctx: Context, onProgress: (done: Long, total: Long) -> Unit) {
+        val tmp = File(dir(ctx), "module.json.tmp")
+        val c = URL(MODULE_URL).openConnection() as HttpURLConnection
+        c.connectTimeout = 20000; c.readTimeout = 30000
+        c.setRequestProperty("User-Agent", "NurQalam/2.4")
+        check(c.responseCode in 200..299) { "Server menjawab ${c.responseCode}" }
+        val total = c.contentLengthLong
+        var done = 0L
+        onProgress(0, total)
+        c.inputStream.use { input ->
+            tmp.outputStream().use { output ->
+                val buf = ByteArray(16 * 1024)
+                while (true) {
+                    val n = input.read(buf); if (n < 0) break
+                    output.write(buf, 0, n); done += n
+                    onProgress(done, total)
+                }
+            }
+        }
+        val o = JSONObject(tmp.readText())
+        check(o.optString("id") == "ai" && o.optInt("version") >= 1) {
+            "Paket modul tidak valid"
+        }
+        val dest = file(ctx)
+        if (dest.exists()) dest.delete()
+        check(tmp.renameTo(dest)) { "Gagal menyimpan modul" }
+        onProgress(done, if (total > 0) total else done)
+    }
+
+    fun remove(ctx: Context) {
+        dir(ctx).listFiles()?.forEach { it.delete() }
+        clearHistory(ctx)
+    }
+
+    private fun deviceId(ctx: Context): String {
+        val prefs = ctx.getSharedPreferences("nurqalam", Context.MODE_PRIVATE)
+        return prefs.getString("ai_device_id", null) ?: UUID.randomUUID()
+            .toString().also { prefs.edit().putString("ai_device_id", it).apply() }
+    }
+
+    /**
+     * Kirim chat ke Worker (token hanya di secret Worker).
+     * Body minimal model+messages di sisi Worker: gateway SubQ menolak
+     * parameter tambahan seperti max_tokens/stream.
+     */
+    fun chat(ctx: Context, messages: List<Pair<String, String>>): String {
+        val body = JSONObject().put("messages", JSONArray().apply {
+            messages.forEach { (role, content) ->
+                put(JSONObject().put("role", role).put("content", content))
+            }
+        }).toString()
+        val c = URL(WORKER_URL).openConnection() as HttpURLConnection
+        c.requestMethod = "POST"
+        c.connectTimeout = 20000; c.readTimeout = 90000
+        c.doOutput = true
+        c.setRequestProperty("Content-Type", "application/json")
+        c.setRequestProperty("X-Device-Id", deviceId(ctx))
+        c.setRequestProperty("User-Agent", "NurQalam/2.4")
+        c.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+        val raw = (if (c.responseCode in 200..299) c.inputStream else c.errorStream)
+            ?.bufferedReader()?.use { it.readText() } ?: ""
+        if (c.responseCode !in 200..299) {
+            throw IllegalStateException(
+                when (c.responseCode) {
+                    429 -> "Terlalu banyak pertanyaan. Tunggu sebentar, lalu coba lagi."
+                    503 -> "Layanan AI sedang tidak aktif. Coba lagi nanti."
+                    else -> "AI belum bisa menjawab (server ${c.responseCode}). Coba lagi."
+                }
+            )
+        }
+        val content = JSONObject(raw).optJSONArray("choices")
+            ?.optJSONObject(0)?.optJSONObject("message")?.optString("content")
+            ?.trim().orEmpty()
+        check(content.isNotBlank()) { "Jawaban AI kosong. Coba lagi." }
+        return content
+    }
+
+    // ── Riwayat chat tersimpan lokal ────────────────────────────────────
+    data class SavedMessage(val json: JSONObject)
+
+    fun saveHistory(ctx: Context, items: List<JSONObject>) {
+        val arr = JSONArray()
+        items.takeLast(24).forEach { arr.put(it) }
+        ctx.getSharedPreferences("nurqalam", Context.MODE_PRIVATE)
+            .edit().putString("ai_history", arr.toString()).apply()
+    }
+
+    fun loadHistory(ctx: Context): List<JSONObject> {
+        val raw = ctx.getSharedPreferences("nurqalam", Context.MODE_PRIVATE)
+            .getString("ai_history", null) ?: return emptyList()
+        return runCatching {
+            val arr = JSONArray(raw)
+            (0 until arr.length()).map { arr.getJSONObject(it) }
+        }.getOrDefault(emptyList())
+    }
+
+    fun clearHistory(ctx: Context) {
+        ctx.getSharedPreferences("nurqalam", Context.MODE_PRIVATE)
+            .edit().remove("ai_history").apply()
+    }
+}

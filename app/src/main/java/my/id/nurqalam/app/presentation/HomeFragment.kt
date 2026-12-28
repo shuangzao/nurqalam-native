@@ -150,6 +150,47 @@ class HomeFragment : Fragment() {
             add(Feature(R.drawable.ic3d2_buku, "Semua Fitur") { act.push(LibraryFragment()) })
         }))
 
+        // ── Tanya AI (fitur terpisah, modul diunduh sekali) ─────────────
+        val aiCard = ctx.heroCard()
+        aiCard.orientation = LinearLayout.HORIZONTAL
+        aiCard.gravity = Gravity.CENTER_VERTICAL
+        aiCard.isClickable = true; aiCard.pressScale()
+        aiCard.setOnClickListener { act.push(AiChatFragment()) }
+        aiCard.addView(ImageView(ctx).apply {
+            setImageResource(R.drawable.ic3d3_ai)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            layoutParams = LinearLayout.LayoutParams(ctx.dp(54), ctx.dp(54)).apply {
+                rightMargin = ctx.dp(12)
+            }
+        })
+        aiCard.addView(LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+            addView(ctx.eyebrow("Fitur terpisah"))
+            addView(TextView(ctx).apply {
+                text = "Tanya AI"; textSize = 18f
+                typeface = android.graphics.Typeface.create(
+                    "sans-serif-medium", android.graphics.Typeface.NORMAL)
+                setTextColor(ctx.color(R.color.text))
+            })
+            addView(TextView(ctx).apply {
+                text = if (my.id.nurqalam.app.data.AiModule.installed(ctx))
+                    "Chat berdalil dari konten NurQalam"
+                else "Unduh sekali, lalu chat berdalil dari konten NurQalam"
+                textSize = 13f; setTextColor(ctx.color(R.color.muted))
+                setLineSpacing(0f, 1.4f)
+                layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                    topMargin = ctx.dp(2)
+                }
+            })
+        })
+        aiCard.addView(ImageView(ctx).apply {
+            setImageResource(R.drawable.ic_lucide_chevron_right)
+            setColorFilter(ctx.color(R.color.accent))
+            layoutParams = LinearLayout.LayoutParams(ctx.dp(22), ctx.dp(22))
+        })
+        root.addView(ctx.sectionBox().apply { addView(aiCard) })
+
         // ── Lanjutkan membaca ────────────────────────────────────────────
         val ayatHariIni = repo.intGet("ayat_hari_ini")
         val lanjut = ctx.card()

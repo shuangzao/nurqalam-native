@@ -51,6 +51,12 @@ class MoreFragment : Fragment() {
         val ramadhanTampil = Repository(ctx).ramadhanVisible()
         data class Kategori(val icon: Int, val title: String, val desc: String, val open: () -> Unit)
         val kategori = listOf(
+            Kategori(R.drawable.ic3d3_ai, "Tanya AI",
+                if (my.id.nurqalam.app.data.AiModule.installed(ctx))
+                    "Chat AI berdalil dari konten NurQalam"
+                else "Fitur terpisah — unduh sekali, chat berdalil") {
+                act.push(AiChatFragment())
+            },
             Kategori(R.drawable.ic3d3_ibadah_kat, "Ibadah Harian",
                 if (ramadhanTampil) "Kiblat, dzikir, sholat & Ramadhan"
                 else "Kiblat, dzikir & sholat") { act.push(IbadahFragment()) },

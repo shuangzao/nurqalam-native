@@ -193,6 +193,19 @@ class MainActivity : AppCompatActivity() {
             .addSharedElement(shared, name)
             .replace(R.id.container, f).addToBackStack(null).commit()
     }
+    /** Halaman khusus (mis. Tanya AI): bottom nav disembunyikan total. */
+    fun setBottomNavVisible(visible: Boolean) {
+        val bar = binding.bottomBar
+        if (visible) {
+            bar.visibility = View.VISIBLE
+            bar.animate().translationY(0f).alpha(1f).setDuration(240).start()
+        } else {
+            bar.animate().translationY(bar.height.toFloat()).alpha(0f)
+                .setDuration(240)
+                .withEndAction { bar.visibility = View.GONE }.start()
+        }
+    }
+
     fun loading(on: Boolean) {
         val bar = binding.topProgress
         if (on) {
