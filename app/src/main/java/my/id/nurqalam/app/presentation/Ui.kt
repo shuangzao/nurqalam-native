@@ -267,7 +267,7 @@ fun Context.featureGrid(features: List<Feature>): LinearLayout =
     }
 
 // ── List row (Threads hairline style) ─────────────────────────────────────
-fun Context.listRow(icon: Int?, judul: String, desc: String?, onClick: (() -> Unit)? = null): LinearLayout =
+fun Context.listRow(icon: Int?, judul: String, desc: String?, selected: Boolean = false, onClick: (() -> Unit)? = null): LinearLayout =
     LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(2), dp(13), dp(2), dp(13))
@@ -298,7 +298,16 @@ fun Context.listRow(icon: Int?, judul: String, desc: String?, onClick: (() -> Un
                 layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) }
             })
         })
-        if (onClick != null) addView(ImageView(context).apply {
+        if (selected) addView(ImageView(context).apply {
+            // Checklist terpilih: icon Lucide check dalam lingkaran emas,
+            // bukan teks centang.
+            setImageResource(R.drawable.ic_lucide_check)
+            setColorFilter(color(R.color.on_accent))
+            background = noorBg(R.color.accent, 999)
+            setPadding(dp(6), dp(6), dp(6), dp(6))
+            contentDescription = "Terpilih"
+            layoutParams = LinearLayout.LayoutParams(dp(28), dp(28))
+        }) else if (onClick != null) addView(ImageView(context).apply {
             setImageResource(R.drawable.ic_lucide_chevron_right)
             setColorFilter(color(R.color.muted))
             layoutParams = LinearLayout.LayoutParams(dp(20), dp(20))

@@ -259,7 +259,7 @@ class RamadhanFragment : Fragment() {
         )
         menu.forEachIndexed { i, item ->
             if (i > 0) menuBox.addView(ctx.hairline())
-            menuBox.addView(ctx.listRow(item.icon, item.title, item.desc, item.open))
+            menuBox.addView(ctx.listRow(item.icon, item.title, item.desc, onClick = item.open))
         }
         root.addView(menuBox)
 

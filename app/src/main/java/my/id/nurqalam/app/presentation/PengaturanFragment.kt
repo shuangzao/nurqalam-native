@@ -221,8 +221,9 @@ class PengaturanFragment : Fragment() {
                     val terpilih = repo.adhanSelectedId(slot) == item.id
                     sheet.add(ctx.listRow(
                         null,
-                        (if (terpilih) "✓ " else "") + item.nama,
-                        "Opus • ${item.kb} KB"
+                        item.nama,
+                        "Opus • ${item.kb} KB",
+                        selected = terpilih
                     ) {
                         // Ketuk = pratinjau streaming, tahan? langsung pilih+unduh
                         stopPreview()

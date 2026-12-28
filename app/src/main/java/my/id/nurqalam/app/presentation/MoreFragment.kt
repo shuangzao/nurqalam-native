@@ -67,7 +67,7 @@ class MoreFragment : Fragment() {
         )
         kategori.forEachIndexed { i, k ->
             if (i > 0) root.addView(ctx.hairline())
-            root.addView(ctx.listRow(k.icon, k.title, k.desc, k.open))
+            root.addView(ctx.listRow(k.icon, k.title, k.desc, onClick = k.open))
         }
         root.addView(ctx.ornament())
         root.addView(TextView(ctx).apply {

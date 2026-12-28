@@ -6,6 +6,8 @@ import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.widget.NestedScrollView
+import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import my.id.nurqalam.app.R
 import my.id.nurqalam.app.presentation.color
@@ -62,7 +64,27 @@ class NoorSheet(ctx: Context, title: String, body: String? = null) {
 
     fun cancelable(v: Boolean): NoorSheet = apply { dialog.setCancelable(v) }
     fun show(): NoorSheet = apply {
-        dialog.setContentView(content)
+        // Konten panjang (mis. daftar suara adzan) harus bisa di-scroll:
+        // bungkus NestedScrollView dengan tinggi maks 86% layar, sheet
+        // langsung expanded supaya drag tidak menelan gesture scroll.
+        val ctx = content.context
+        val maxH = (ctx.resources.displayMetrics.heightPixels * 0.86f).toInt()
+        val scroll = object : NestedScrollView(ctx) {
+            override fun onMeasure(w: Int, h: Int) {
+                super.onMeasure(w, MeasureSpec.makeMeasureSpec(maxH, MeasureSpec.AT_MOST))
+            }
+        }.apply {
+            isFillViewport = true
+            isNestedScrollingEnabled = true
+            overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
+            addView(content, LayoutParams(-1, -2))
+        }
+        dialog.setContentView(scroll)
+        dialog.behavior.apply {
+            state = BottomSheetBehavior.STATE_EXPANDED
+            skipCollapsed = true
+            isFitToContents = true
+        }
         // Animasi gaya Threads: sheet naik + fade, isi stagger halus
         content.alpha = 0f
         content.translationY = content.context.dp(48).toFloat()
