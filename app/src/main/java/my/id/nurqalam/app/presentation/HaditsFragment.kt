@@ -28,6 +28,8 @@ import androidx.core.content.FileProvider
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import my.id.nurqalam.app.R
@@ -130,7 +132,7 @@ class HaditsFragment : Fragment() {
         val repo = Repository(ctx)
         var kategori = "Semua"
         var query = ""
-        var tampil = 30
+        var tampil = 15
 
         // Hadits acak hari ini
         val hero = ctx.heroCard()
@@ -221,49 +223,91 @@ class HaditsFragment : Fragment() {
         val listBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
         contentBox.addView(listBox)
 
-        fun filtered(): List<Repository.HadithItem> {
-            var list = when {
-                kategori == "Semua" -> all
-                kategori == "Favorit" -> all.filter {
-                    repo.trackerGet("hadits_fav_${it.kitab}_${it.nomor}")
+        // Indeks cari lowercase sekali saja: filter tidak lagi
+        // lowercase ribuan teks tiap ketikan.
+        val indeks = all.map {
+            (it.arti + " " + it.kitab + " " + it.nomor).lowercase()
+        }
+        var cacheKey = ""
+        var cacheList: List<Repository.HadithItem> = all
+        var searchJob: Job? = null
+        var generasi = 0
+
+        suspend fun filtered(): List<Repository.HadithItem> {
+            val key = "$kategori|${query.trim().lowercase()}"
+            if (key == cacheKey) return cacheList
+            val q = query.trim().lowercase()
+            val hasil = withContext(Dispatchers.Default) {
+                // Limit awal: kumpulkan maks 300 hasil pertama, cukup
+                // untuk paging; pencarian berhenti lebih awal.
+                val out = ArrayList<Repository.HadithItem>(64)
+                val kataTema = tema[kategori]
+                for (i in all.indices) {
+                    val h = all[i]
+                    val lolosKategori = when {
+                        kategori == "Semua" -> true
+                        kategori == "Favorit" ->
+                            repo.trackerGet("hadits_fav_${h.kitab}_${h.nomor}")
+                        kataTema != null -> kataTema.any { indeks[i].contains(it) }
+                        else -> h.kitab == kategori
+                    }
+                    if (!lolosKategori) continue
+                    if (q.length >= 2 && !indeks[i].contains(q)) continue
+                    out.add(h)
+                    if (out.size >= 300) break
                 }
-                tema.containsKey(kategori) -> all.filter { h ->
-                    tema[kategori]!!.any { h.arti.contains(it, true) }
-                }
-                else -> all.filter { it.kitab == kategori }
+                out
             }
-            if (query.isNotBlank()) list = list.filter {
-                it.arti.contains(query, true) || it.kitab.contains(query, true) ||
-                    it.nomor.toString() == query.trim()
-            }
-            return list
+            cacheKey = key; cacheList = hasil
+            return hasil
         }
 
         fun renderList() {
-            listBox.clear()
-            val list = filtered()
-            if (list.isEmpty()) {
-                listBox.addView(ctx.sub(
-                    if (kategori == "Favorit")
-                        "Belum ada favorit. Ketuk bookmark pada hadits."
-                    else "Tidak ada hadits cocok."))
-                return
-            }
-            list.take(tampil).forEach { h -> listBox.addView(hadithCard(h)) }
-            if (list.size > tampil) {
-                listBox.addView(ctx.tonalButton(
-                    "Tampilkan Lagi (${list.size - tampil} tersisa)"
-                ) { tampil += 30; renderList() })
+            val gen = ++generasi
+            searchJob?.cancel()
+            searchJob = lifecycleScope.launch {
+                val list = filtered()
+                if (gen != generasi || !isAdded) return@launch
+                listBox.clear()
+                if (list.isEmpty()) {
+                    listBox.addView(ctx.sub(
+                        if (kategori == "Favorit")
+                            "Belum ada favorit. Ketuk bookmark pada hadits."
+                        else "Tidak ada hadits cocok."))
+                    return@launch
+                }
+                // Render bertahap per frame supaya scroll/ketik tetap mulus.
+                val slice = list.take(tampil)
+                for ((idx, h) in slice.withIndex()) {
+                    if (gen != generasi) return@launch
+                    listBox.addView(hadithCard(h))
+                    if (idx % 5 == 4) delay(16)
+                }
+                if (list.size > tampil) {
+                    listBox.addView(ctx.tonalButton(
+                        "Tampilkan Lagi (${list.size - tampil} tersisa)"
+                    ) { tampil += 15; renderList() })
+                }
             }
         }
 
         kategoriList.forEach { kat ->
             chipRow.addView(NoorChip(ctx, kat) {
-                kategori = kat; tampil = 30; renderList()
+                kategori = kat; tampil = 15; renderList()
                 scroll.smoothScrollTo(0, chipScroll.top)
             })
         }
-        search.onTextChanged = { query = it; tampil = 30; renderList() }
+        // Debounce 280 ms: filter jalan sekali setelah berhenti mengetik,
+        // di background, hasil lama dibatalkan (anti lag parah).
+        var debounceJob: Job? = null
+        search.onTextChanged = { teks ->
+            query = teks; tampil = 15
+            debounceJob?.cancel()
+            debounceJob = lifecycleScope.launch {
+                delay(280)
+                if (isAdded) renderList()
+            }
+        }
         renderList()
     }
 
@@ -395,32 +439,12 @@ class HaditsFragment : Fragment() {
 
     private fun buatGambarQuote(h: Repository.HadithItem): File {
         val ctx = requireContext()
-        val w = 1080; val hgt = 1350
-        val bmp = Bitmap.createBitmap(w, hgt, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bmp)
-        // Latar emerald gradien
-        val bgPaint = Paint().apply {
-            shader = LinearGradient(
-                0f, 0f, 0f, hgt.toFloat(),
-                0xFF11402F.toInt(), 0xFF081F17.toInt(), Shader.TileMode.CLAMP)
-        }
-        canvas.drawRect(0f, 0f, w.toFloat(), hgt.toFloat(), bgPaint)
-        // Ornamen: lingkaran emas tipis bertumpuk di sudut
-        val orn = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            color = 0xFFD6B25E.toInt(); alpha = 70; strokeWidth = 3f
-        }
-        for (r in listOf(180f, 260f, 340f)) {
-            canvas.drawCircle(w.toFloat(), 0f, r, orn)
-            canvas.drawCircle(0f, hgt.toFloat(), r, orn)
-        }
-        // Bingkai emas
-        val frame = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            color = 0xFFD6B25E.toInt(); alpha = 160; strokeWidth = 4f
-        }
-        canvas.drawRect(48f, 48f, w - 48f, hgt - 48f, frame)
-
+        val w = 1080
+        // Auto-fit canggih: ukuran font Arab+terjemahan dicari (binary
+        // search skala) supaya SELURUH teks muat di area konten 1080x1350
+        // tanpa overflow/truncate. Teks sangat panjang: font turun sampai
+        // batas terbaca, lalu kanvas memanjang (maks 2160) — tidak pernah
+        // teks keluar bingkai atau menabrak brand.
         fun textLayout(
             teks: String, size: Float, color: Int, typeface: Typeface,
             spacing: Float = 1.45f
@@ -434,54 +458,98 @@ class HaditsFragment : Fragment() {
                 .setLineSpacing(0f, spacing)
                 .build()
         }
-        var y = 150f
-        // Eyebrow
-        val eyebrow = textLayout(
-            "H A D I T S", 34f, 0xFFD6B25E.toInt(),
-            Typeface.create("sans-serif-medium", Typeface.NORMAL))
-        canvas.save(); canvas.translate(110f, y); eyebrow.draw(canvas); canvas.restore()
-        y += eyebrow.height + 50f
-        // Arab (dibatasi)
-        if (h.arab.isNotBlank()) {
-            val arab = textLayout(
-                h.arab.take(420), 52f, 0xFFF7F3EA.toInt(),
-                Typeface.create("serif", Typeface.NORMAL), 1.7f)
-            canvas.save(); canvas.translate(110f, y); arab.draw(canvas); canvas.restore()
-            y += arab.height + 46f
+        val serif = Typeface.create("serif", Typeface.NORMAL)
+        val serifItalic = Typeface.create("serif", Typeface.ITALIC)
+        val medium = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        val gold = 0xFFD6B25E.toInt(); val cream = 0xFFF7F3EA.toInt()
+        // Ukuran dasar menurut panjang, lalu diskala auto-fit.
+        val baseArti = when {
+            h.arti.length < 140 -> 56f
+            h.arti.length < 300 -> 48f
+            h.arti.length < 600 -> 42f
+            else -> 38f
         }
-        // Garis ornamen ۞
-        val ornText = textLayout(
-            "۞", 44f, 0xFFD6B25E.toInt(),
-            Typeface.create("serif", Typeface.NORMAL))
-        canvas.save(); canvas.translate(110f, y); ornText.draw(canvas); canvas.restore()
-        y += ornText.height + 40f
-        // Terjemahan quote, ukuran menyesuaikan panjang
-        val arti = h.arti.take(520)
-        val size = when {
-            arti.length < 140 -> 54f
-            arti.length < 280 -> 46f
+        val baseArab = when {
+            h.arab.length < 200 -> 54f
+            h.arab.length < 450 -> 46f
             else -> 40f
         }
-        val quote = textLayout(
-            "“$arti”", size, 0xFFF7F3EA.toInt(),
-            Typeface.create("serif", Typeface.ITALIC), 1.5f)
-        canvas.save(); canvas.translate(110f, y); quote.draw(canvas); canvas.restore()
-        y += quote.height + 54f
-        // Sumber
-        val sumber = textLayout(
-            "— HR. ${h.kitab} No. ${h.nomor}", 38f, 0xFFD6B25E.toInt(),
-            Typeface.create("sans-serif-medium", Typeface.NORMAL))
-        canvas.save(); canvas.translate(110f, y); sumber.draw(canvas); canvas.restore()
-        // Brand bawah
-        val brand = textLayout(
-            "NurQalam", 40f, 0xFFBFE3D2.toInt(),
-            Typeface.create("sans-serif-medium", Typeface.NORMAL))
+        class Susunan(val skala: Float) {
+            val eyebrow = textLayout("H A D I T S", 34f, gold, medium)
+            val arab = if (h.arab.isNotBlank())
+                textLayout(h.arab, baseArab * skala, cream, serif, 1.65f)
+                else null
+            val orn = textLayout("۞", 42f, gold, serif)
+            val quote = textLayout(
+                "“${h.arti}”", baseArti * skala, cream, serifItalic, 1.45f)
+            val sumber = textLayout(
+                "— HR. ${h.kitab} No. ${h.nomor}", 37f, gold, medium)
+            val brand = textLayout("NurQalam", 40f, 0xFFBFE3D2.toInt(), medium)
+            // Jarak antarblok ikut skala, ada batas minimum.
+            val gap = (44f * skala).coerceAtLeast(24f)
+            val tinggiKonten = eyebrow.height + gap +
+                (arab?.let { it.height + gap } ?: 0f) +
+                orn.height + gap + quote.height + gap + sumber.height
+        }
+        val atas = 130f; val bawahBrand = 170f
+        var skala = 1f
+        var sus = Susunan(skala)
+        val ruang1350 = 1350f - atas - bawahBrand
+        if (sus.tinggiKonten > ruang1350) {
+            // Binary search skala terbesar yang masih muat (min 0.62).
+            var lo = 0.62f; var hi = 1f
+            repeat(14) {
+                val mid = (lo + hi) / 2f
+                if (Susunan(mid).tinggiKonten <= ruang1350) lo = mid else hi = mid
+            }
+            skala = lo; sus = Susunan(skala)
+        }
+        // Masih tidak muat di font minimum -> kanvas memanjang seperlunya.
+        val hgt = maxOf(1350,
+            (atas + sus.tinggiKonten + bawahBrand).toInt()).coerceAtMost(2160)
+        val bmp = Bitmap.createBitmap(w, hgt, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        val bgPaint = Paint().apply {
+            shader = LinearGradient(
+                0f, 0f, 0f, hgt.toFloat(),
+                0xFF11402F.toInt(), 0xFF081F17.toInt(), Shader.TileMode.CLAMP)
+        }
+        canvas.drawRect(0f, 0f, w.toFloat(), hgt.toFloat(), bgPaint)
+        val ornPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            color = gold; alpha = 70; strokeWidth = 3f
+        }
+        for (r in listOf(180f, 260f, 340f)) {
+            canvas.drawCircle(w.toFloat(), 0f, r, ornPaint)
+            canvas.drawCircle(0f, hgt.toFloat(), r, ornPaint)
+        }
+        val frame = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            color = gold; alpha = 160; strokeWidth = 4f
+        }
+        canvas.drawRect(48f, 48f, w - 48f, hgt - 48f, frame)
+        // Konten diratakan tengah vertikal di ruang yang tersedia.
+        val ruang = hgt - atas - bawahBrand
+        var y = atas + maxOf(0f, (ruang - sus.tinggiKonten) / 2f)
+        fun gambar(layout: StaticLayout) {
+            canvas.save(); canvas.translate(110f, y)
+            layout.draw(canvas); canvas.restore()
+            y += layout.height + sus.gap
+        }
+        gambar(sus.eyebrow)
+        sus.arab?.let { gambar(it) }
+        gambar(sus.orn)
+        gambar(sus.quote)
+        canvas.save(); canvas.translate(110f, y)
+        sus.sumber.draw(canvas); canvas.restore()
         canvas.save()
-        canvas.translate(110f, hgt - 150f); brand.draw(canvas); canvas.restore()
-
+        canvas.translate(110f, hgt - 150f); sus.brand.draw(canvas)
+        canvas.restore()
         val dir = File(ctx.cacheDir, "share").apply { mkdirs() }
         val file = File(dir, "hadits-${h.kitab}-${h.nomor}.png")
         FileOutputStream(file).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        bmp.recycle()
         return file
     }
+
 }
