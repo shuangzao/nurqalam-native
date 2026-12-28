@@ -2,7 +2,6 @@ package my.id.nurqalam.app.data
 
 import android.content.Context
 import my.id.nurqalam.app.domain.Content
-import my.id.nurqalam.app.domain.DOA_HARIAN
 
 /**
  * Harness AI: aplikasi yang membaca konten NurQalam dan menjalankan
@@ -95,7 +94,7 @@ object AiHarness {
             refs += searchQuran(repo, kw)
             refs += searchHadith(repo, kw)
             refs += searchGuides(ctx, kw)
-            refs += searchDoa(kw)
+            refs += searchDoa(ctx, kw)
         }
 
         val picked = refs.distinctBy { it.label }.take(5)
@@ -205,8 +204,8 @@ object AiHarness {
             }
     }
 
-    private fun searchDoa(kw: List<String>): List<Ref> =
-        DOA_HARIAN.map { d -> d to score(kw, d.judul, d.arti) }
+    private fun searchDoa(ctx: Context, kw: List<String>): List<Ref> =
+        Content.doa(ctx).map { d -> d to score(kw, d.judul, d.arti) }
             .filter { it.second >= 6 }
             .sortedByDescending { it.second }.take(1)
             .map { (d, _) ->
