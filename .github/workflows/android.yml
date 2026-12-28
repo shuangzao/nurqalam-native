@@ -17,7 +17,17 @@ jobs:
           test -n "$KEYSTORE_BASE64"
           printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/nurqalam-release.jks"
           chmod 600 "$RUNNER_TEMP/nurqalam-release.jks"
-      - run: chmod +x gradlew && ./gradlew testDebugUnitTest assembleRelease lintRelease --stacktrace
+      - name: Build + test + lint
+        run: |
+          chmod +x gradlew
+          set +e
+          ./gradlew testDebugUnitTest assembleRelease lintRelease > build.log 2>&1
+          code=$?
+          tail -60 build.log
+          if [ $code -ne 0 ]; then
+            grep -E "^e: |error:|FAILED|What went wrong" -A3 build.log | head -40 | while IFS= read -r line; do echo "::error::$line"; done
+          fi
+          exit $code
         env:
           NURQALAM_KEYSTORE_PATH: ${{ runner.temp }}/nurqalam-release.jks
           NURQALAM_KEYSTORE_PASSWORD: ${{ secrets.NURQALAM_KEYSTORE_PASSWORD }}
