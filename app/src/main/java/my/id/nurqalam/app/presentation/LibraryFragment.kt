@@ -174,18 +174,228 @@ class GuideFragment : Fragment() {
     companion object { fun newInstance(id: String) = GuideFragment().apply { arguments = Bundle().apply { putString("id", id) } } }
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         val (view, root) = scrollRoot(inflater, container)
+        val scroll = view as android.widget.ScrollView
         val ctx = requireContext()
+        val repo = Repository(ctx)
         val guide = GUIDES.firstOrNull { it.id == arguments?.getString("id") } ?: GUIDES.first()
         root.addView(ctx.backBar("KEMBALI") { parentFragmentManager.popBackStack() })
         root.addView(ctx.pageHeader(guide.kategori, guide.judul, guide.desc, guideIcon(guide)))
-        guide.isi.forEach { paragraf ->
-            val card = ctx.card()
-            card.addView(TextView(ctx).apply {
-                text = paragraf; textSize = 16f; setLineSpacing(0f, 1.6f)
-                setTextColor(ContextCompat.getColor(ctx, R.color.text))
+
+        // Meta + progres baca interaktif
+        val totalKata = guide.isi.sumOf { it.split(" ").size }
+        val menit = maxOf(1, totalKata / 130)
+        val meta = ctx.card()
+        meta.orientation = LinearLayout.HORIZONTAL
+        meta.gravity = Gravity.CENTER_VERTICAL
+        fun stat(nilai: String, label: String) = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+            addView(TextView(ctx).apply {
+                text = nilai; textSize = 18f; gravity = Gravity.CENTER
+                fontFeatureSettings = "tnum"
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                setTextColor(ctx.color(R.color.text))
             })
+            addView(TextView(ctx).apply {
+                text = label; textSize = 12f; gravity = Gravity.CENTER
+                setTextColor(ctx.color(R.color.muted))
+            })
+        }
+        meta.addView(stat("${guide.isi.size}", "bagian"))
+        meta.addView(stat("$menit mnt", "estimasi baca"))
+        val persenView = stat("0%", "sudah dibaca")
+        meta.addView(persenView)
+        root.addView(meta)
+        val progress = my.id.nurqalam.app.presentation.components.NoorProgress(
+            ctx, max = guide.isi.size
+        ).apply {
+            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(6))
+                .apply { topMargin = ctx.dp(4); bottomMargin = ctx.dp(10) }
+        }
+        root.addView(progress)
+
+        // Kontrol baca: ukuran huruf + bagikan
+        var fontSp = 16f
+        val bodyViews = mutableListOf<TextView>()
+        val kontrol = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        fun fontBtn(label: String, delta: Float) = NoorButton(
+            ctx, label, NoorButtonStyle.TONAL
+        ).apply {
+            layoutParams = LinearLayout.LayoutParams(0, ctx.dp(46), 1f)
+                .apply { rightMargin = ctx.dp(6); bottomMargin = 0 }
+            setOnClickListener {
+                fontSp = (fontSp + delta).coerceIn(14f, 21f)
+                bodyViews.forEach { it.textSize = fontSp }
+                snack("Ukuran huruf ${fontSp.toInt()}sp")
+            }
+        }
+        kontrol.addView(fontBtn("A− Kecilkan", -1f))
+        kontrol.addView(fontBtn("A+ Besarkan", 1f))
+        kontrol.addView(NoorButton(ctx, "Bagikan", NoorButtonStyle.TONAL).apply {
+            layoutParams = LinearLayout.LayoutParams(0, ctx.dp(46), 1f)
+                .apply { bottomMargin = 0 }
+            setOnClickListener {
+                val teks = "${guide.judul}\n${guide.desc}\n\n" +
+                    guide.isi.joinToString("\n\n") + "\n\n— NurQalam"
+                startActivity(Intent.createChooser(
+                    Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_SUBJECT, guide.judul)
+                        putExtra(Intent.EXTRA_TEXT, teks)
+                    }, "Bagikan panduan"))
+            }
+        })
+        root.addView(kontrol)
+
+        // Judul bagian: dari teks sebelum titik dua bila ringkas
+        fun judulBagian(i: Int, teks: String): String {
+            val sebelum = teks.substringBefore(":").trim()
+            return if (sebelum.length in 3..42 && sebelum != teks) sebelum
+                else "Bagian ${i + 1}"
+        }
+        fun isiBagian(teks: String): String {
+            val sebelum = teks.substringBefore(":").trim()
+            return if (sebelum.length in 3..42 && teks.contains(":"))
+                teks.substringAfter(":").trim() else teks
+        }
+
+        val sectionViews = mutableListOf<View>()
+        // Daftar isi chips, ketuk lompat ke bagian
+        root.addView(ctx.sectionHeader("Daftar Isi", "Ketuk untuk lompat ke bagian"))
+        val tocScroll = android.widget.HorizontalScrollView(ctx).apply {
+            isHorizontalScrollBarEnabled = false
+            layoutParams = LinearLayout.LayoutParams(-1, -2)
+                .apply { bottomMargin = ctx.dp(8) }
+        }
+        val tocRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
+        guide.isi.forEachIndexed { i, teks ->
+            tocRow.addView(
+                my.id.nurqalam.app.presentation.components.NoorChip(
+                    ctx, "${i + 1}. ${judulBagian(i, teks)}"
+                ) {
+                    val target = sectionViews.getOrNull(i) ?: return@NoorChip
+                    target.post {
+                        var y = 0; var v: View? = target
+                        while (v != null && v != root) {
+                            y += v.top; v = v.parent as? View
+                        }
+                        scroll.smoothScrollTo(0, (y - ctx.dp(16)).coerceAtLeast(0))
+                        target.scaleX = 0.98f; target.scaleY = 0.98f
+                        target.animate().scaleX(1f).scaleY(1f).setDuration(300)
+                            .setInterpolator(
+                                android.view.animation.OvershootInterpolator(1.6f))
+                            .start()
+                    }
+                }
+            )
+        }
+        tocScroll.addView(tocRow)
+        root.addView(tocScroll)
+
+        fun updateProgress() {
+            val done = guide.isi.indices.count {
+                repo.trackerGet("guide_${guide.id}_$it")
+            }
+            progress.progress = done
+            (persenView.getChildAt(0) as TextView).text =
+                "${if (guide.isi.isEmpty()) 0 else done * 100 / guide.isi.size}%"
+        }
+
+        guide.isi.forEachIndexed { i, paragraf ->
+            val card = ctx.card()
+            // Header bagian: nomor rosette + judul + chevron lipat
+            val body = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+            val chevron = ImageView(ctx).apply {
+                setImageResource(R.drawable.ic_lucide_chevron_right)
+                setColorFilter(ctx.color(R.color.muted))
+                rotation = 90f
+                layoutParams = LinearLayout.LayoutParams(ctx.dp(22), ctx.dp(22))
+            }
+            val header = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                isClickable = true; pressScale()
+                contentDescription = "Buka tutup ${judulBagian(i, paragraf)}"
+                addView(android.widget.FrameLayout(ctx).apply {
+                    layoutParams = LinearLayout.LayoutParams(ctx.dp(42), ctx.dp(42))
+                        .apply { rightMargin = ctx.dp(12) }
+                    addView(RosetteView(ctx).apply {
+                        layoutParams = android.widget.FrameLayout.LayoutParams(
+                            ctx.dp(40), ctx.dp(40), Gravity.CENTER)
+                    })
+                    addView(TextView(ctx).apply {
+                        text = "${i + 1}"; textSize = 14f
+                        gravity = Gravity.CENTER; fontFeatureSettings = "tnum"
+                        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                        setTextColor(ctx.color(R.color.accent))
+                        layoutParams = android.widget.FrameLayout.LayoutParams(
+                            -1, -1, Gravity.CENTER)
+                    })
+                })
+                addView(TextView(ctx).apply {
+                    text = judulBagian(i, paragraf); textSize = 17f
+                    typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                    setTextColor(ctx.color(R.color.text))
+                    layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+                })
+                addView(chevron)
+                setOnClickListener {
+                    val expand = body.visibility != View.VISIBLE
+                    if (expand) {
+                        body.visibility = View.VISIBLE
+                        body.alpha = 0f; body.translationY = -ctx.dp(8).toFloat()
+                        body.animate().alpha(1f).translationY(0f)
+                            .setDuration(260).start()
+                    } else body.visibility = View.GONE
+                    chevron.animate().rotation(if (expand) 90f else 0f)
+                        .setDuration(260).start()
+                }
+            }
+            card.addView(header)
+            // Isi dipecah jadi poin-poin enak dibaca, bukan satu paragraf
+            val poin = isiBagian(paragraf)
+                .split(Regex("(?<=\\.)\\s+|;\\s+"))
+                .map { it.trim() }.filter { it.isNotBlank() }
+            poin.forEach { p ->
+                val rowPoin = LinearLayout(ctx).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    layoutParams = LinearLayout.LayoutParams(-1, -2)
+                        .apply { topMargin = ctx.dp(12) }
+                    addView(View(ctx).apply {
+                        setBackgroundResource(R.drawable.bg_nav_indicator)
+                        layoutParams = LinearLayout.LayoutParams(ctx.dp(14), ctx.dp(3))
+                            .apply { topMargin = ctx.dp(9); rightMargin = ctx.dp(12) }
+                    })
+                    addView(TextView(ctx).apply {
+                        text = p; textSize = fontSp
+                        setLineSpacing(0f, 1.6f)
+                        setTextColor(ctx.color(R.color.text))
+                        layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+                    }.also { bodyViews += it })
+                }
+                body.addView(rowPoin)
+            }
+            body.addView(ctx.hairline())
+            body.addView(NoorCheckRow(
+                ctx, "Sudah dibaca",
+                checked = repo.trackerGet("guide_${guide.id}_$i")
+            ) { v ->
+                repo.trackerSet("guide_${guide.id}_$i", v)
+                updateProgress()
+                if (v && guide.isi.indices.all {
+                        repo.trackerGet("guide_${guide.id}_$it")
+                    }) snack("Panduan tuntas dibaca, barakallahu fiik")
+            })
+            card.addView(body)
+            card.riseIn()
+            sectionViews += card
             root.addView(card)
         }
+        updateProgress()
         if (guide.id == "waris") root.addView(warisCalc())
         if (guide.id == "fidyah") root.addView(fidyahCalc())
         if (guide.id == "aqiqah") root.addView(aqiwahCalc())
@@ -334,30 +544,275 @@ class TrackerFragment : Fragment() {
 
 class KuisFragment : Fragment() {
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
-        val (view, root) = scrollRoot(inflater, container)
+        val (scrollView, root) = scrollRoot(inflater, container)
         val ctx = requireContext()
-        root.addView(ctx.backBar("KEMBALI") { parentFragmentManager.popBackStack() })
-        root.addView(ctx.pageHeader("NurQalam", "Kuis Islami", null, R.drawable.ic3d2_kuis))
-        var skor = 0; var dijawab = 0
-        val skorView = ctx.sub("Skor: 0/${KUIS.size}"); root.addView(skorView)
-        KUIS.forEachIndexed { idx, kuis ->
-            val card = ctx.card(); card.addView(ctx.title("${idx + 1}. ${kuis.soal}", 17f))
-            val status = TextView(ctx).apply { textSize = 15f }
-            kuis.pilihan.forEachIndexed { i, pilihan ->
-                card.addView(NoorButton(ctx, pilihan, NoorButtonStyle.TONAL).apply {
-                    layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ctx.dp(6) }
-                    setOnClickListener {
-                        if (status.text.isNotEmpty()) return@setOnClickListener
-                        dijawab++
-                        if (i == kuis.benar) { skor++; status.text = "Benar!"; status.setTextColor(ContextCompat.getColor(ctx, R.color.green)) }
-                        else { status.text = "Kurang tepat. Jawaban: ${kuis.pilihan[kuis.benar]}"; status.setTextColor(ContextCompat.getColor(ctx, R.color.accent)) }
-                        skorView.text = "Skor: $skor/${KUIS.size}" + if (dijawab == KUIS.size) " — selesai!" else ""
-                    }
-                })
-            }
-            card.addView(status); root.addView(card)
+        val frame = android.widget.FrameLayout(ctx).apply {
+            setBackgroundColor(ctx.color(R.color.bg))
+            addView(scrollView)
         }
-        return view
+        root.setPadding(ctx.dp(16), ctx.dp(14), ctx.dp(16), ctx.dp(170))
+
+        // Soal & pilihan diacak tiap sesi, kayak Duolingo
+        val soalList = KUIS.shuffled().map { k ->
+            val urutan = k.pilihan.indices.shuffled()
+            Triple(k.soal, urutan.map { k.pilihan[it] }, urutan.indexOf(k.benar))
+        }
+        var index = 0
+        var skor = 0
+        var xp = 0
+        var nyawa = 3
+        var terpilih = -1
+        var sudahPeriksa = false
+
+        // Bar atas: tutup + progres + nyawa
+        val topBar = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        topBar.addView(android.widget.FrameLayout(ctx).apply {
+            setBackgroundResource(R.drawable.bg_circle)
+            isClickable = true; pressScale()
+            contentDescription = "Keluar kuis"
+            layoutParams = LinearLayout.LayoutParams(ctx.dp(42), ctx.dp(42))
+                .apply { rightMargin = ctx.dp(12) }
+            addView(ImageView(ctx).apply {
+                setImageResource(R.drawable.ic_lucide_x)
+                setColorFilter(ctx.color(R.color.muted))
+                layoutParams = android.widget.FrameLayout.LayoutParams(
+                    ctx.dp(20), ctx.dp(20), Gravity.CENTER)
+            })
+            setOnClickListener { parentFragmentManager.popBackStack() }
+        })
+        val progress = my.id.nurqalam.app.presentation.components.NoorProgress(
+            ctx, max = soalList.size
+        ).apply {
+            layoutParams = LinearLayout.LayoutParams(0, ctx.dp(14), 1f)
+        }
+        topBar.addView(progress)
+        val nyawaView = TextView(ctx).apply {
+            textSize = 16f; fontFeatureSettings = "tnum"
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(ctx.color(R.color.danger))
+            layoutParams = LinearLayout.LayoutParams(-2, -2)
+                .apply { leftMargin = ctx.dp(12) }
+        }
+        topBar.addView(nyawaView)
+        root.addView(topBar)
+
+        val xpView = ctx.eyebrow("Kuis Islami • 0 XP")
+        xpView.layoutParams = LinearLayout.LayoutParams(-1, -2)
+            .apply { topMargin = ctx.dp(18) }
+        root.addView(xpView)
+
+        val soalBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(soalBox)
+
+        // Banner umpan balik + tombol aksi sticky bawah
+        val bottom = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(ctx.color(R.color.surface))
+            setPadding(ctx.dp(16), ctx.dp(14), ctx.dp(16), ctx.dp(16))
+            layoutParams = android.widget.FrameLayout.LayoutParams(
+                -1, -2, Gravity.BOTTOM
+            )
+        }
+        val feedback = TextView(ctx).apply {
+            textSize = 17f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(ctx.color(R.color.text))
+            visibility = View.GONE
+            layoutParams = LinearLayout.LayoutParams(-1, -2)
+                .apply { bottomMargin = ctx.dp(12) }
+        }
+        bottom.addView(feedback)
+        lateinit var aksiBtn: NoorButton
+        aksiBtn = NoorButton(ctx, "Periksa") { }
+        aksiBtn.layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(56))
+            .apply { bottomMargin = 0 }
+        bottom.addView(aksiBtn)
+        frame.addView(bottom)
+
+        fun tampilHasil() {
+            soalBox.clear()
+            progress.progress = soalList.size
+            val card = ctx.heroCard()
+            card.addView(TextView(ctx).apply {
+                text = if (nyawa > 0) "★ ★ ★" else "☆ ☆ ☆"
+                textSize = 34f; gravity = Gravity.CENTER
+                setTextColor(ctx.color(R.color.accent))
+                scaleX = 0.5f; scaleY = 0.5f; alpha = 0f
+                animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(500)
+                    .setInterpolator(
+                        android.view.animation.OvershootInterpolator(1.8f))
+                    .start()
+            })
+            card.addView(TextView(ctx).apply {
+                text = when {
+                    nyawa <= 0 -> "Nyawa habis, tetap semangat!"
+                    skor == soalList.size -> "Sempurna, masya Allah!"
+                    skor >= soalList.size / 2 -> "Bagus, lanjutkan!"
+                    else -> "Terus belajar ya!"
+                }
+                textSize = 24f; gravity = Gravity.CENTER
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                setTextColor(ctx.color(R.color.text))
+                layoutParams = LinearLayout.LayoutParams(-1, -2)
+                    .apply { topMargin = ctx.dp(10) }
+            })
+            card.addView(TextView(ctx).apply {
+                text = "Skor $skor dari ${soalList.size} soal • +$xp XP"
+                textSize = 16f; gravity = Gravity.CENTER
+                fontFeatureSettings = "tnum"
+                setTextColor(0xFFBFE3D2.toInt())
+                layoutParams = LinearLayout.LayoutParams(-1, -2)
+                    .apply { topMargin = ctx.dp(6) }
+            })
+            soalBox.addView(card)
+            feedback.visibility = View.GONE
+            bottom.setBackgroundColor(ctx.color(R.color.surface))
+            aksiBtn.text = "Main Lagi"
+            aksiBtn.isEnabled = true
+            aksiBtn.setOnClickListener {
+                parentFragmentManager.beginTransaction()
+                    .replace(id, KuisFragment()).commit()
+            }
+        }
+
+        fun tampilSoal() {
+            if (index >= soalList.size || nyawa <= 0) { tampilHasil(); return }
+            terpilih = -1; sudahPeriksa = false
+            progress.progress = index
+            nyawaView.text = "♥ $nyawa"
+            xpView.text = "KUIS ISLAMI • SOAL ${index + 1}/${soalList.size} • $xp XP"
+            feedback.visibility = View.GONE
+            bottom.setBackgroundColor(ctx.color(R.color.surface))
+            aksiBtn.text = "Periksa"
+            aksiBtn.isEnabled = false
+            soalBox.clear()
+            val (soal, pilihan, benar) = soalList[index]
+            val soalView = TextView(ctx).apply {
+                text = soal; textSize = 24f
+                setLineSpacing(0f, 1.35f)
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                setTextColor(ctx.color(R.color.text))
+                layoutParams = LinearLayout.LayoutParams(-1, -2)
+                    .apply { topMargin = ctx.dp(14); bottomMargin = ctx.dp(20) }
+            }
+            soalBox.addView(soalView)
+            val optionViews = mutableListOf<LinearLayout>()
+            pilihan.forEachIndexed { i, teks ->
+                val opt = LinearLayout(ctx).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setBackgroundResource(R.drawable.bg_card)
+                    setPadding(ctx.dp(14), ctx.dp(14), ctx.dp(14), ctx.dp(14))
+                    isClickable = true
+                    contentDescription = "Pilihan ${"ABCD"[i]}: $teks"
+                    layoutParams = LinearLayout.LayoutParams(-1, -2)
+                        .apply { bottomMargin = ctx.dp(12) }
+                    addView(TextView(ctx).apply {
+                        text = "${"ABCD"[i]}"; textSize = 14f
+                        gravity = Gravity.CENTER
+                        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                        setTextColor(ctx.color(R.color.muted))
+                        setBackgroundResource(R.drawable.bg_circle)
+                        layoutParams = LinearLayout.LayoutParams(ctx.dp(36), ctx.dp(36))
+                            .apply { rightMargin = ctx.dp(14) }
+                        setPadding(0, ctx.dp(8), 0, 0)
+                    })
+                    addView(TextView(ctx).apply {
+                        text = teks; textSize = 17f
+                        setTextColor(ctx.color(R.color.text))
+                        layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+                    })
+                }
+                opt.setOnClickListener {
+                    if (sudahPeriksa) return@setOnClickListener
+                    terpilih = i
+                    optionViews.forEachIndexed { j, v ->
+                        v.setBackgroundResource(
+                            if (j == i) R.drawable.bg_tile_selected
+                            else R.drawable.bg_card
+                        )
+                        if (j == i) {
+                            v.scaleX = 0.98f; v.scaleY = 0.98f
+                            v.animate().scaleX(1f).scaleY(1f).setDuration(220)
+                                .setInterpolator(
+                                    android.view.animation.OvershootInterpolator(2f))
+                                .start()
+                        }
+                    }
+                    aksiBtn.isEnabled = true
+                }
+                opt.alpha = 0f; opt.translationX = ctx.dp(36).toFloat()
+                opt.animate().alpha(1f).translationX(0f)
+                    .setDuration(340).setStartDelay(70L * i).start()
+                optionViews += opt
+                soalBox.addView(opt)
+            }
+            aksiBtn.setOnClickListener {
+                if (!sudahPeriksa) {
+                    if (terpilih < 0) return@setOnClickListener
+                    sudahPeriksa = true
+                    val betul = terpilih == benar
+                    optionViews.forEachIndexed { j, v ->
+                        v.setBackgroundResource(when {
+                            j == benar -> R.drawable.bg_tile_selected
+                            j == terpilih -> R.drawable.bg_card
+                            else -> R.drawable.bg_card
+                        })
+                        v.alpha = if (j == benar || j == terpilih) 1f else 0.45f
+                    }
+                    if (betul) {
+                        skor++; xp += 10
+                        val v = optionViews[benar]
+                        v.animate().scaleX(1.03f).scaleY(1.03f).setDuration(160)
+                            .withEndAction {
+                                v.animate().scaleX(1f).scaleY(1f)
+                                    .setDuration(200).start()
+                            }.start()
+                        feedback.text = "Benar! +10 XP"
+                        feedback.setTextColor(ctx.color(R.color.green))
+                        bottom.setBackgroundColor(0xFF12291C.toInt())
+                    } else {
+                        nyawa--
+                        nyawaView.text = "♥ $nyawa"
+                        val v = optionViews[terpilih]
+                        v.animate().translationX(ctx.dp(10).toFloat()).setDuration(60)
+                            .withEndAction {
+                                v.animate().translationX(-ctx.dp(10).toFloat())
+                                    .setDuration(60).withEndAction {
+                                        v.animate().translationX(0f)
+                                            .setDuration(80).start()
+                                    }.start()
+                            }.start()
+                        feedback.text = "Kurang tepat. Jawaban benar: ${pilihan[benar]}"
+                        feedback.setTextColor(ctx.color(R.color.danger))
+                        bottom.setBackgroundColor(0xFF2B1414.toInt())
+                    }
+                    xpView.text =
+                        "KUIS ISLAMI • SOAL ${index + 1}/${soalList.size} • $xp XP"
+                    feedback.visibility = View.VISIBLE
+                    feedback.alpha = 0f
+                    feedback.translationY = ctx.dp(14).toFloat()
+                    feedback.animate().alpha(1f).translationY(0f)
+                        .setDuration(280).start()
+                    progress.progress = index + 1
+                    aksiBtn.text = if (index + 1 >= soalList.size || nyawa <= 0)
+                        "Lihat Hasil" else "Lanjut"
+                } else {
+                    index++
+                    soalBox.animate().alpha(0f)
+                        .translationX(-ctx.dp(36).toFloat()).setDuration(180)
+                        .withEndAction {
+                            soalBox.alpha = 1f; soalBox.translationX = 0f
+                            tampilSoal()
+                        }.start()
+                }
+            }
+        }
+        tampilSoal()
+        return frame
     }
 }
 
