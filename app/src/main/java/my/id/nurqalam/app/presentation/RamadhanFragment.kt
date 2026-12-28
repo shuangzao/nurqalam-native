@@ -481,9 +481,7 @@ class SedekahFragment : Fragment() {
         box.addView(NoorChipRow(
             ctx, listOf("10 rb", "20 rb", "50 rb", "100 rb"), selected = -1
         ) { i ->
-            nominal.setText(
-                listOf("10.000", "20.000", "50.000", "100.000")[i]
-            )
+            nominal.text = listOf("10.000", "20.000", "50.000", "100.000")[i]
         })
         box.addView(NoorButton(ctx, "Catat Sedekah", NoorButtonStyle.GOLD) {
             val v = nominal.digits()
@@ -494,7 +492,7 @@ class SedekahFragment : Fragment() {
                     "sedekah_riwayat",
                     list.takeLast(50).joinToString(";") { "${it.first}|${it.second}" }
                 )
-                nominal.setText("")
+                nominal.text = ""
                 refresh()
                 box.snack("Sedekah ${rupiah(v)} tercatat, barakallah")
             } else {
