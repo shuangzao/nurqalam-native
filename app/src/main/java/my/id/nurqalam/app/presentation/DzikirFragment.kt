@@ -83,7 +83,15 @@ class DzikirFragment : Fragment() {
             arab.text = bacaan[index].second
             latin.text = bacaan[index].first
             counter.text = count.toString()
-            targetLabel.text = "DARI $target"
+            val pct = if (target > 0) count * 100 / target else 0
+            targetLabel.text = "DARI $target • $pct%"
+            counter.setTextColor(when {
+                pct >= 100 -> ctx.color(R.color.green)
+                pct >= 75 -> 0xFF4CAF7D.toInt()
+                pct >= 50 -> ctx.color(R.color.accent)
+                pct >= 25 -> 0xFF8FBF9F.toInt()
+                else -> ctx.color(R.color.text)
+            })
             ring.progress = if (target > 0) count.toFloat() / target else 0f
             if (pop) counter.animate().scaleX(1.14f).scaleY(1.14f).setDuration(85)
                 .withEndAction {
@@ -94,13 +102,64 @@ class DzikirFragment : Fragment() {
             repo.intSet("dzikir_target", target)
         }
 
+        // Overlay selebrasi target tercapai
+        val celebrate = TextView(ctx).apply {
+            text = "۞\nTarget Tercapai"
+            textSize = 26f; gravity = Gravity.CENTER
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(ctx.color(R.color.accent))
+            visibility = View.GONE
+            layoutParams = FrameLayout.LayoutParams(-1, -2, Gravity.CENTER)
+        }
+        circle.addView(celebrate)
+        fun selebrasi() {
+            celebrate.visibility = View.VISIBLE
+            celebrate.alpha = 0f; celebrate.scaleX = 0.6f; celebrate.scaleY = 0.6f
+            celebrate.animate().alpha(1f).scaleX(1.12f).scaleY(1.12f)
+                .setDuration(380)
+                .setInterpolator(android.view.animation.OvershootInterpolator(2.4f))
+                .withEndAction {
+                    celebrate.animate().alpha(0f).scaleX(1.3f).scaleY(1.3f)
+                        .setStartDelay(650).setDuration(420)
+                        .withEndAction { celebrate.visibility = View.GONE }
+                        .start()
+                }.start()
+            // Partikel emas menyebar dari lingkaran
+            val warna = intArrayOf(0xFFD6B25E.toInt(), 0xFF4CAF7D.toInt(),
+                0xFFFFFFFF.toInt())
+            repeat(18) { i ->
+                val dot = View(ctx).apply {
+                    background = ctx.noorBg(warna[i % 3], 999)
+                    layoutParams = FrameLayout.LayoutParams(ctx.dp(8), ctx.dp(8),
+                        Gravity.CENTER)
+                }
+                circle.addView(dot)
+                val ang = Math.PI * 2 * i / 18
+                dot.animate()
+                    .translationX((kotlin.math.cos(ang) * ctx.dp(128)).toFloat())
+                    .translationY((kotlin.math.sin(ang) * ctx.dp(128)).toFloat())
+                    .alpha(0f).setDuration(780)
+                    .setInterpolator(android.view.animation.DecelerateInterpolator())
+                    .withEndAction { circle.removeView(dot) }.start()
+            }
+            ring.animate().scaleX(1.06f).scaleY(1.06f).setDuration(220)
+                .withEndAction {
+                    ring.animate().scaleX(1f).scaleY(1f).setDuration(320).start()
+                }.start()
+        }
         circle.setOnClickListener {
             count++
+            val vib = ctx.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
             if (count >= target) {
-                val vib = ctx.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
-                vib.vibrate(VibrationEffect.createOneShot(200, VibrationEffect.DEFAULT_AMPLITUDE))
+                vib.vibrate(VibrationEffect.createWaveform(
+                    longArrayOf(0, 90, 60, 140), -1))
+                selebrasi()
                 count = 0; index = (index + 1) % bacaan.size
                 circle.snack("Target tercapai, lanjut ${bacaan[index].first}")
+            } else if (count == target / 4 || count == target / 2 ||
+                count == target * 3 / 4) {
+                vib.vibrate(VibrationEffect.createOneShot(
+                    45, VibrationEffect.DEFAULT_AMPLITUDE))
             }
             render(pop = true)
         }
