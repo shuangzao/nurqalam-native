@@ -305,29 +305,39 @@ class NoorSegmented(
     labels: List<String>,
     selected: Int = 0,
     private val onPick: (Int) -> Unit
-) : LinearLayout(ctx) {
+) : FrameLayout(ctx) {
 
     private val segments = mutableListOf<TextView>()
+    private val indicator = View(ctx)
+    private val count = labels.size.coerceAtLeast(1)
     var selectedIndex: Int = selected
-        set(v) { field = v; paint() }
+        set(v) { field = v; paint(animate = true) }
 
     init {
-        orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-        background = ctx.noorBg(R.color.surface, 999, R.color.hairline)
-        setPadding(ctx.dp(4), ctx.dp(4), ctx.dp(4), ctx.dp(4))
-        clipToPadding = false; clipChildren = false
-        layoutParams = LayoutParams(-1, ctx.dp(52)).apply {
-            topMargin = ctx.dp(2); bottomMargin = ctx.dp(6)
+        background = ctx.noorBg(R.color.surface, 18, R.color.hairline)
+        layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(54)).apply {
+            topMargin = ctx.dp(2); bottomMargin = ctx.dp(10)
         }
+        // Indikator putih geser di belakang label (spring overshoot)
+        indicator.background = ctx.noorBg(R.color.pill, 14)
+        indicator.elevation = ctx.dp(2).toFloat()
+        addView(indicator, LayoutParams(0, -1).apply {
+            setMargins(ctx.dp(4), ctx.dp(4), ctx.dp(4), ctx.dp(4))
+        })
+        val row = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        addView(row, LayoutParams(-1, -1))
         labels.forEachIndexed { i, label ->
             val seg = TextView(ctx).apply {
-                text = label; textSize = 13.5f; gravity = Gravity.CENTER
+                text = label; textSize = 14f; gravity = Gravity.CENTER
                 maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
                 includeFontPadding = false
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 isClickable = true; isFocusable = true; pressScale()
                 setPadding(ctx.dp(6), 0, ctx.dp(6), 0)
-                layoutParams = LayoutParams(0, -1, 1f)
+                layoutParams = LinearLayout.LayoutParams(0, -1, 1f)
                 setOnClickListener {
                     if (selectedIndex != i) {
                         selectedIndex = i
@@ -336,23 +346,34 @@ class NoorSegmented(
                 }
             }
             segments += seg
-            addView(seg)
+            row.addView(seg)
         }
-        paint()
+        post { paint(animate = false) }
     }
 
-    private fun paint() {
+    override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
+        super.onSizeChanged(w, h, ow, oh)
+        post { paint(animate = false) }
+    }
+
+    private fun paint(animate: Boolean) {
         val ctx = context
         segments.forEachIndexed { i, seg ->
-            val active = i == selectedIndex
-            seg.background = if (active) ctx.noorBg(R.color.pill, 999) else null
-            seg.setTextColor(ctx.color(if (active) R.color.on_pill else R.color.muted))
-            if (active) {
-                seg.scaleX = 0.96f; seg.scaleY = 0.96f
-                seg.animate().scaleX(1f).scaleY(1f).setDuration(220)
-                    .setInterpolator(DecelerateInterpolator()).start()
-            }
+            seg.setTextColor(ctx.color(
+                if (i == selectedIndex) R.color.on_pill else R.color.muted))
         }
+        if (width == 0) return
+        val segW = (width - ctx.dp(8)) / count
+        val lp = indicator.layoutParams as LayoutParams
+        lp.width = segW
+        indicator.layoutParams = lp
+        val targetX = (selectedIndex * segW).toFloat()
+        if (animate) {
+            indicator.animate().translationX(targetX).setDuration(340)
+                .setInterpolator(
+                    android.view.animation.OvershootInterpolator(0.9f))
+                .start()
+        } else indicator.translationX = targetX
     }
 }
 
