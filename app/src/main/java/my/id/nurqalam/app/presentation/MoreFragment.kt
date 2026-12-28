@@ -17,6 +17,8 @@ import my.id.nurqalam.app.data.Updater
 import my.id.nurqalam.app.domain.DOA_HARIAN
 import my.id.nurqalam.app.domain.Zakat
 import my.id.nurqalam.app.presentation.components.NoorTextField
+import my.id.nurqalam.app.presentation.components.calcResultBox
+import my.id.nurqalam.app.presentation.components.showCalcResult
 
 // ── Lainnya: hub kategori, tiap kategori layar sendiri ───────────────────
 private fun Fragment.moreScreen(
@@ -139,24 +141,25 @@ class ZakatFragment : Fragment() {
             val jiwa = ctx.inputField("Jumlah jiwa — zakat fitrah", number = true)
             val beras = ctx.inputField("Harga beras per kg (Rp)", number = true)
             listOf(harta, gaji, emas, jiwa, beras).forEach { zakat.addView(it) }
-            val hasil = TextView(ctx).apply {
-                textSize = 16f; setLineSpacing(0f, 1.55f); fontFeatureSettings = "tnum"
-                setTextColor(ctx.color(R.color.accent))
-                layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(6) }
-            }
+            val hasil = ctx.calcResultBox()
             zakat.addView(ctx.primaryButton("Hitung Zakat") {
                 val hargaEmas = num(emas)
-                hasil.text = when {
-                    hargaEmas <= 0 && num(beras) <= 0 -> "Isi harga emas dan/atau harga beras dulu."
-                    else -> buildString {
-                        if (hargaEmas > 0) {
-                            appendLine("Nisab emas (85 g): ${rupiah(85 * hargaEmas)}")
-                            appendLine("Zakat mal 2,5%: ${rupiah(Zakat.mal(num(harta), hargaEmas))}")
-                            appendLine("Zakat profesi/bulan: ${rupiah(Zakat.profesi(num(gaji), hargaEmas))}")
-                        }
-                        if (num(beras) > 0)
-                            append("Zakat fitrah (2,5 kg/jiwa): ${rupiah(Zakat.fitrah(num(jiwa).toInt(), num(beras)))}")
+                if (hargaEmas <= 0 && num(beras) <= 0) {
+                    hasil.showCalcResult("Hasil", listOf(
+                        "Belum bisa dihitung" to "—"
+                    ), "Isi harga emas dan/atau harga beras dulu.")
+                } else {
+                    val rows = mutableListOf<Pair<String, String>>()
+                    if (hargaEmas > 0) {
+                        rows += "Nisab emas (85 gram)" to rupiah(85 * hargaEmas)
+                        rows += "Zakat mal 2,5%" to rupiah(Zakat.mal(num(harta), hargaEmas))
+                        rows += "Zakat profesi / bulan" to rupiah(Zakat.profesi(num(gaji), hargaEmas))
                     }
+                    if (num(beras) > 0)
+                        rows += "Zakat fitrah (2,5 kg/jiwa)" to
+                            rupiah(Zakat.fitrah(num(jiwa).toInt(), num(beras)))
+                    hasil.showCalcResult("Hasil Hitungan Zakat", rows,
+                        "Zakat mal wajib bila harta mencapai nisab dan haul 1 tahun.")
                 }
             }.apply { layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(52)) })
             zakat.addView(hasil)

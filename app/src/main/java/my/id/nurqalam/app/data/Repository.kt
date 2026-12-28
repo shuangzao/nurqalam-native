@@ -123,41 +123,47 @@ class Repository @javax.inject.Inject constructor(
      */
     fun downloadHadith(onProgress: (percent: Int, label: String) -> Unit) {
         if (hasOfflineHadith()) { onProgress(100, "Hadits sudah terunduh"); return }
-        val booksRaw = JSONObject(get("https://api.hadith.gading.dev/books"))
-        val booksArr = booksRaw.optJSONArray("data") ?: JSONArray()
-        val books = (0 until booksArr.length()).map { booksArr.getJSONObject(it) }
-        check(books.isNotEmpty()) { "Daftar kitab kosong dari server" }
-        val hasil = JSONArray()
-        books.forEachIndexed { bi, book ->
-            val id = book.optString("id").ifBlank { book.optString("name") }
-            val nama = book.optString("name").ifBlank { id }
-            onProgress(bi * 100 / books.size, "Mengunduh $nama…")
-            runCatching {
-                val raw = JSONObject(
-                    get("https://api.hadith.gading.dev/books/$id?range=1-300")
-                )
-                val data = raw.optJSONObject("data")
-                val arr = data?.optJSONArray("hadiths")
-                    ?: raw.optJSONArray("data") ?: JSONArray()
-                for (i in 0 until arr.length()) {
-                    val h = arr.getJSONObject(i)
-                    hasil.put(JSONObject().apply {
-                        put("kitab", nama)
-                        put("nomor", h.optInt("number", i + 1))
-                        put("arab", h.optString("arab"))
-                        put("arti", h.optString("id").ifBlank {
-                            h.optString("terjemahan")
-                        })
-                    })
+        // Satu file dari repo aset (host sama dengan konten Qur'an yang
+        // terbukti jalan) — API hadits lama mati/SSL handshake gagal.
+        val tmp = java.io.File(assetsDir, "hadits.json.tmp")
+        try {
+            val c = URL(
+                "https://raw.githubusercontent.com/shuangzao/nurqalam-assets/main/hadits.json"
+            ).openConnection() as HttpURLConnection
+            c.connectTimeout = 20000; c.readTimeout = 60000
+            c.setRequestProperty("User-Agent", "NurQalam/1.0")
+            check(c.responseCode in 200..299) { "server" }
+            val total = c.contentLengthLong
+            var done = 0L
+            onProgress(0, "Mengunduh hadits 9 kitab…")
+            c.inputStream.use { input ->
+                tmp.outputStream().use { output ->
+                    val buf = ByteArray(64 * 1024)
+                    while (true) {
+                        val n = input.read(buf); if (n < 0) break
+                        output.write(buf, 0, n); done += n
+                        if (total > 0) onProgress(
+                            (done * 100 / total).toInt().coerceIn(0, 99),
+                            "Mengunduh hadits 9 kitab…"
+                        )
+                    }
                 }
             }
+            check(done > 1_000_000) { "tidak lengkap" }
+            check(total <= 0 || done == total) { "terputus" }
+            val count = JSONObject(tmp.readText())
+                .optJSONArray("hadits")?.length() ?: 0
+            check(count > 500) { "tidak lengkap" }
+            if (haditsFile.exists()) haditsFile.delete()
+            check(tmp.renameTo(haditsFile)) { "simpan" }
+            onProgress(100, "$count hadits tersimpan offline")
+        } catch (e: Exception) {
+            tmp.delete()
+            // Pesan manusia, bukan error mentah (SSL/socket) ke user.
+            throw IllegalStateException(
+                "Unduhan hadits gagal. Periksa koneksi internet, lalu coba lagi."
+            )
         }
-        check(hasil.length() > 500) { "Data hadits tidak lengkap (${hasil.length()})" }
-        val tmp = java.io.File(assetsDir, "hadits.json.tmp")
-        tmp.writeText(JSONObject().put("hadits", hasil).toString())
-        if (haditsFile.exists()) haditsFile.delete()
-        check(tmp.renameTo(haditsFile)) { "Gagal menyimpan data hadits" }
-        onProgress(100, "${hasil.length()} hadits tersimpan offline")
     }
 
     fun hadithList(): List<HadithItem> {

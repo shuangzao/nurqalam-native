@@ -91,7 +91,7 @@ class HaditsFragment : Fragment() {
                         statusBox.clear()
                         loadContent(contentBox, scroll)
                     } catch (e: Exception) {
-                        label.text = "Gagal: ${e.message}. Ketuk unduh lagi."
+                        label.text = "Unduhan gagal. Periksa koneksi, lalu ketuk unduh lagi."
                     }
                 }
             })
@@ -117,7 +117,7 @@ class HaditsFragment : Fragment() {
                 renderContent(contentBox, scroll, all)
             } catch (e: Exception) {
                 contentBox.clear()
-                contentBox.addView(ctx.sub("Gagal memuat hadits: ${e.message}"))
+                contentBox.addView(ctx.sub("Hadits belum bisa dimuat. Periksa koneksi, lalu coba lagi."))
             } finally { act.loading(false) }
         }
     }
@@ -388,7 +388,7 @@ class HaditsFragment : Fragment() {
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }, "Bagikan gambar hadits"))
             } catch (e: Exception) {
-                requireView().snack("Gagal membuat gambar: ${e.message}")
+                requireView().snack("Gagal membuat gambar, coba lagi ya")
             }
         }
     }

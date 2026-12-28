@@ -29,6 +29,10 @@ import my.id.nurqalam.app.presentation.components.NoorButtonStyle
 import my.id.nurqalam.app.presentation.components.NoorCheckRow
 import my.id.nurqalam.app.presentation.components.NoorSearchField
 import my.id.nurqalam.app.presentation.components.NoorTextField
+import my.id.nurqalam.app.presentation.components.NoorProgress
+import my.id.nurqalam.app.presentation.components.calcResultBox
+import my.id.nurqalam.app.presentation.components.showCalcResult
+import my.id.nurqalam.app.presentation.components.statRow
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -135,6 +139,7 @@ class LibraryFragment : Fragment() {
                     add(Item(R.drawable.ic3d3_qadha, "Qadha Puasa", "qadha utang puasa") { act.push(TrackerFragment.newInstance("qadha")) })
                     add(Item(R.drawable.ic3d3_mutabaah, "Mutaba'ah", "mutabaah amal checklist") { act.push(TrackerFragment.newInstance("mutabaah")) })
                     add(Item(R.drawable.ic3d3_jurnal, "Jurnal Syukur", "jurnal syukur refleksi") { act.push(TrackerFragment.newInstance("jurnal")) })
+                    add(Item(R.drawable.ic3d3_haji, "Checklist Haji/Umrah", "haji umrah manasik checklist") { act.push(HajiChecklistFragment()) })
                     if (Repository(ctx).ramadhanVisible())
                         add(Item(R.drawable.ic3d2_puasa, "Ramadhan", "ramadhan puasa tarawih khatam") { act.push(RamadhanFragment()) })
                 },
@@ -404,9 +409,7 @@ class GuideFragment : Fragment() {
     private fun numInput(hint: String) =
         NoorTextField(requireContext(), hint, number = true)
     private fun num(e: NoorTextField) = e.digits()
-    private fun resultView() = TextView(requireContext()).apply {
-        textSize = 16f; setTextColor(ContextCompat.getColor(requireContext(), R.color.accent)); setLineSpacing(0f, 1.4f)
-    }
+    private fun resultView() = requireContext().calcResultBox()
     private fun warisCalc(): View {
         val ctx = requireContext(); val card = ctx.card()
         card.addView(ctx.title("Kalkulator Waris Dasar", 19f))
@@ -424,10 +427,10 @@ class GuideFragment : Fragment() {
         card.addView(harta); card.addView(pilih); card.addView(anakL); card.addView(anakP); card.addView(cekAyah); card.addView(cekIbu)
         card.addView(NoorButton(ctx, "Hitung Waris").apply { setOnClickListener {
             val total = num(harta); val l = num(anakL).toInt(); val p = num(anakP).toInt()
-            if (total <= 0) { hasil.text = "Isi total harta dulu."; return@setOnClickListener }
+            if (total <= 0) { hasil.showCalcResult("Hasil", listOf("Belum bisa dihitung" to "—"), "Isi total harta dulu."); return@setOnClickListener }
             val adaAnak = l + p > 0
-            var sisa = 1.0; val baris = mutableListOf<String>()
-            fun beri(nama: String, fraksi: Double) { if (fraksi > 0) { baris += "$nama: ${rupiah((total * fraksi).toLong())}"; sisa -= fraksi } }
+            var sisa = 1.0; val baris = mutableListOf<Pair<String, String>>()
+            fun beri(nama: String, fraksi: Double) { if (fraksi > 0) { baris += nama to rupiah((total * fraksi).toLong()); sisa -= fraksi } }
             when (pasangan) { "suami" -> beri("Suami", if (adaAnak) 0.25 else 0.5); "istri" -> beri("Istri", if (adaAnak) 0.125 else 0.25) }
             if (ibu) beri("Ibu", if (adaAnak) 1.0/6 else 1.0/3)
             if (ayah && l > 0) beri("Ayah", 1.0/6)
@@ -435,11 +438,11 @@ class GuideFragment : Fragment() {
             if (sisa < 0) sisa = 0.0
             if (l > 0) {
                 val unit = sisa / (2 * l + p)
-                baris += "Tiap anak laki-laki: ${rupiah((total * 2 * unit).toLong())}"
-                if (p > 0) baris += "Tiap anak perempuan: ${rupiah((total * unit).toLong())}"
-            } else if (ayah && sisa > 0) baris += "Ayah (sisa): ${rupiah((total * sisa).toLong())}"
-            else if (sisa > 0.001) baris += "Sisa (radd/baitul mal): ${rupiah((total * sisa).toLong())}"
-            hasil.text = baris.joinToString("\n") + "\n\nDasar saja — kasus kompleks konsultasikan ke ahli faraidh/KUA."
+                baris += "Tiap anak laki-laki" to rupiah((total * 2 * unit).toLong())
+                if (p > 0) baris += "Tiap anak perempuan" to rupiah((total * unit).toLong())
+            } else if (ayah && sisa > 0) baris += "Ayah (sisa)" to rupiah((total * sisa).toLong())
+            else if (sisa > 0.001) baris += "Sisa (radd/baitul mal)" to rupiah((total * sisa).toLong())
+            hasil.showCalcResult("Pembagian Waris", baris, "Dasar saja — kasus kompleks konsultasikan ke ahli faraidh/KUA.")
         } })
         card.addView(hasil); return card
     }
@@ -452,8 +455,12 @@ class GuideFragment : Fragment() {
         card.addView(hari); card.addView(harga)
         card.addView(NoorButton(ctx, "Hitung Fidyah").apply { setOnClickListener {
             val h = num(hari); val p = num(harga)
-            hasil.text = if (h <= 0 || p <= 0) "Isi hari dan harga dulu." else
-                "1 mud (±0,75 kg)/hari: ${rupiah(h * 75 * p / 100)}\n1 sha' (±2,5 kg)/hari: ${rupiah(h * 25 * p / 10)}\nDiberikan sebagai makanan kepada orang miskin."
+            if (h <= 0 || p <= 0) hasil.showCalcResult("Hasil",
+                listOf("Belum bisa dihitung" to "—"), "Isi hari dan harga dulu.")
+            else hasil.showCalcResult("Hasil Fidyah", listOf(
+                "1 mud (±0,75 kg) / hari × $h hari" to rupiah(h * 75 * p / 100),
+                "1 sha' (±2,5 kg) / hari × $h hari" to rupiah(h * 25 * p / 10)
+            ), "Diberikan sebagai makanan kepada orang miskin.")
         } })
         card.addView(hasil); return card
     }
@@ -465,8 +472,12 @@ class GuideFragment : Fragment() {
         card.addView(orang)
         card.addView(NoorButton(ctx, "Hitung").apply { setOnClickListener {
             val o = num(orang).toInt()
-            hasil.text = if (o <= 0) "Isi jumlah orang." else
-                "Kambing: $o ekor, atau sapi: ${(o + 6) / 7} ekor.\nAqiqah: laki-laki 2 kambing, perempuan 1 kambing."
+            if (o <= 0) hasil.showCalcResult("Hasil",
+                listOf("Belum bisa dihitung" to "—"), "Isi jumlah orang.")
+            else hasil.showCalcResult("Hasil Hewan Kurban", listOf(
+                "Kambing" to "$o ekor",
+                "Atau sapi (7 orang/ekor)" to "${(o + 6) / 7} ekor"
+            ), "Aqiqah: laki-laki 2 kambing, perempuan 1 kambing.")
         } })
         card.addView(hasil); return card
     }
@@ -496,18 +507,130 @@ class TrackerFragment : Fragment() {
             }
             "qadha" -> {
                 root.addView(ctx.pageHeader("NurQalam", "Tracker Qadha Puasa", null, R.drawable.ic3d3_qadha))
-                
-                val utang = repo.intGet("qadha_utang"); val lunas = repo.intGet("qadha_lunas")
-                val info = ctx.title("Sisa utang: ${maxOf(0, utang - lunas)} hari", 22f)
-                root.addView(info)
-                fun tombol(label: String, aksi: () -> Unit) =
-                    NoorButton(ctx, label, NoorButtonStyle.TONAL) {
-                        aksi()
-                        info.text = "Sisa utang: ${maxOf(0, repo.intGet("qadha_utang") - repo.intGet("qadha_lunas"))} hari"
+                // Hero premium: sisa besar animasi hitung, progres, statistik
+                val hero = ctx.heroCard()
+                hero.addView(ctx.eyebrow("Sisa Utang Puasa"))
+                val sisaView = TextView(ctx).apply {
+                    textSize = 56f; gravity = Gravity.CENTER
+                    fontFeatureSettings = "tnum"; includeFontPadding = false
+                    typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                    setTextColor(ctx.color(R.color.text))
+                    layoutParams = LinearLayout.LayoutParams(-1, -2)
+                }
+                hero.addView(sisaView)
+                hero.addView(TextView(ctx).apply {
+                    text = "hari lagi"; textSize = 14f; gravity = Gravity.CENTER
+                    setTextColor(0xFFBFE3D2.toInt())
+                    layoutParams = LinearLayout.LayoutParams(-1, -2)
+                        .apply { bottomMargin = ctx.dp(14) }
+                })
+                val progress = NoorProgress(ctx, max = 1).apply {
+                    layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(12))
+                }
+                hero.addView(progress)
+                val persenView = TextView(ctx).apply {
+                    textSize = 13f; gravity = Gravity.CENTER
+                    fontFeatureSettings = "tnum"
+                    setTextColor(0xFFBFE3D2.toInt())
+                    layoutParams = LinearLayout.LayoutParams(-1, -2)
+                        .apply { topMargin = ctx.dp(8) }
+                }
+                hero.addView(persenView)
+                root.addView(hero)
+                val statsBox = LinearLayout(ctx).apply {
+                    orientation = LinearLayout.VERTICAL
+                }
+                root.addView(statsBox)
+                var tampilSisa = -1
+                fun refresh(animasi: Boolean = true) {
+                    val utang = repo.intGet("qadha_utang")
+                    val lunas = repo.intGet("qadha_lunas")
+                    val sisa = maxOf(0, utang - lunas)
+                    if (animasi && tampilSisa >= 0 && tampilSisa != sisa) {
+                        val dari = tampilSisa
+                        android.animation.ValueAnimator.ofInt(dari, sisa).apply {
+                            duration = 450
+                            interpolator = android.view.animation.DecelerateInterpolator()
+                            addUpdateListener { sisaView.text = "${it.animatedValue}" }
+                            start()
+                        }
+                        sisaView.animate().scaleX(1.12f).scaleY(1.12f)
+                            .setDuration(160).withEndAction {
+                                sisaView.animate().scaleX(1f).scaleY(1f)
+                                    .setDuration(220)
+                                    .setInterpolator(
+                                        android.view.animation.OvershootInterpolator(2f))
+                                    .start()
+                            }.start()
+                    } else sisaView.text = "$sisa"
+                    tampilSisa = sisa
+                    progress.max = maxOf(1, utang)
+                    progress.progress = minOf(lunas, maxOf(1, utang))
+                    persenView.text = when {
+                        utang == 0 -> "Belum ada catatan utang"
+                        sisa == 0 -> "Alhamdulillah, lunas semua"
+                        else -> "${lunas * 100 / utang}% terlunasi"
                     }
-                root.addView(tombol("+1 hari utang") { repo.intSet("qadha_utang", repo.intGet("qadha_utang") + 1) })
-                root.addView(tombol("Sudah qadha 1 hari") { repo.intSet("qadha_lunas", repo.intGet("qadha_lunas") + 1) })
-                root.addView(tombol("Reset catatan") { repo.intSet("qadha_utang", 0); repo.intSet("qadha_lunas", 0) })
+                    statsBox.removeAllViews()
+                    statsBox.addView(ctx.statRow(listOf(
+                        "$utang" to "Total utang",
+                        "$lunas" to "Sudah qadha",
+                        "$sisa" to "Sisa"
+                    )))
+                }
+                refresh(animasi = false)
+                hero.riseIn()
+                // Aksi utama interaktif
+                root.addView(NoorButton(ctx, "Sudah Qadha 1 Hari") {
+                    if (repo.intGet("qadha_lunas") < repo.intGet("qadha_utang")) {
+                        repo.intSet("qadha_lunas", repo.intGet("qadha_lunas") + 1)
+                        refresh()
+                        if (repo.intGet("qadha_lunas") >= repo.intGet("qadha_utang") &&
+                            repo.intGet("qadha_utang") > 0)
+                            root.snack("Alhamdulillah, utang puasa lunas")
+                    } else root.snack("Tidak ada sisa utang")
+                }.apply {
+                    layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(56))
+                        .apply { topMargin = ctx.dp(6); bottomMargin = ctx.dp(10) }
+                })
+                val rowBtn = LinearLayout(ctx).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                }
+                fun halfBtn(label: String, aksi: () -> Unit) =
+                    NoorButton(ctx, label, NoorButtonStyle.TONAL) {
+                        aksi(); refresh()
+                    }.apply {
+                        layoutParams = LinearLayout.LayoutParams(0, ctx.dp(52), 1f)
+                    }
+                rowBtn.addView(halfBtn("+1 Hari Utang") {
+                    repo.intSet("qadha_utang", repo.intGet("qadha_utang") + 1)
+                }.apply {
+                    (layoutParams as LinearLayout.LayoutParams).rightMargin = ctx.dp(5)
+                })
+                rowBtn.addView(halfBtn("Kurangi Utang") {
+                    val u = repo.intGet("qadha_utang")
+                    if (u > 0) {
+                        repo.intSet("qadha_utang", u - 1)
+                        if (repo.intGet("qadha_lunas") > u - 1)
+                            repo.intSet("qadha_lunas", maxOf(0, u - 1))
+                    }
+                }.apply {
+                    (layoutParams as LinearLayout.LayoutParams).leftMargin = ctx.dp(5)
+                })
+                root.addView(rowBtn)
+                root.addView(NoorButton(ctx, "Reset Catatan", NoorButtonStyle.TONAL) {
+                    my.id.nurqalam.app.presentation.components.NoorSheet(
+                        ctx, "Reset catatan qadha?",
+                        "Total utang dan yang sudah dilunasi akan dihapus."
+                    ).primary("Ya, Reset") {
+                        repo.intSet("qadha_utang", 0)
+                        repo.intSet("qadha_lunas", 0)
+                        refresh()
+                    }.tonal("Batal").show()
+                }.apply {
+                    layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(52))
+                        .apply { topMargin = ctx.dp(10) }
+                })
             }
             "mutabaah" -> {
                 root.addView(ctx.pageHeader("NurQalam", "Mutaba'ah Yaumiyah", null, R.drawable.ic3d3_mutabaah))
@@ -703,7 +826,8 @@ class KuisFragment : Fragment() {
             pilihan.forEachIndexed { i, teks ->
                 val opt = LinearLayout(ctx).apply {
                     orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER_VERTICAL
+                    gravity = Gravity.CENTER
+                    minimumHeight = ctx.dp(64)
                     setBackgroundResource(R.drawable.bg_card)
                     setPadding(ctx.dp(14), ctx.dp(14), ctx.dp(14), ctx.dp(14))
                     isClickable = true
@@ -713,15 +837,18 @@ class KuisFragment : Fragment() {
                     addView(TextView(ctx).apply {
                         text = "${"ABCD"[i]}"; textSize = 14f
                         gravity = Gravity.CENTER
+                        includeFontPadding = false
                         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                         setTextColor(ctx.color(R.color.muted))
                         setBackgroundResource(R.drawable.bg_circle)
                         layoutParams = LinearLayout.LayoutParams(ctx.dp(36), ctx.dp(36))
                             .apply { rightMargin = ctx.dp(14) }
-                        setPadding(0, ctx.dp(8), 0, 0)
+                        setPadding(0, 0, 0, 0)
                     })
                     addView(TextView(ctx).apply {
                         text = teks; textSize = 17f
+                        gravity = Gravity.CENTER_VERTICAL
+                        includeFontPadding = false
                         setTextColor(ctx.color(R.color.text))
                         layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
                     })
@@ -1289,6 +1416,186 @@ class KalenderFragment : Fragment() {
                 }
             }
         } }
+        return view
+    }
+}
+
+// ── Checklist Haji & Umrah: halaman khusus kompleks full animasi ────────
+// Segmented Umrah/Haji/Persiapan, hero progres animasi, checklist
+// tersimpan, stagger masuk, reset dengan konfirmasi.
+class HajiChecklistFragment : Fragment() {
+    override fun onCreateView(
+        inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
+    ): View {
+        val (view, root) = scrollRoot(inflater, container)
+        val ctx = requireContext(); val repo = Repository(ctx)
+        root.addView(ctx.backBar("KEMBALI") { parentFragmentManager.popBackStack() })
+        root.addView(ctx.pageHeader(
+            "Manasik", "Checklist Haji & Umrah", null, R.drawable.ic3d3_haji
+        ))
+        val data: Map<String, List<Pair<String, List<String>>>> = mapOf(
+            "Umrah" to listOf(
+                "Ihram dari Miqat" to listOf(
+                    "Mandi sunnah ihram", "Pakai pakaian ihram",
+                    "Sholat sunnah ihram 2 rakaat", "Niat umrah",
+                    "Membaca talbiyah"
+                ),
+                "Thawaf" to listOf(
+                    "Masuk Masjidil Haram kaki kanan",
+                    "Thawaf 7 putaran mulai Hajar Aswad",
+                    "Sholat 2 rakaat di belakang Maqam Ibrahim",
+                    "Minum air zamzam"
+                ),
+                "Sa'i & Tahallul" to listOf(
+                    "Sa'i Shafa–Marwah 7 kali",
+                    "Berlari kecil di antara dua lampu hijau (laki-laki)",
+                    "Cukur / potong rambut (tahallul)",
+                    "Lepas ihram, umrah selesai"
+                )
+            ),
+            "Haji" to listOf(
+                "8 Dzulhijjah — Tarwiyah" to listOf(
+                    "Ihram haji dari penginapan Makkah",
+                    "Berangkat ke Mina", "Sholat Dzuhur–Subuh di Mina (qashar)"
+                ),
+                "9 Dzulhijjah — Arafah & Muzdalifah" to listOf(
+                    "Wukuf di Arafah setelah Dzuhur",
+                    "Perbanyak doa & dzikir sampai Maghrib",
+                    "Mabit di Muzdalifah", "Ambil batu kerikil untuk jumrah"
+                ),
+                "10 Dzulhijjah — Nahr" to listOf(
+                    "Melontar Jumrah Aqabah 7 batu",
+                    "Menyembelih hewan kurban (dam)",
+                    "Cukur rambut (tahallul awal)",
+                    "Thawaf ifadah + sa'i haji"
+                ),
+                "Hari Tasyrik — Mina" to listOf(
+                    "Mabit di Mina 11–13 Dzulhijjah",
+                    "Melontar 3 jumrah tiap hari setelah Dzuhur",
+                    "Thawaf wada' sebelum pulang"
+                )
+            ),
+            "Persiapan" to listOf(
+                "Dokumen" to listOf(
+                    "Paspor berlaku min. 6 bulan", "Visa haji/umrah",
+                    "Tiket & akomodasi", "Vaksin meningitis",
+                    "Fotokopi dokumen cadangan"
+                ),
+                "Perlengkapan" to listOf(
+                    "Pakaian ihram 2 set", "Sabuk / tas pinggang ihram",
+                    "Sandal nyaman untuk jalan jauh",
+                    "Obat pribadi & vitamin", "Botol minum & payung",
+                    "Kantong batu kerikil", "Buku doa manasik"
+                ),
+                "Sebelum Berangkat" to listOf(
+                    "Lunasi utang & minta maaf",
+                    "Titipkan amanah ke keluarga",
+                    "Pelajari manasik & doa-doa",
+                    "Siapkan uang riyal secukupnya"
+                )
+            )
+        )
+        var mode = "Umrah"
+        // Hero progres
+        val hero = ctx.heroCard()
+        hero.addView(ctx.eyebrow("Progres Checklist"))
+        val persenView = TextView(ctx).apply {
+            textSize = 48f; gravity = Gravity.CENTER
+            fontFeatureSettings = "tnum"; includeFontPadding = false
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(ctx.color(R.color.text))
+            layoutParams = LinearLayout.LayoutParams(-1, -2)
+        }
+        hero.addView(persenView)
+        val progress = NoorProgress(ctx, max = 100).apply {
+            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(12))
+                .apply { topMargin = ctx.dp(10) }
+        }
+        hero.addView(progress)
+        val ringkasView = TextView(ctx).apply {
+            textSize = 13f; gravity = Gravity.CENTER
+            fontFeatureSettings = "tnum"
+            setTextColor(0xFFBFE3D2.toInt())
+            layoutParams = LinearLayout.LayoutParams(-1, -2)
+                .apply { topMargin = ctx.dp(8) }
+        }
+        hero.addView(ringkasView)
+        root.addView(hero)
+        hero.riseIn()
+        val listBox = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        fun keyOf(m: String, tahap: String, item: String) =
+            "haji_${m}_${tahap}_$item"
+        fun refreshProgress() {
+            val semua = data[mode]!!.flatMap { (tahap, items) ->
+                items.map { keyOf(mode, tahap, it) }
+            }
+            val done = semua.count { repo.trackerGet(it) }
+            val persen = if (semua.isEmpty()) 0 else done * 100 / semua.size
+            persenView.text = "$persen%"
+            progress.progress = persen
+            ringkasView.text = "$done dari ${semua.size} selesai • $mode"
+        }
+        fun render() {
+            listBox.clear()
+            data[mode]!!.forEachIndexed { si, (tahap, items) ->
+                listBox.addView(ctx.sectionHeader(tahap))
+                val card = ctx.card()
+                items.forEachIndexed { i, item ->
+                    if (i > 0) card.addView(ctx.hairline())
+                    val key = keyOf(mode, tahap, item)
+                    card.addView(NoorCheckRow(
+                        ctx, item, checked = repo.trackerGet(key)
+                    ) { v ->
+                        repo.trackerSet(key, v)
+                        refreshProgress()
+                        val semua = data[mode]!!.flatMap { (t, its) ->
+                            its.map { keyOf(mode, t, it) }
+                        }
+                        if (v && semua.all { repo.trackerGet(it) })
+                            root.snack("Alhamdulillah, checklist $mode tuntas")
+                    })
+                }
+                card.alpha = 0f; card.translationY = ctx.dp(18).toFloat()
+                card.animate().alpha(1f).translationY(0f)
+                    .setStartDelay(70L * si).setDuration(380)
+                    .setInterpolator(
+                        android.view.animation.DecelerateInterpolator())
+                    .start()
+                listBox.addView(card)
+            }
+            refreshProgress()
+        }
+        val seg = my.id.nurqalam.app.presentation.components.NoorSegmented(
+            ctx, listOf("Umrah", "Haji", "Persiapan")
+        ) { i ->
+            mode = listOf("Umrah", "Haji", "Persiapan")[i]
+            listBox.animate().alpha(0f).setDuration(140).withEndAction {
+                render()
+                listBox.alpha = 0f
+                listBox.animate().alpha(1f).setDuration(260).start()
+            }.start()
+        }
+        seg.layoutParams = LinearLayout.LayoutParams(-1, -2)
+            .apply { topMargin = ctx.dp(6); bottomMargin = ctx.dp(6) }
+        root.addView(seg)
+        root.addView(listBox)
+        root.addView(NoorButton(ctx, "Reset Checklist Ini", NoorButtonStyle.TONAL) {
+            my.id.nurqalam.app.presentation.components.NoorSheet(
+                ctx, "Reset checklist $mode?",
+                "Semua tanda selesai di checklist $mode akan dihapus."
+            ).primary("Ya, Reset") {
+                data[mode]!!.forEach { (tahap, items) ->
+                    items.forEach { repo.trackerSet(keyOf(mode, tahap, it), false) }
+                }
+                render()
+            }.tonal("Batal").show()
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(52))
+                .apply { topMargin = ctx.dp(12) }
+        })
+        render()
         return view
     }
 }

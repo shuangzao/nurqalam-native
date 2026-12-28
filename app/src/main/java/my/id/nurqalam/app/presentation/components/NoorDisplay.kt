@@ -5,6 +5,7 @@ import android.graphics.Typeface
 import android.view.Gravity
 import android.view.View
 import android.view.animation.DecelerateInterpolator
+import android.view.animation.OvershootInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -289,4 +290,72 @@ class NoorDownloadStatus(ctx: Context) : LinearLayout(ctx) {
         percentView.setTextColor(context.color(R.color.accent))
         paint(0, "Belum mulai", label)
     }
+}
+
+// ── Hasil kalkulator: baris detail terstruktur, stagger animasi ─────────
+// Dipakai zakat/waris/fidyah/aqiqah: judul, baris label→nilai (nilai
+// aksen tabular rata kanan), catatan kecil. Bukan teks blob polos.
+fun Context.calcResultBox(): LinearLayout = LinearLayout(this).apply {
+    orientation = LinearLayout.VERTICAL
+    visibility = View.GONE
+    layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) }
+}
+
+fun LinearLayout.showCalcResult(
+    judul: String,
+    rows: List<Pair<String, String>>,
+    note: String? = null
+) {
+    val ctx = context
+    removeAllViews()
+    visibility = View.VISIBLE
+    background = ctx.noorBg(R.color.accent_soft, 20, R.color.hairline)
+    setPadding(ctx.dp(16), ctx.dp(14), ctx.dp(16), ctx.dp(14))
+    addView(TextView(ctx).apply {
+        text = judul.uppercase(); textSize = 11f; letterSpacing = 0.18f
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        setTextColor(ctx.color(R.color.accent))
+        layoutParams = LinearLayout.LayoutParams(-1, -2)
+            .apply { bottomMargin = ctx.dp(10) }
+    })
+    rows.forEachIndexed { i, (label, nilai) ->
+        if (i > 0) addView(View(ctx).apply {
+            setBackgroundColor(ctx.color(R.color.hairline))
+            layoutParams = LinearLayout.LayoutParams(-1, 1)
+                .apply { topMargin = ctx.dp(9); bottomMargin = ctx.dp(9) }
+        })
+        addView(LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(TextView(ctx).apply {
+                text = label; textSize = 14f; setLineSpacing(0f, 1.35f)
+                setTextColor(ctx.color(R.color.muted))
+                layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+            })
+            addView(TextView(ctx).apply {
+                text = nilai; textSize = 16f; gravity = Gravity.END
+                fontFeatureSettings = "tnum"
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                setTextColor(ctx.color(R.color.text))
+                layoutParams = LinearLayout.LayoutParams(-2, -2)
+                    .apply { leftMargin = ctx.dp(12) }
+            })
+            alpha = 0f; translationY = ctx.dp(12).toFloat()
+            animate().alpha(1f).translationY(0f)
+                .setStartDelay(60L + i * 70L).setDuration(340)
+                .setInterpolator(DecelerateInterpolator()).start()
+        })
+    }
+    if (note != null) addView(TextView(ctx).apply {
+        text = note; textSize = 12.5f; setLineSpacing(0f, 1.45f)
+        setTextColor(ctx.color(R.color.muted))
+        layoutParams = LinearLayout.LayoutParams(-1, -2)
+            .apply { topMargin = ctx.dp(12) }
+        alpha = 0f
+        animate().alpha(1f).setStartDelay(60L + rows.size * 70L)
+            .setDuration(340).start()
+    })
+    alpha = 0f; scaleX = 0.98f; scaleY = 0.98f
+    animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(320)
+        .setInterpolator(OvershootInterpolator(1.4f)).start()
 }
