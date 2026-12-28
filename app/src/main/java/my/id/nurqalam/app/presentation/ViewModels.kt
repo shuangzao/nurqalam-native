@@ -76,13 +76,23 @@ class AsmaViewModel(app: Application) : AndroidViewModel(app) {
     val state: StateFlow<UiState<List<Asma>>> = _state
     fun load() { viewModelScope.launch { _state.value = try {
         UiState.Success(withContext(Dispatchers.IO) {
-            val raw = (java.net.URL("https://api.aladhan.com/v1/asmaAlHusna").openConnection() as java.net.HttpURLConnection)
-                .apply { connectTimeout = 15000; readTimeout = 20000 }.inputStream.bufferedReader().use { it.readText() }
+            // Offline: cache sekali di file, sesudah itu tanpa internet.
+            val cache = java.io.File(getApplication<Application>().filesDir,
+                "asmaul_husna.json")
+            val raw = if (cache.exists() && cache.length() > 1000) {
+                cache.readText()
+            } else {
+                (java.net.URL("https://api.aladhan.com/v1/asmaAlHusna")
+                    .openConnection() as java.net.HttpURLConnection)
+                    .apply { connectTimeout = 15000; readTimeout = 20000 }
+                    .inputStream.bufferedReader().use { it.readText() }
+                    .also { cache.writeText(it) }
+            }
             val arr = org.json.JSONObject(raw).getJSONArray("data")
             (0 until arr.length()).map { val o = arr.getJSONObject(it)
                 Asma(o.getInt("number"), o.getString("name"), o.getString("transliteration"), o.getJSONObject("en").getString("meaning")) }
         })
-    } catch (e: Exception) { UiState.Error(e.message ?: "Gagal") } } }
+    } catch (e: Exception) { UiState.Error("Belum bisa dimuat. Periksa koneksi sekali untuk unduh, sesudah itu offline.") } } }
 }
 data class HariHijri(val hijri: String, val gregorian: String, val subuh: String, val maghrib: String)
 class KalenderViewModel(app: Application) : AndroidViewModel(app) {
