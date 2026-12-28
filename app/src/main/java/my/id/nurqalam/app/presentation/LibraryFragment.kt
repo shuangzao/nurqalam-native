@@ -1721,7 +1721,8 @@ class AsmaFragment : Fragment() {
                     cell.addView(TextView(ctx).apply {
                         text = asma.arab; textSize = 25f
                         gravity = Gravity.CENTER
-                        setLineSpacing(0f, 1.5f); maxLines = 1
+                        typeface = ctx.arabTypeface()
+                        setLineSpacing(0f, 1.6f); maxLines = 1
                         ellipsize = android.text.TextUtils.TruncateAt.END
                         setTextColor(ctx.color(R.color.text))
                     })
