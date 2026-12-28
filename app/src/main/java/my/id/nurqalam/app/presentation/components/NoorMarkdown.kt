@@ -3,6 +3,7 @@ package my.id.nurqalam.app.presentation.components
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.text.SpannableStringBuilder
@@ -15,7 +16,6 @@ import android.text.style.ForegroundColorSpan
 import android.text.style.LeadingMarginSpan
 import android.text.style.MetricAffectingSpan
 import android.text.style.ReplacementSpan
-import android.text.style.QuoteSpan
 import android.text.style.RelativeSizeSpan
 import android.text.style.StrikethroughSpan
 import android.text.style.StyleSpan
@@ -42,14 +42,41 @@ fun Context.noorMarkdown(
     val out = SpannableStringBuilder()
     val lines = raw.replace("\r\n", "\n").lines()
     var inCode = false
-    var blankRun = 0
     var first = true
+    var pendingBlank = false
+    var prevKind = ""
+    var lastNumber = 0
+    var lastNumberLevel = -1
+    // Kutipan berurutan (> ... > ...) digabung satu blok agar bar-nya utuh.
+    var quoteStart = -1
+    var quoteSpan: NoorQuoteSpan? = null
+    var prevWasQuote = false
 
-    fun newline() { if (!first) out.append("\n"); first = false }
+    /** Pindah blok. Baris kosong di sumber TIDAK jadi baris kosong penuh,
+     *  hanya spacer kecil (0,35× ukuran teks) agar paragraf compact.
+     *  Tanpa baris kosong antar-blok (mis. antar-item list) cukup 1 newline. */
+    fun breakBefore(gap: Float = 0.35f, forceGap: Boolean = false) {
+        if (first) { first = false; pendingBlank = false; return }
+        out.append("\n")
+        if (pendingBlank || forceGap) {
+            val st = out.length
+            out.append(" ")
+            out.span(RelativeSizeSpan(gap), st)
+            out.append("\n")
+        }
+        pendingBlank = false
+    }
+    fun newline() = breakBefore()
 
     for (rawLine in lines) {
         val line = rawLine.trimEnd()
-        val s = line.trim()
+        // Normalisasi: spasi ganda diringkas, indentasi dihitung untuk list bersarang.
+        val s = line.trim().replace(Regex("[ \\t]{2,}"), " ")
+        val indent = line.takeWhile { it == ' ' }.length +
+            line.takeWhile { it == '\t' }.length * 2
+        val level = (indent / 2).coerceIn(0, 3)
+        val wasQuote = prevWasQuote
+        prevWasQuote = false
 
         if (s.startsWith("```")) { inCode = !inCode; continue }
         if (inCode) {
@@ -59,14 +86,14 @@ fun Context.noorMarkdown(
             out.span(TypefaceSpan("monospace"), start)
             out.span(RelativeSizeSpan(0.88f), start)
             out.span(BackgroundColorSpan(color(R.color.surface2)), start)
+            prevKind = "code"
             continue
         }
         if (s.isEmpty()) {
-            blankRun++
-            if (blankRun == 1 && !first) out.append("\n")
+            // Berapa pun baris kosong berurutan = satu pemisah paragraf kecil.
+            if (!first) pendingBlank = true
             continue
         }
-        blankRun = 0
 
         // Garis pemisah ---
         if (s.matches(Regex("^(-{3,}|\\*{3,}|_{3,})$"))) {
@@ -75,6 +102,7 @@ fun Context.noorMarkdown(
             out.append("─".repeat(28))
             out.span(ForegroundColorSpan(color(R.color.hairline)), start)
             out.span(RelativeSizeSpan(0.7f), start)
+            prevKind = "other"
             continue
         }
         // Baris tabel | a | b | — separator dibuang, header ditebalkan
@@ -86,40 +114,53 @@ fun Context.noorMarkdown(
             out.append("•  ")
             out.span(ForegroundColorSpan(color(R.color.accent)), start)
             appendInlineTo(out, cells.joinToString("  —  "))
+            out.span(LeadingMarginSpan.Standard(dp(6), dp(19)), start)
+            prevKind = "table"
             continue
         }
-        // Heading # ## ###
-        val heading = Regex("^(#{1,3})\\s+(.*)$").find(s)
+        // Heading # ## ### (spasi setelah # opsional, # penutup dibuang)
+        val heading = Regex("^(#{1,3})(?:\\s+|(?=[A-Z]))(.+?)\\s*#*$").find(s)
         if (heading != null) {
-            if (!first) out.append("\n")
-            newline()
-            val level = heading.groupValues[1].length
+            breakBefore(0.5f, forceGap = prevKind != "heading")
+            val hLevel = heading.groupValues[1].length
             val start = out.length
             appendInlineTo(out, heading.groupValues[2])
             out.span(StyleSpan(Typeface.BOLD), start)
             out.span(
-                RelativeSizeSpan(when (level) { 1 -> 1.32f; 2 -> 1.2f; else -> 1.08f }),
+                RelativeSizeSpan(when (hLevel) { 1 -> 1.28f; 2 -> 1.16f; else -> 1.06f }),
                 start
             )
-            if (level >= 2) out.span(ForegroundColorSpan(color(R.color.accent)), start)
+            if (hLevel >= 2) out.span(ForegroundColorSpan(color(R.color.accent)), start)
+            prevKind = "heading"
             continue
         }
-        // Kutipan > ... — blok rapi: bar aksen membulat + latar lembut
+        // Kutipan > ... — blok rapi: bar aksen utuh + latar lembut.
+        // Baris kutipan berurutan digabung dalam satu span/blok yang sama.
         if (s.startsWith(">")) {
+            prevWasQuote = true
             newline()
             val start = out.length
-            appendInlineTo(out, s.removePrefix(">").trim())
-            out.span(
-                NoorQuoteSpan(
-                    color(R.color.accent), color(R.color.surface),
-                    dp(3).toFloat(), dp(12).toFloat(), dp(6).toFloat()
-                ), start
+            if (!wasQuote || quoteStart < 0) quoteStart = start
+            appendInlineTo(out, s.replace(Regex("^>+\\s*"), ""))
+            // Ganti span lama dengan span yang mencakup seluruh blok kutipan,
+            // supaya bar tahu baris pertama & terakhir blok (bukan per baris).
+            quoteSpan?.let { out.removeSpan(it) }
+            val span = NoorQuoteSpan(
+                color(R.color.accent), color(R.color.surface),
+                dp(3).toFloat(), dp(12).toFloat(), dp(6).toFloat(),
+                quoteStart, out.length
             )
+            quoteSpan = span
+            out.span(span, quoteStart)
             out.span(ForegroundColorSpan(color(R.color.text)), start)
+            prevKind = "quote"
             continue
         }
+        // List rapi: marker di kolom kiri, teks & baris wrap sejajar
+        // (hanging indent), level bersarang mengikuti indentasi sumber.
+        val nest = level * 16
         // Checkbox - [ ] / - [x]
-        val check = Regex("^[-*]\\s+\\[([ xX])\\]\\s+(.*)$").find(s)
+        val check = Regex("^[-*•]\\s+\\[([ xX])\\]\\s+(.*)$").find(s)
         if (check != null) {
             newline()
             val start = out.length
@@ -132,11 +173,14 @@ fun Context.noorMarkdown(
                 out.span(StrikethroughSpan(), textStart)
                 out.span(ForegroundColorSpan(color(R.color.muted)), textStart)
             }
-            out.span(LeadingMarginSpan.Standard(dp(18), dp(18)), start)
+            out.span(
+                LeadingMarginSpan.Standard(dp(2 + nest), dp(25 + nest)), start
+            )
+            prevKind = "list"
             continue
         }
-        // Bullet - / * / •
-        val bullet = Regex("^[-*•]\\s+(.*)$").find(s)
+        // Bullet - / * / • / – / +
+        val bullet = Regex("^[-*•–+]\\s+(.*)$").find(s)
         if (bullet != null) {
             newline()
             val start = out.length
@@ -144,23 +188,46 @@ fun Context.noorMarkdown(
             out.span(ForegroundColorSpan(color(R.color.accent)), start)
             out.span(StyleSpan(Typeface.BOLD), start)
             appendInlineTo(out, bullet.groupValues[1])
-            out.span(LeadingMarginSpan.Standard(dp(18), dp(18)), start)
+            out.span(
+                LeadingMarginSpan.Standard(dp(6 + nest), dp(19 + nest)), start
+            )
+            prevKind = "list"
             continue
         }
-        // Nomor 1. / 1)
-        val numbered = Regex("^(\\d{1,2})[.)]\\s+(.*)$").find(s)
+        // Nomor 1. / 1) — urutan dinormalisasi (1. 1. 1. jadi 1. 2. 3.)
+        val numbered = Regex("^(\\d{1,3})[.)]\\s+(.*)$").find(s)
         if (numbered != null) {
             newline()
+            val written = numbered.groupValues[1].toInt()
+            val display =
+                if (prevKind == "numbered" && lastNumberLevel == level) lastNumber + 1
+                else written
+            lastNumber = display; lastNumberLevel = level
             val start = out.length
-            out.append("${numbered.groupValues[1]}.  ")
+            out.append("$display.  ")
             out.span(ForegroundColorSpan(color(R.color.accent)), start)
             out.span(StyleSpan(Typeface.BOLD), start)
             appendInlineTo(out, numbered.groupValues[2])
-            out.span(LeadingMarginSpan.Standard(dp(22), dp(22)), start)
+            val rest = 14 + display.toString().length * 8 + nest
+            out.span(
+                LeadingMarginSpan.Standard(dp(2 + nest), dp(rest)), start
+            )
+            prevKind = "numbered"
             continue
         }
-        newline()
-        appendInlineTo(out, s)
+        // Paragraf: baris lanjutan tanpa baris kosong digabung (soft-wrap),
+        // termasuk kelanjutan item list yang menjorok di sumber.
+        val continuation = !pendingBlank && !first &&
+            (prevKind == "para" ||
+                ((prevKind == "list" || prevKind == "numbered") && indent >= 2))
+        if (continuation) {
+            out.append(" ")
+            appendInlineTo(out, s)
+        } else {
+            breakBefore(forceGap = prevKind == "code" || prevKind == "quote")
+            appendInlineTo(out, s)
+            prevKind = "para"
+        }
     }
     return out
 }
@@ -329,14 +396,23 @@ private class ArabicSpan(private val typeface: Typeface) : MetricAffectingSpan()
 }
 
 
-/** Blockquote premium: latar surface membulat + bar aksen kiri,
- *  teks menjorok rapi mengikuti baris berikutnya (hanging indent). */
+/** Blockquote premium: latar surface + bar aksen kiri yang UTUH.
+ *
+ *  drawLeadingMargin dipanggil PER BARIS tampilan (hasil wrap), jadi
+ *  padding vertikal & sudut membulat TIDAK boleh diterapkan di setiap
+ *  baris — itu yang membuat bar terlihat putus-putus per baris.
+ *  Baris tengah digambar full-height bersudut siku sehingga menyambung
+ *  tanpa celah; membulat + inset hanya di baris pertama & terakhir blok.
+ *  [spanStart]/[spanEnd] adalah rentang blok kutipan di teks keseluruhan,
+ *  dipakai membedakan baris pertama/terakhir dari baris tengah. */
 private class NoorQuoteSpan(
     private val bar: Int,
     private val bg: Int,
     private val barWidth: Float,
     private val gap: Float,
-    private val padV: Float
+    private val padV: Float,
+    private val spanStart: Int,
+    private val spanEnd: Int
 ) : LeadingMarginSpan {
     override fun getLeadingMargin(first: Boolean): Int = (barWidth + gap).toInt()
 
@@ -346,23 +422,49 @@ private class NoorQuoteSpan(
         first: Boolean, layout: android.text.Layout?
     ) {
         val left = if (dir > 0) x.toFloat() else x - barWidth - gap
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        // Latar lembut selebar area teks
-        paint.color = bg; paint.style = Paint.Style.FILL
+        // start/end = rentang baris tampilan ini di dalam teks.
+        val isFirstLine = first || start <= spanStart
+        val isLastLine = end >= spanEnd
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+
+        // Latar lembut selebar area teks: membulat hanya di ujung blok.
         val w = (layout?.width ?: 0).toFloat()
         if (w > 0) {
-            val r = padV * 1.6f
-            c.drawRoundRect(
-                RectF(left, top.toFloat(), left + w, bottom.toFloat()),
-                r, r, paint
+            paint.color = bg
+            drawBlockRect(
+                c, RectF(left, top.toFloat(), left + w, bottom.toFloat()),
+                padV * 1.6f, isFirstLine, isLastLine, paint
             )
         }
-        // Bar aksen membulat
+        // Bar aksen: full-height di baris tengah (menyambung tanpa celah),
+        // inset + membulat hanya di ujung atas blok pertama & bawah terakhir.
         paint.color = bar
-        val r = barWidth / 2f
-        c.drawRoundRect(
-            RectF(left, top + padV * 0.4f, left + barWidth, bottom - padV * 0.4f),
-            r, r, paint
-        )
+        val barTop = if (isFirstLine) top + padV * 0.4f else top.toFloat()
+        val barBottom = if (isLastLine) bottom - padV * 0.4f else bottom.toFloat()
+        if (barBottom > barTop) {
+            drawBlockRect(
+                c, RectF(left, barTop, left + barWidth, barBottom),
+                barWidth / 2f, isFirstLine, isLastLine, paint
+            )
+        }
+    }
+
+    /** Rect dengan sudut membulat hanya di sisi atas (baris pertama blok)
+     *  dan/atau sisi bawah (baris terakhir); sisi sambungan tetap siku
+     *  supaya antar-baris menyatu jadi satu blok utuh. */
+    private fun drawBlockRect(
+        c: Canvas, rect: RectF, radius: Float,
+        roundTop: Boolean, roundBottom: Boolean, paint: Paint
+    ) {
+        val rt = if (roundTop) radius else 0f
+        val rb = if (roundBottom) radius else 0f
+        if (rt == 0f && rb == 0f) {
+            c.drawRect(rect, paint)
+            return
+        }
+        // Urutan radii Path.addRoundRect: TL, TR, BR, BL (masing-masing x,y).
+        val radii = floatArrayOf(rt, rt, rt, rt, rb, rb, rb, rb)
+        val path = Path().apply { addRoundRect(rect, radii, Path.Direction.CW) }
+        c.drawPath(path, paint)
     }
 }
