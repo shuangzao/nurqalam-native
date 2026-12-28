@@ -400,7 +400,8 @@ class HaditsFragment : Fragment() {
         if (h.arab.isNotBlank()) {
             card.addView(TextView(ctx).apply {
                 text = h.arab; textSize = 21f
-                setLineSpacing(0f, 1.75f)
+                typeface = ctx.arabTypeface()
+                setLineSpacing(0f, 1.9f)
                 setTextColor(ctx.color(R.color.text))
                 layoutParams = LinearLayout.LayoutParams(-1, -2)
                     .apply { topMargin = ctx.dp(12) }
