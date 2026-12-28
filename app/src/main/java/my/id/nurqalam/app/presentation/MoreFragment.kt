@@ -6,7 +6,7 @@ import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Button
+import com.google.android.material.button.MaterialButton
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -26,11 +26,14 @@ class MoreFragment : Fragment() {
         root.addView(ctx.heroIcon(R.drawable.ic3d_sedekah))
         root.addView(ctx.title("Lainnya"))
         root.addView(ctx.sub("Kalkulator zakat, doa harian & pembaruan"))
-        root.addView(Button(ctx).apply {
-            text = "Perpustakaan NurQalam — semua fitur"
-            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(60)).apply { bottomMargin = ctx.dp(16) }
-            setOnClickListener { act.push(LibraryFragment()) }
-        })
+        root.addView(ctx.sectionHeader("Kategori Fitur"))
+        root.addView(ctx.featureGrid(listOf(
+            Feature(R.drawable.ic3d_calendar, "Semua Fitur") { act.push(LibraryFragment()) },
+            Feature(R.drawable.ic3d_qibla, "Kiblat") { act.push(QiblaFragment()) },
+            Feature(R.drawable.ic3d_quran, "Panduan") { act.push(LibraryFragment()) },
+            Feature(R.drawable.ic3d_sedekah, "Sedekah") { act.push(RamadhanFragment()) }
+        )))
+        root.addView(ctx.sectionHeader("Kalkulator"))
 
         fun input(hint: String): EditText = EditText(ctx).apply {
             this.hint = hint; inputType = InputType.TYPE_CLASS_NUMBER; setSingleLine()
@@ -50,7 +53,7 @@ class MoreFragment : Fragment() {
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(8) }
         }
         zakat.addView(harta); zakat.addView(gaji); zakat.addView(emas); zakat.addView(jiwa); zakat.addView(beras)
-        zakat.addView(Button(ctx).apply {
+        zakat.addView(MaterialButton(ctx).apply {
             text = "Hitung Zakat"
             setOnClickListener {
                 val hargaEmas = num(emas)
@@ -72,12 +75,7 @@ class MoreFragment : Fragment() {
         zakat.addView(ctx.sub("Nisab 85 gram emas, kadar 2,5%. Fitrah 2,5 kg beras per jiwa."))
         root.addView(zakat)
 
-        root.addView(Button(ctx).apply {
-            text = "Arah Kiblat (Kompas)"
-            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(56)).apply { bottomMargin = ctx.dp(16) }
-            setOnClickListener { act.push(QiblaFragment()) }
-        })
-        root.addView(ctx.title("Doa Harian", 21f))
+        root.addView(ctx.sectionHeader("Doa Harian"))
         DOA_HARIAN.forEach { doa ->
             val card = ctx.card()
             card.addView(ctx.title(doa.judul, 17f))
@@ -100,7 +98,7 @@ class MoreFragment : Fragment() {
         val about = ctx.card()
         about.addView(ctx.title("Tentang", 19f))
         about.addView(ctx.row("Versi", BuildConfig.VERSION_NAME))
-        about.addView(Button(ctx).apply {
+        about.addView(MaterialButton(ctx).apply {
             text = "Cek Pembaruan"
             setOnClickListener { Updater.check(act, manual = true) }
         })

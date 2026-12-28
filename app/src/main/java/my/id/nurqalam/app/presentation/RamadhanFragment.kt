@@ -4,11 +4,11 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.CheckBox
+import com.google.android.material.checkbox.MaterialCheckBox
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
-import android.widget.Button
+import com.google.android.material.button.MaterialButton
 import android.widget.EditText
 import android.text.InputType
 import androidx.core.content.ContextCompat
@@ -49,7 +49,7 @@ class RamadhanFragment : Fragment() {
         val amal = ctx.card()
         amal.addView(ctx.title("Amal hari ini", 19f))
         listOf("Sholat 5 waktu", "Tilawah Qur'an", "Dzikir pagi & petang", "Sedekah", "Sholat dhuha").forEach { item ->
-            amal.addView(CheckBox(ctx).apply {
+            amal.addView(MaterialCheckBox(ctx).apply {
                 text = item; textSize = 16f
                 setTextColor(ContextCompat.getColor(ctx, R.color.text))
                 isChecked = repo.trackerGet("amal_${todayKey}_$item")
@@ -67,9 +67,9 @@ class RamadhanFragment : Fragment() {
         }
         khatam.addView(juzLabel)
         val khatamRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
-        khatamRow.addView(Button(ctx).apply { text = "− Juz"; layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        khatamRow.addView(MaterialButton(ctx).apply { text = "− Juz"; layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
             setOnClickListener { repo.intSet("khatam_juz", (repo.intGet("khatam_juz") - 1).coerceAtLeast(0)); renderKhatam() } })
-        khatamRow.addView(Button(ctx).apply { text = "+ Juz selesai"; layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        khatamRow.addView(MaterialButton(ctx).apply { text = "+ Juz selesai"; layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
             setOnClickListener { repo.intSet("khatam_juz", (repo.intGet("khatam_juz") + 1).coerceAtMost(30)); renderKhatam() } })
         khatam.addView(khatamRow)
         khatam.addView(ctx.sub("Target: 1 juz per hari selama Ramadhan."))
@@ -82,7 +82,7 @@ class RamadhanFragment : Fragment() {
         sedekah.addView(sedekahLabel)
         val nominal = EditText(ctx).apply { hint = "Nominal sedekah (Rp)"; inputType = InputType.TYPE_CLASS_NUMBER; setSingleLine() }
         sedekah.addView(nominal)
-        sedekah.addView(Button(ctx).apply { text = "Catat Sedekah"
+        sedekah.addView(MaterialButton(ctx).apply { text = "Catat Sedekah"
             setOnClickListener {
                 val v = nominal.text.toString().filter { it.isDigit() }.toIntOrNull() ?: 0
                 if (v > 0) { repo.intSet("sedekah_total", repo.intGet("sedekah_total") + v); nominal.setText(""); renderSedekah() }
@@ -91,13 +91,13 @@ class RamadhanFragment : Fragment() {
         for (d in 1..30) {
             val card = ctx.card()
             card.addView(ctx.title("Hari ke-$d", 17f))
-            card.addView(CheckBox(ctx).apply {
+            card.addView(MaterialCheckBox(ctx).apply {
                 text = "Puasa"; textSize = 16f
                 setTextColor(ContextCompat.getColor(ctx, R.color.text))
                 isChecked = repo.trackerGet("puasa_$d")
                 setOnCheckedChangeListener { _, v -> repo.trackerSet("puasa_$d", v); refresh() }
             })
-            card.addView(CheckBox(ctx).apply {
+            card.addView(MaterialCheckBox(ctx).apply {
                 text = "Tarawih"; textSize = 16f
                 setTextColor(ContextCompat.getColor(ctx, R.color.text))
                 isChecked = repo.trackerGet("tarawih_$d")

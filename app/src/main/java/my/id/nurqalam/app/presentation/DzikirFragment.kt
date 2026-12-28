@@ -8,7 +8,7 @@ import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Button
+import com.google.android.material.button.MaterialButton
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
@@ -61,7 +61,7 @@ class DzikirFragment : Fragment() {
             repo.intSet("dzikir_index", index); repo.intSet("dzikir_count", count); repo.intSet("dzikir_target", target)
         }
         root.addView(arab); root.addView(latin); root.addView(counter); root.addView(targetLabel)
-        root.addView(Button(ctx).apply {
+        root.addView(MaterialButton(ctx).apply {
             text = "＋  Hitung"; textSize = 20f
             layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(72)).apply { bottomMargin = ctx.dp(12) }
             setOnClickListener {
@@ -74,20 +74,11 @@ class DzikirFragment : Fragment() {
                 render()
             }
         })
-        val rowBtn = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
-        rowBtn.addView(Button(ctx).apply {
-            text = "Target 33"; layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-            setOnClickListener { target = 33; render() }
+        root.addView(ctx.chipRow(listOf("Target 33", "Target 100", "Ulangi"),
+            selected = if (target == 100) 1 else 0) { i ->
+            when (i) { 0 -> target = 33; 1 -> target = 100; else -> count = 0 }
+            render()
         })
-        rowBtn.addView(Button(ctx).apply {
-            text = "Target 100"; layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-            setOnClickListener { target = 100; render() }
-        })
-        rowBtn.addView(Button(ctx).apply {
-            text = "Ulangi"; layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-            setOnClickListener { count = 0; render() }
-        })
-        root.addView(rowBtn)
         val list = ctx.card()
         list.addView(ctx.title("Pilih bacaan", 19f))
         bacaan.forEachIndexed { i, (latinText, _) ->

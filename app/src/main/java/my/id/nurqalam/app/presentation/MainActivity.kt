@@ -31,6 +31,7 @@ class MainActivity : AppCompatActivity() {
                 else -> HomeFragment()
             }); true
         }
+        binding.fabFitur.setOnClickListener { push(LibraryFragment()) }
         Updater.check(this, manual = false)
     }
     fun show(f: Fragment) {

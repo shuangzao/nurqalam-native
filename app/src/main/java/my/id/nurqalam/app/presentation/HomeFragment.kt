@@ -7,7 +7,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Button
+import com.google.android.material.button.MaterialButton
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
@@ -22,7 +22,7 @@ import my.id.nurqalam.app.R
 import my.id.nurqalam.app.data.AdhanScheduler
 import my.id.nurqalam.app.data.Repository
 import my.id.nurqalam.app.data.SahurAlarm
-import android.widget.Switch
+import com.google.android.material.materialswitch.MaterialSwitch
 import java.util.Calendar
 
 class HomeFragment : Fragment() {
@@ -39,16 +39,24 @@ class HomeFragment : Fragment() {
         val streakCard = ctx.card()
         streakCard.addView(ctx.title("Streak Ibadah", 19f))
         streakCard.addView(ctx.sub("Ayat dibaca hari ini: ${repoHome.intGet("ayat_hari_ini")} dari 10 • mulai streak dengan satu ayat saja."))
-        streakCard.addView(Button(ctx).apply { text = "Mulai Membaca Al-Qur'an"; setOnClickListener { act.push(QuranFragment()) } })
+        streakCard.addView(MaterialButton(ctx).apply { text = "Mulai Membaca Al-Qur'an"; setOnClickListener { act.push(QuranFragment()) } })
         root.addView(streakCard)
         val hadits = ctx.card()
         hadits.addView(ctx.title("Hadits Hari Ini · Arbain 24", 19f))
         hadits.addView(ctx.sub("Janganlah kalian saling menzhalimi — hadits qudsi dari Abu Dzar Al-Ghifary (HR. Muslim)."))
-        hadits.addView(Button(ctx).apply { text = "Baca 42 Hadits Arbain"; setOnClickListener { act.push(GuideFragment.newInstance("hadits")) } })
+        hadits.addView(MaterialButton(ctx).apply { text = "Baca 42 Hadits Arbain"; setOnClickListener { act.push(GuideFragment.newInstance("hadits")) } })
         root.addView(hadits)
-        root.addView(Button(ctx).apply { text = "Perpustakaan — semua fitur NurQalam"
-            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(56)).apply { bottomMargin = ctx.dp(12) }
-            setOnClickListener { act.push(LibraryFragment()) } })
+        root.addView(ctx.sectionHeader("Menu Utama"))
+        root.addView(ctx.featureGrid(listOf(
+            Feature(R.drawable.ic3d_quran, "Al-Qur'an") { act.push(QuranFragment()) },
+            Feature(R.drawable.ic3d_qibla, "Kiblat") { act.push(QiblaFragment()) },
+            Feature(R.drawable.ic3d_tasbih, "Dzikir") { act.push(DzikirFragment()) },
+            Feature(R.drawable.ic3d_calendar, "Semua Fitur") { act.push(LibraryFragment()) },
+            Feature(R.drawable.ic3d_moon, "Ramadhan") { act.push(RamadhanFragment()) },
+            Feature(R.drawable.ic3d_sedekah, "Zakat") { act.push(MoreFragment()) },
+            Feature(R.drawable.ic3d_masjid, "Sholat Tracker") { act.push(TrackerFragment.newInstance("sholat")) },
+            Feature(R.drawable.ic3d_alarm, "Radio Murottal") { act.push(RadioFragment()) }
+        )))
         val status = ctx.sub("Memuat jadwal…"); root.addView(status)
         repeat(3) { root.addView(ctx.skeleton()) }
         act.loading(true)
@@ -66,7 +74,7 @@ class HomeFragment : Fragment() {
             try {
                 val day = withContext(Dispatchers.IO) { Repository(ctx).prayerDay(lat, lon) }
                 AdhanScheduler.schedule(ctx, day.times)
-                while (root.childCount > 7) root.removeViewAt(7)
+                while (root.childCount > 8) root.removeViewAt(8)
                 status.text = "$place • ${day.gregorian} • ${day.hijri}"
                 val now = Calendar.getInstance()
                 val nowMin = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
@@ -127,7 +135,7 @@ class HomeFragment : Fragment() {
                     val sahurCard = ctx.card()
                     sahurCard.addView(ctx.title("Alarm Sahur", 19f))
                     sahurCard.addView(ctx.sub("Berbunyi 30 menit sebelum imsak ($imsak)"))
-                    sahurCard.addView(Switch(ctx).apply {
+                    sahurCard.addView(MaterialSwitch(ctx).apply {
                         text = "Aktifkan alarm sahur"; textSize = 16f
                         setTextColor(ContextCompat.getColor(ctx, R.color.text))
                         isChecked = repo.trackerGet("alarm_sahur")
@@ -138,15 +146,15 @@ class HomeFragment : Fragment() {
                     if (repo.trackerGet("alarm_sahur")) SahurAlarm.schedule(ctx, imsak, true)
                     root.addView(sahurCard)
                 }
-                root.addView(Button(ctx).apply {
+                root.addView(MaterialButton(ctx).apply {
                     text = "Muat ulang jadwal"
                     setOnClickListener { act.show(HomeFragment()) }
                 })
                 root.addView(ctx.sub("Sumber: Aladhan API, metode 20 (Kemenag RI). Notifikasi adzan aktif untuk 5 waktu."))
             } catch (e: Exception) {
-                while (root.childCount > 7) root.removeViewAt(7)
+                while (root.childCount > 8) root.removeViewAt(8)
                 status.text = "Gagal memuat jadwal: ${e.message}"
-                root.addView(Button(ctx).apply {
+                root.addView(MaterialButton(ctx).apply {
                     text = "Coba lagi"; setOnClickListener { act.show(HomeFragment()) }
                 })
             } finally { act.loading(false) }

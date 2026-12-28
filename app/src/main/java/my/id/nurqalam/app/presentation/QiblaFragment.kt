@@ -12,7 +12,7 @@ import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Button
+import com.google.android.material.button.MaterialButton
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
@@ -33,7 +33,7 @@ class QiblaFragment : Fragment(), SensorEventListener {
         val view = inflater.inflate(R.layout.fragment_more, container, false)
         val root = view.findViewById<LinearLayout>(R.id.root)
         val ctx = requireContext()
-        root.addView(Button(ctx).apply { text = "‹ Kembali"; setOnClickListener { parentFragmentManager.popBackStack() } })
+        root.addView(MaterialButton(ctx).apply { text = "‹ Kembali"; setOnClickListener { parentFragmentManager.popBackStack() } })
         root.addView(ctx.heroIcon(R.drawable.ic3d_qibla))
         root.addView(ctx.title("Arah Kiblat"))
         // Hitung bearing ke Ka'bah dari lokasi terakhir / bawaan Sumedang

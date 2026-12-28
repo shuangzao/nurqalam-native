@@ -7,7 +7,7 @@ import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Button
+import com.google.android.material.button.MaterialButton
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -35,7 +35,7 @@ class QuranFragment : Fragment() {
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ctx.dp(12) }
         }
         root.addView(search)
-        root.addView(Button(ctx).apply btn@{
+        root.addView(MaterialButton(ctx).apply btn@{
             text = "Cari Ayat dari Kata Kunci"
             layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(52)).apply { bottomMargin = ctx.dp(12) }
             setOnClickListener { act.push(CariAyatFragment()) }
@@ -45,7 +45,7 @@ class QuranFragment : Fragment() {
         var row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
         JUZ_START.forEachIndexed { i, (surah, ayat) ->
             if (i % 5 == 0 && i > 0) { juzCard.addView(row); row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL } }
-            row.addView(Button(ctx).apply {
+            row.addView(MaterialButton(ctx).apply {
                 text = "${i + 1}"; textSize = 13f
                 layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(2, 2, 2, 2) }
                 setOnClickListener { act.push(SurahFragment.newInstance(surah, ayat)) }
@@ -73,7 +73,7 @@ class QuranFragment : Fragment() {
                 })
             } catch (e: Exception) {
                 listBox.clear(); listBox.addView(ctx.sub("Gagal memuat: ${e.message}"))
-                listBox.addView(Button(ctx).apply { text = "Coba lagi"; setOnClickListener { act.show(QuranFragment()) } })
+                listBox.addView(MaterialButton(ctx).apply { text = "Coba lagi"; setOnClickListener { act.show(QuranFragment()) } })
             } finally { act.loading(false) }
         }
         return view
@@ -121,7 +121,7 @@ class SurahFragment : Fragment() {
         val ctx = requireContext(); val act = requireActivity() as MainActivity
         val nomor = arguments?.getInt("nomor") ?: 1
         val startAyat = arguments?.getInt("ayat") ?: 1
-        root.addView(Button(ctx).apply btn@{ text = "‹ Kembali"; setOnClickListener { parentFragmentManager.popBackStack() } })
+        root.addView(MaterialButton(ctx).apply btn@{ text = "‹ Kembali"; setOnClickListener { parentFragmentManager.popBackStack() } })
         val head = ctx.title("Memuat…"); root.addView(head)
         val info = ctx.sub(""); root.addView(info)
         repeat(3) { root.addView(ctx.skeleton(110)) }
@@ -130,7 +130,7 @@ class SurahFragment : Fragment() {
             try {
                 val (surah, ayat) = withContext(Dispatchers.IO) { Repository(ctx).ayatList(nomor) }
                 head.text = "${surah.latin}  ${surah.nama}"
-                root.addView(Button(ctx).apply btn@{
+                root.addView(MaterialButton(ctx).apply btn@{
                     text = "▶ Putar Audio Surah (Alafasy)"
                     layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(54)).apply { bottomMargin = ctx.dp(12) }
                     var player: android.media.MediaPlayer? = null
@@ -170,7 +170,7 @@ class SurahFragment : Fragment() {
                         text = a.arti; textSize = 15f
                         setTextColor(ContextCompat.getColor(ctx, R.color.muted))
                     })
-                    card.addView(Button(ctx).apply {
+                    card.addView(MaterialButton(ctx).apply {
                         text = "Simpan Bookmark"
                         setOnClickListener {
                             val repo = Repository(ctx)
@@ -186,7 +186,7 @@ class SurahFragment : Fragment() {
             } catch (e: Exception) {
                 head.text = "Gagal memuat surah"; info.text = e.message ?: ""
                 while (root.childCount > 3) root.removeViewAt(3)
-                root.addView(Button(ctx).apply btn@{ text = "Coba lagi"; setOnClickListener { act.push(newInstance(nomor, startAyat)) } })
+                root.addView(MaterialButton(ctx).apply btn@{ text = "Coba lagi"; setOnClickListener { act.push(newInstance(nomor, startAyat)) } })
             } finally { act.loading(false) }
         }
         return view
