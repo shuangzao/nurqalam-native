@@ -42,14 +42,11 @@ class HomeFragment : Fragment() {
         root.addView(appBarBox)
         appBarBox.addView(LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            addView(FrameLayout(ctx).apply {
-                setBackgroundResource(R.drawable.bg_circle_gold)
-                layoutParams = LinearLayout.LayoutParams(ctx.dp(48), ctx.dp(48))
-                addView(ImageView(ctx).apply {
-                    setImageResource(R.drawable.ic3d_quran)
-                    scaleType = ImageView.ScaleType.FIT_CENTER
-                    layoutParams = FrameLayout.LayoutParams(ctx.dp(36), ctx.dp(36), Gravity.CENTER)
-                })
+            addView(ImageView(ctx).apply {
+                setImageResource(R.drawable.ic3d_quran)
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                layoutParams = LinearLayout.LayoutParams(ctx.dp(46), ctx.dp(46))
+                floatBob()
             })
             addView(LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL
@@ -107,14 +104,11 @@ class HomeFragment : Fragment() {
         lanjut.orientation = LinearLayout.HORIZONTAL; lanjut.gravity = Gravity.CENTER_VERTICAL
         lanjut.isClickable = true; lanjut.pressScale()
         lanjut.setOnClickListener { act.push(QuranFragment()) }
-        lanjut.addView(FrameLayout(ctx).apply {
-            setBackgroundResource(R.drawable.bg_circle_gold)
-            layoutParams = LinearLayout.LayoutParams(ctx.dp(54), ctx.dp(54)).apply { rightMargin = ctx.dp(14) }
-            addView(ImageView(ctx).apply {
-                setImageResource(R.drawable.ic3d_quran)
-                scaleType = ImageView.ScaleType.FIT_CENTER
-                layoutParams = FrameLayout.LayoutParams(ctx.dp(40), ctx.dp(40), Gravity.CENTER)
-            })
+        lanjut.addView(ImageView(ctx).apply {
+            setImageResource(R.drawable.ic3d_quran)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            layoutParams = LinearLayout.LayoutParams(ctx.dp(52), ctx.dp(52)).apply { rightMargin = ctx.dp(12) }
+            floatBob()
         })
         lanjut.addView(LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
@@ -192,9 +186,22 @@ class HomeFragment : Fragment() {
                 val hero = ctx.heroCard().apply {
                     radius = 0f; strokeWidth = 0
                     layoutParams = LinearLayout.LayoutParams(-1, -2)
-                    inner.background = androidx.core.content.ContextCompat.getDrawable(
-                        ctx, R.drawable.bg_hero_full)
-                    inner.setPadding(ctx.dp(18), ctx.dp(20), ctx.dp(18), ctx.dp(18))
+                    setCardBackgroundColor(ctx.color(R.color.emerald_deep))
+                    inner.background = null
+                    inner.setPadding(ctx.dp(16), ctx.dp(18), ctx.dp(16), ctx.dp(16))
+                    // Ornamen Ramadhan (lentera & bulan sabit) di belakang hero
+                    val ornament = ImageView(ctx).apply {
+                        setImageResource(R.drawable.bg_ornament)
+                        scaleType = ImageView.ScaleType.CENTER_CROP
+                        alpha = 0.42f
+                        layoutParams = FrameLayout.LayoutParams(-1, -1)
+                    }
+                    val veil = View(ctx).apply {
+                        setBackgroundColor(0x8C081F17.toInt())
+                        layoutParams = FrameLayout.LayoutParams(-1, -1)
+                    }
+                    super.addView(ornament, 0, FrameLayout.LayoutParams(-1, -1))
+                    super.addView(veil, 1, FrameLayout.LayoutParams(-1, -1))
                 }
                 hero.addView(LinearLayout(ctx).apply {
                     orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL

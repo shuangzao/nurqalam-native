@@ -42,6 +42,24 @@ fun View.riseIn() {
     }
 }
 
+private var bobSeed = 0
+/** Ikon 3D melayang: bob halus naik-turun, stagger per ikon. */
+fun View.floatBob() {
+    val delay = (bobSeed++ % 6) * 180L
+    post {
+        if (!isAttachedToWindow) return@post
+        animate().translationY(-context.dp(3).toFloat())
+            .setStartDelay(delay).setDuration(1400)
+            .setInterpolator(android.view.animation.AccelerateDecelerateInterpolator())
+            .withEndAction {
+                if (isAttachedToWindow) animate().translationY(0f)
+                    .setDuration(1400)
+                    .setInterpolator(android.view.animation.AccelerateDecelerateInterpolator())
+                    .withEndAction { floatBob() }.start()
+            }.start()
+    }
+}
+
 fun View.pressScale() {
     setOnTouchListener { v, e ->
         when (e.actionMasked) {
@@ -108,13 +126,10 @@ fun Context.pageHeader(eyebrowText: String, titleText: String, subText: String? 
                 layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) }
             })
         })
-        if (icon != null) addView(FrameLayout(context).apply {
-            setBackgroundResource(R.drawable.bg_circle_gold)
-            layoutParams = LinearLayout.LayoutParams(dp(62), dp(62)).apply { leftMargin = dp(14) }
-            addView(ImageView(context).apply {
-                setImageResource(icon); scaleType = ImageView.ScaleType.FIT_CENTER
-                layoutParams = FrameLayout.LayoutParams(dp(46), dp(46), Gravity.CENTER)
-            })
+        if (icon != null) addView(ImageView(context).apply {
+            setImageResource(icon); scaleType = ImageView.ScaleType.FIT_CENTER
+            layoutParams = LinearLayout.LayoutParams(dp(58), dp(58)).apply { leftMargin = dp(10) }
+            floatBob()
         })
         riseIn()
     }
@@ -149,7 +164,7 @@ fun Context.backBar(label: String, onBack: () -> Unit): LinearLayout =
 class M3Card(ctx: Context) : MaterialCardView(ctx) {
     val inner = LinearLayout(ctx).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(ctx.dp(16), ctx.dp(14), ctx.dp(16), ctx.dp(14))
+        setPadding(ctx.dp(14), ctx.dp(12), ctx.dp(14), ctx.dp(12))
     }
     var orientation: Int
         get() = inner.orientation
@@ -181,7 +196,7 @@ fun Context.heroCard(): M3Card = M3Card(this).apply {
     setCardBackgroundColor(android.graphics.Color.TRANSPARENT)
     strokeColor = color(R.color.emerald)
     inner.background = ContextCompat.getDrawable(context, R.drawable.bg_hero)
-    inner.setPadding(dp(18), dp(18), dp(18), dp(16))
+    inner.setPadding(dp(16), dp(16), dp(16), dp(14))
 }
 
 // ── Section header with gold rule ─────────────────────────────────────────
@@ -226,16 +241,13 @@ fun Context.featureGrid(features: List<Feature>): LinearLayout =
                         isClickable = true; isFocusable = true; pressScale()
                         setOnClickListener { f.onClick() }
                         layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-                        minimumHeight = dp(104)
+                        minimumHeight = dp(96)
                         contentDescription = f.label
-                        addView(FrameLayout(context).apply {
-                            setBackgroundResource(R.drawable.bg_circle)
-                            layoutParams = LinearLayout.LayoutParams(dp(62), dp(62))
-                            addView(ImageView(context).apply {
-                                setImageResource(f.icon)
-                                scaleType = ImageView.ScaleType.FIT_CENTER
-                                layoutParams = FrameLayout.LayoutParams(dp(46), dp(46), Gravity.CENTER)
-                            })
+                        addView(ImageView(context).apply {
+                            setImageResource(f.icon)
+                            scaleType = ImageView.ScaleType.FIT_CENTER
+                            layoutParams = LinearLayout.LayoutParams(dp(56), dp(56))
+                            floatBob()
                         })
                         addView(TextView(context).apply {
                             text = f.label; textSize = 12f; gravity = Gravity.CENTER
@@ -269,13 +281,10 @@ fun Context.listRow(icon: Int?, judul: String, desc: String?, onClick: (() -> Un
             foreground = ContextCompat.getDrawable(context, R.drawable.bg_nav_ripple)
             setOnClickListener { onClick() }
         }
-        if (icon != null) addView(FrameLayout(context).apply {
-            setBackgroundResource(R.drawable.bg_circle)
-            layoutParams = LinearLayout.LayoutParams(dp(50), dp(50)).apply { rightMargin = dp(14) }
-            addView(ImageView(context).apply {
-                setImageResource(icon); scaleType = ImageView.ScaleType.FIT_CENTER
-                layoutParams = FrameLayout.LayoutParams(dp(38), dp(38), Gravity.CENTER)
-            })
+        if (icon != null) addView(ImageView(context).apply {
+            setImageResource(icon); scaleType = ImageView.ScaleType.FIT_CENTER
+            layoutParams = LinearLayout.LayoutParams(dp(48), dp(48)).apply { rightMargin = dp(12) }
+            floatBob()
         })
         addView(LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -399,22 +408,17 @@ fun Context.bottomSheet(sheetTitle: String, body: String) {
 fun Context.sectionBox(topDp: Int = 0, bottomDp: Int = 0): LinearLayout =
     LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(dp(16), dp(topDp), dp(16), dp(bottomDp))
+        setPadding(dp(12), dp(topDp), dp(12), dp(bottomDp))
         layoutParams = LinearLayout.LayoutParams(-1, -2)
     }
 
 fun ViewGroup.clear() = removeAllViews()
 fun rupiah(v: Long): String = "Rp" + "%,d".format(v).replace(',', '.')
 
-fun Context.heroIcon(resId: Int, sizeDp: Int = 62): View = FrameLayout(this).apply {
-    setBackgroundResource(R.drawable.bg_circle_gold)
-    layoutParams = LinearLayout.LayoutParams(dp(sizeDp), dp(sizeDp)).apply { bottomMargin = dp(16) }
-    addView(ImageView(context).apply {
-        setImageResource(resId); scaleType = ImageView.ScaleType.FIT_CENTER
-        val inner = (sizeDp * 0.74f).toInt()
-        layoutParams = FrameLayout.LayoutParams(dp(inner), dp(inner), Gravity.CENTER)
-    })
-    riseIn()
+fun Context.heroIcon(resId: Int, sizeDp: Int = 62): View = ImageView(this).apply {
+    setImageResource(resId); scaleType = ImageView.ScaleType.FIT_CENTER
+    layoutParams = LinearLayout.LayoutParams(dp(sizeDp), dp(sizeDp)).apply { bottomMargin = dp(12) }
+    riseIn(); floatBob()
 }
 
 // ── Progress ring (dzikir / khatam) ───────────────────────────────────────
