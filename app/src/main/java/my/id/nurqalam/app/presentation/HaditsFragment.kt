@@ -137,18 +137,18 @@ class HaditsFragment : Fragment() {
         // Hadits acak hari ini
         val hero = ctx.heroCard()
         val heroArab = TextView(ctx).apply {
-            textSize = 22f; gravity = Gravity.CENTER
-            setLineSpacing(0f, 1.7f)
+            textSize = 20f; gravity = Gravity.CENTER
+            setLineSpacing(0f, 1.6f)
             setTextColor(ctx.color(R.color.text))
-            maxLines = 4
+            maxLines = 2
             ellipsize = android.text.TextUtils.TruncateAt.END
         }
         val heroArti = TextView(ctx).apply {
-            textSize = 16f; gravity = Gravity.CENTER
-            setLineSpacing(0f, 1.55f)
+            textSize = 15f; gravity = Gravity.CENTER
+            setLineSpacing(0f, 1.5f)
             typeface = Typeface.create("serif", Typeface.ITALIC)
             setTextColor(0xFFE8F2EC.toInt())
-            maxLines = 5
+            maxLines = 3
             ellipsize = android.text.TextUtils.TruncateAt.END
             layoutParams = LinearLayout.LayoutParams(-1, -2)
                 .apply { topMargin = ctx.dp(10) }
@@ -190,6 +190,19 @@ class HaditsFragment : Fragment() {
                         .apply { bottomMargin = 0 }
                 })
         })
+        hero.addView(TextView(ctx).apply {
+            text = "Ketuk untuk baca lengkap ›"; textSize = 12.5f
+            gravity = Gravity.CENTER
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(0xFFBFE3D2.toInt())
+            layoutParams = LinearLayout.LayoutParams(-1, -2)
+                .apply { topMargin = ctx.dp(10) }
+        })
+        hero.isClickable = true; hero.pressScale()
+        hero.setOnClickListener {
+            (requireActivity() as MainActivity).pushShared(
+                HaditsDetailFragment.newInstance(acak), hero, "hadits_pilihan")
+        }
         setAcak(acak, false)
         contentBox.addView(hero)
 
@@ -552,4 +565,73 @@ class HaditsFragment : Fragment() {
         return file
     }
 
+}
+
+
+/** Detail hadits pilihan: halaman baru, shared element dari kartu hero. */
+class HaditsDetailFragment : Fragment() {
+    companion object {
+        fun newInstance(h: Repository.HadithItem) = HaditsDetailFragment().apply {
+            arguments = Bundle().apply {
+                putString("kitab", h.kitab); putInt("nomor", h.nomor)
+                putString("arab", h.arab); putString("arti", h.arti)
+            }
+        }
+    }
+
+    override fun onCreateView(
+        inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
+    ): View {
+        val view = inflater.inflate(R.layout.fragment_more, container, false)
+        val root = view.findViewById<LinearLayout>(R.id.root)
+        val ctx = requireContext()
+        val kitab = arguments?.getString("kitab") ?: ""
+        val nomor = arguments?.getInt("nomor") ?: 0
+        val arab = arguments?.getString("arab") ?: ""
+        val arti = arguments?.getString("arti") ?: ""
+        root.addView(ctx.backBar("KEMBALI") { parentFragmentManager.popBackStack() })
+        val hero = ctx.heroCard()
+        hero.transitionName = "hadits_pilihan"
+        hero.addView(ctx.eyebrow("Hadits Pilihan").apply { gravity = Gravity.CENTER })
+        if (arab.isNotBlank()) hero.addView(TextView(ctx).apply {
+            text = arab; textSize = 26f; gravity = Gravity.CENTER
+            setLineSpacing(0f, 1.75f)
+            setTextColor(ctx.color(R.color.text))
+            layoutParams = LinearLayout.LayoutParams(-1, -2)
+                .apply { topMargin = ctx.dp(10) }
+        })
+        hero.addView(ctx.ornament())
+        hero.addView(TextView(ctx).apply {
+            text = "“$arti”"; textSize = 18f; gravity = Gravity.CENTER
+            setLineSpacing(0f, 1.65f)
+            typeface = Typeface.create("serif", Typeface.ITALIC)
+            setTextColor(0xFFE8F2EC.toInt())
+        })
+        hero.addView(TextView(ctx).apply {
+            text = "— HR. $kitab No. $nomor"; textSize = 14f
+            gravity = Gravity.CENTER
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(ctx.color(R.color.accent))
+            layoutParams = LinearLayout.LayoutParams(-1, -2)
+                .apply { topMargin = ctx.dp(14) }
+        })
+        root.addView(hero)
+        val teks = "“$arti”\n\n— HR. $kitab No. $nomor\n\nNurQalam"
+        root.addView(ctx.primaryButton("Bagikan") {
+            startActivity(Intent.createChooser(
+                Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"; putExtra(Intent.EXTRA_TEXT, teks)
+                }, "Bagikan hadits"))
+        })
+        root.addView(ctx.tonalButton("Salin Teks") {
+            val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE)
+                as ClipboardManager
+            cm.setPrimaryClip(ClipData.newPlainText("hadits", teks))
+            root.snack("Hadits disalin")
+        })
+        root.addView(View(ctx).apply {
+            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(110))
+        })
+        return view
+    }
 }
