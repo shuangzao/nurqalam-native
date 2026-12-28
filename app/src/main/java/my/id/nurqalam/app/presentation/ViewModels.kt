@@ -69,3 +69,37 @@ class CariAyatViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 }
+
+data class Asma(val nomor: Int, val arab: String, val latin: String, val arti: String)
+class AsmaViewModel(app: Application) : AndroidViewModel(app) {
+    private val _state = MutableStateFlow<UiState<List<Asma>>>(UiState.Loading)
+    val state: StateFlow<UiState<List<Asma>>> = _state
+    fun load() { viewModelScope.launch { _state.value = try {
+        UiState.Success(withContext(Dispatchers.IO) {
+            val raw = (java.net.URL("https://api.aladhan.com/v1/asmaAlHusna").openConnection() as java.net.HttpURLConnection)
+                .apply { connectTimeout = 15000; readTimeout = 20000 }.inputStream.bufferedReader().use { it.readText() }
+            val arr = org.json.JSONObject(raw).getJSONArray("data")
+            (0 until arr.length()).map { val o = arr.getJSONObject(it)
+                Asma(o.getInt("number"), o.getString("name"), o.getString("transliteration"), o.getJSONObject("en").getString("meaning")) }
+        })
+    } catch (e: Exception) { UiState.Error(e.message ?: "Gagal") } } }
+}
+data class HariHijri(val hijri: String, val gregorian: String, val subuh: String, val maghrib: String)
+class KalenderViewModel(app: Application) : AndroidViewModel(app) {
+    private val _state = MutableStateFlow<UiState<List<HariHijri>>>(UiState.Loading)
+    val state: StateFlow<UiState<List<HariHijri>>> = _state
+    fun load() { viewModelScope.launch { _state.value = try {
+        UiState.Success(withContext(Dispatchers.IO) {
+            val cal = java.util.Calendar.getInstance()
+            val url = "https://api.aladhan.com/v1/calendar/${cal.get(java.util.Calendar.YEAR)}/${cal.get(java.util.Calendar.MONTH) + 1}?latitude=-6.85&longitude=107.92&method=20"
+            val raw = (java.net.URL(url).openConnection() as java.net.HttpURLConnection)
+                .apply { connectTimeout = 15000; readTimeout = 20000 }.inputStream.bufferedReader().use { it.readText() }
+            val arr = org.json.JSONObject(raw).getJSONArray("data")
+            (0 until arr.length()).map { val o = arr.getJSONObject(it); val h = o.getJSONObject("date").getJSONObject("hijri")
+                HariHijri("${h.getString("day")} ${h.getJSONObject("month").getString("en")} ${h.getString("year")} H",
+                    o.getJSONObject("date").getString("readable"),
+                    o.getJSONObject("timings").getString("Fajr").take(5),
+                    o.getJSONObject("timings").getString("Maghrib").take(5)) }
+        })
+    } catch (e: Exception) { UiState.Error(e.message ?: "Gagal") } } }
+}

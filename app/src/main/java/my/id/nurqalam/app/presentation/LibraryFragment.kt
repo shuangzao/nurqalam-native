@@ -87,6 +87,8 @@ class LibraryFragment : Fragment() {
             if (match("masjid terdekat rute")) box.menuRow(R.drawable.ic3d_masjid, "Masjid Terdekat", "Cari masjid di sekitarmu + rute") {
                 startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=masjid+terdekat")))
             }
+            if (match("asmaul husna 99 nama allah")) box.menuRow(R.drawable.ic3d_moon, "Asmaul Husna", "99 nama Allah") { act.push(AsmaFragment()) }
+            if (match("kalender hijriah tanggal")) box.menuRow(R.drawable.ic3d_calendar, "Kalender Hijriah", "Tanggal Hijriah bulan ini") { act.push(KalenderFragment()) }
             if (match("bookmark ayat tersimpan")) box.menuRow(R.drawable.ic3d_quran, "Bookmark Ayat", "Ayat tersimpan dari bacaanmu") { act.push(BookmarkFragment()) }
             GUIDES.groupBy { it.kategori }.forEach { (kategori, guides) ->
                 val shown = guides.filter { match(it.judul + " " + it.desc) }
@@ -453,6 +455,70 @@ class CariAyatFragment : Fragment() {
                 }
             }
         }
+        return view
+    }
+}
+
+class AsmaFragment : Fragment() {
+    private val vm: AsmaViewModel by androidx.fragment.app.viewModels()
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+        val (view, root) = scrollRoot(inflater, container)
+        val ctx = requireContext(); val act = requireActivity() as MainActivity
+        root.addView(Button(ctx).apply { text = "‹ Kembali"; setOnClickListener { parentFragmentManager.popBackStack() } })
+        root.addView(ctx.heroIcon(R.drawable.ic3d_moon, 72)); root.addView(ctx.title("Asmaul Husna"))
+        root.addView(ctx.sub("99 nama Allah — data Aladhan"))
+        val box = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }; root.addView(box)
+        vm.load()
+        lifecycleScope.launch { vm.state.collect { state ->
+            box.clear()
+            when (state) {
+                is UiState.Loading -> { act.loading(true); repeat(4) { box.addView(ctx.skeleton(64)) } }
+                is UiState.Error -> { act.loading(false); box.addView(ctx.sub("Gagal: ${state.message}")) }
+                is UiState.Success -> { act.loading(false)
+                    var row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
+                    state.data.forEachIndexed { i, asma ->
+                        if (i % 3 == 0 && i > 0) { box.addView(row); row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL } }
+                        val cell = ctx.card().apply { layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(3, 3, 3, 3) }
+                            gravity = Gravity.CENTER_HORIZONTAL }
+                        cell.addView(TextView(ctx).apply { text = "${asma.nomor}"; textSize = 12f; gravity = Gravity.CENTER; setTextColor(ContextCompat.getColor(ctx, R.color.accent)) })
+                        cell.addView(TextView(ctx).apply { text = asma.arab; textSize = 24f; gravity = Gravity.CENTER; setTextColor(ContextCompat.getColor(ctx, R.color.text)) })
+                        cell.addView(TextView(ctx).apply { text = asma.latin; textSize = 13f; gravity = Gravity.CENTER; setTextColor(ContextCompat.getColor(ctx, R.color.text)) })
+                        cell.addView(TextView(ctx).apply { text = asma.arti; textSize = 11f; gravity = Gravity.CENTER; setTextColor(ContextCompat.getColor(ctx, R.color.muted)) })
+                        row.addView(cell)
+                    }
+                    box.addView(row)
+                }
+            }
+        } }
+        return view
+    }
+}
+
+class KalenderFragment : Fragment() {
+    private val vm: KalenderViewModel by androidx.fragment.app.viewModels()
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+        val (view, root) = scrollRoot(inflater, container)
+        val ctx = requireContext(); val act = requireActivity() as MainActivity
+        root.addView(Button(ctx).apply { text = "‹ Kembali"; setOnClickListener { parentFragmentManager.popBackStack() } })
+        root.addView(ctx.heroIcon(R.drawable.ic3d_calendar, 72)); root.addView(ctx.title("Kalender Hijriah"))
+        root.addView(ctx.sub("Bulan ini — tanggal Hijriah & jadwal Subuh/Maghrib (Kemenag)"))
+        val box = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }; root.addView(box)
+        vm.load()
+        lifecycleScope.launch { vm.state.collect { state ->
+            box.clear()
+            when (state) {
+                is UiState.Loading -> { act.loading(true); repeat(4) { box.addView(ctx.skeleton(64)) } }
+                is UiState.Error -> { act.loading(false); box.addView(ctx.sub("Gagal: ${state.message}")) }
+                is UiState.Success -> { act.loading(false)
+                    state.data.forEach { hari ->
+                        val card = ctx.card()
+                        card.addView(ctx.row(hari.hijri, hari.gregorian, bold = true))
+                        card.addView(ctx.row("Subuh", hari.subuh)); card.addView(ctx.row("Maghrib", hari.maghrib))
+                        box.addView(card)
+                    }
+                }
+            }
+        } }
         return view
     }
 }

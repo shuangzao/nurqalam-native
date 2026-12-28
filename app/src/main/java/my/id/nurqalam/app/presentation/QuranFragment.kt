@@ -35,7 +35,7 @@ class QuranFragment : Fragment() {
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ctx.dp(12) }
         }
         root.addView(search)
-        root.addView(Button(ctx).apply {
+        root.addView(Button(ctx).apply btn@{
             text = "Cari Ayat dari Kata Kunci"
             layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(52)).apply { bottomMargin = ctx.dp(12) }
             setOnClickListener { act.push(CariAyatFragment()) }
@@ -121,7 +121,7 @@ class SurahFragment : Fragment() {
         val ctx = requireContext(); val act = requireActivity() as MainActivity
         val nomor = arguments?.getInt("nomor") ?: 1
         val startAyat = arguments?.getInt("ayat") ?: 1
-        root.addView(Button(ctx).apply { text = "‹ Kembali"; setOnClickListener { parentFragmentManager.popBackStack() } })
+        root.addView(Button(ctx).apply btn@{ text = "‹ Kembali"; setOnClickListener { parentFragmentManager.popBackStack() } })
         val head = ctx.title("Memuat…"); root.addView(head)
         val info = ctx.sub(""); root.addView(info)
         repeat(3) { root.addView(ctx.skeleton(110)) }
@@ -130,6 +130,24 @@ class SurahFragment : Fragment() {
             try {
                 val (surah, ayat) = withContext(Dispatchers.IO) { Repository(ctx).ayatList(nomor) }
                 head.text = "${surah.latin}  ${surah.nama}"
+                root.addView(Button(ctx).apply btn@{
+                    text = "▶ Putar Audio Surah (Alafasy)"
+                    layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(54)).apply { bottomMargin = ctx.dp(12) }
+                    var player: android.media.MediaPlayer? = null
+                    setOnClickListener {
+                        if (player?.isPlaying == true) { player?.pause(); text = "▶ Lanjut Audio Surah" }
+                        else if (player != null) { player?.start(); text = "⏸ Jeda Audio" }
+                        else {
+                            text = "Memuat audio…"
+                            player = android.media.MediaPlayer().apply {
+                                setDataSource("https://cdn.islamic.network/quran/audio-surah/128/ar.alafasy/${surah.nomor}.mp3")
+                                setOnPreparedListener { it.start(); this@btn.text = "⏸ Jeda Audio" }
+                                setOnErrorListener { _, _, _ -> this@btn.text = "Gagal memutar, ketuk coba lagi"; player = null; true }
+                                prepareAsync()
+                            }
+                        }
+                    }
+                })
                 info.text = "${surah.arti} • ${surah.ayat} ayat • ${surah.turun}" +
                     if (startAyat > 1) " • mulai ayat $startAyat" else ""
                 while (root.childCount > 3) root.removeViewAt(3)
@@ -168,7 +186,7 @@ class SurahFragment : Fragment() {
             } catch (e: Exception) {
                 head.text = "Gagal memuat surah"; info.text = e.message ?: ""
                 while (root.childCount > 3) root.removeViewAt(3)
-                root.addView(Button(ctx).apply { text = "Coba lagi"; setOnClickListener { act.push(newInstance(nomor, startAyat)) } })
+                root.addView(Button(ctx).apply btn@{ text = "Coba lagi"; setOnClickListener { act.push(newInstance(nomor, startAyat)) } })
             } finally { act.loading(false) }
         }
         return view
