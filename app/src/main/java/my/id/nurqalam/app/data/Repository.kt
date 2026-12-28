@@ -15,12 +15,6 @@ import java.util.Locale
 class Repository @javax.inject.Inject constructor(
     @dagger.hilt.android.qualifiers.ApplicationContext private val ctx: Context
 ) {
-    companion object {
-        @Volatile private var cachedQuran: JSONObject? = null
-        @Volatile private var cachedStamp: Pair<Long, Long>? = null
-        @Volatile private var cachedSurahs: List<Surah>? = null
-        @Volatile private var cachedHadith: List<HadithItem>? = null
-    }
     private val prefs = ctx.getSharedPreferences("nurqalam", Context.MODE_PRIVATE)
 
     private fun get(url: String): String {
@@ -303,6 +297,10 @@ class Repository @javax.inject.Inject constructor(
     }
 
     companion object {
+        @Volatile private var cachedQuran: JSONObject? = null
+        @Volatile private var cachedStamp: Pair<Long, Long>? = null
+        @Volatile private var cachedSurahs: List<Surah>? = null
+        @Volatile private var cachedHadith: List<HadithItem>? = null
         val ADHAN_CATALOG = listOf(
             AdhanItem("makkah", "Makkah — Masjidil Haram", false, 698),
             AdhanItem("mesir", "Mesir", false, 695),
