@@ -1,13 +1,30 @@
 plugins { alias(libs.plugins.android.application); alias(libs.plugins.kotlin.android) }
+
+// Signing rilis TETAP dari GitHub Actions secret (jangan debug key:
+// tiap runner CI bikin debug key baru -> update bentrok tanda tangan).
+val releaseKeystore = System.getenv("NURQALAM_KEYSTORE_PATH")
 android {
     namespace = "my.id.nurqalam.app"
     compileSdk = 35
     defaultConfig {
         applicationId = "my.id.nurqalam.app"
-        minSdk = 26; targetSdk = 35; versionCode = 2; versionName = "1.1.0"
+        minSdk = 26; targetSdk = 35; versionCode = 3; versionName = "1.1.1"
         ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
     }
-    buildTypes { release { signingConfig = signingConfigs.getByName("debug"); isMinifyEnabled = true; isShrinkResources = true
+    signingConfigs {
+        if (!releaseKeystore.isNullOrBlank()) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = System.getenv("NURQALAM_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("NURQALAM_KEY_ALIAS")
+                keyPassword = System.getenv("NURQALAM_KEY_PASSWORD")
+            }
+        }
+    }
+    buildTypes { release {
+        signingConfig = if (!releaseKeystore.isNullOrBlank()) signingConfigs.getByName("release")
+            else signingConfigs.getByName("debug")
+        isMinifyEnabled = true; isShrinkResources = true
         proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro") } }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }

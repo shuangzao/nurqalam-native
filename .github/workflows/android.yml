@@ -10,12 +10,26 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
+      - name: Siapkan keystore rilis tetap
+        env:
+          KEYSTORE_BASE64: ${{ secrets.NURQALAM_KEYSTORE_BASE64 }}
+        run: |
+          test -n "$KEYSTORE_BASE64"
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/nurqalam-release.jks"
+          chmod 600 "$RUNNER_TEMP/nurqalam-release.jks"
       - run: chmod +x gradlew && ./gradlew testDebugUnitTest assembleRelease lintRelease --stacktrace
-      - name: Verifikasi APK universal
+        env:
+          NURQALAM_KEYSTORE_PATH: ${{ runner.temp }}/nurqalam-release.jks
+          NURQALAM_KEYSTORE_PASSWORD: ${{ secrets.NURQALAM_KEYSTORE_PASSWORD }}
+          NURQALAM_KEY_ALIAS: ${{ secrets.NURQALAM_KEY_ALIAS }}
+          NURQALAM_KEY_PASSWORD: ${{ secrets.NURQALAM_KEY_PASSWORD }}
+      - name: Verifikasi APK universal + tanda tangan tetap
         run: |
           APK=$(find app/build/outputs/apk/release -name "*.apk" | head -1)
           ls -l "$APK"
           unzip -l "$APK" | grep -E "classes.*dex" | head
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort | tail -1)
+          "$APKSIGNER" verify --print-certs "$APK" | grep -i "SHA-256 digest"
       - uses: actions/upload-artifact@v4
         with:
           name: nurqalam-release-apk
