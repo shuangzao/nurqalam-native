@@ -134,8 +134,45 @@ class HaditsFragment : Fragment() {
         var query = ""
         var tampil = 15
 
-        // Hadits acak hari ini
+        // Hadits acak hari ini — tampilan buku lipatan Islami:
+        // dua halaman + garis lipatan tengah + ornamen emas.
         val hero = ctx.heroCard()
+        hero.addLayer(android.widget.FrameLayout(ctx).apply {
+            // Halaman kiri & kanan beda terang tipis (efek lipatan)
+            addView(LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = android.widget.FrameLayout.LayoutParams(-1, -1)
+                addView(View(ctx).apply {
+                    background = android.graphics.drawable.GradientDrawable(
+                        android.graphics.drawable.GradientDrawable
+                            .Orientation.LEFT_RIGHT,
+                        intArrayOf(0xFF0D3527.toInt(), 0xFF11402F.toInt()))
+                    layoutParams = LinearLayout.LayoutParams(0, -1, 1f)
+                })
+                addView(View(ctx).apply {
+                    background = android.graphics.drawable.GradientDrawable(
+                        android.graphics.drawable.GradientDrawable
+                            .Orientation.LEFT_RIGHT,
+                        intArrayOf(0xFF11402F.toInt(), 0xFF0A2B20.toInt()))
+                    layoutParams = LinearLayout.LayoutParams(0, -1, 1f)
+                })
+            })
+            // Garis lipatan tengah: gelap di tengah, memudar ke samping
+            addView(View(ctx).apply {
+                background = android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable
+                        .Orientation.LEFT_RIGHT,
+                    intArrayOf(0x00000000, 0x66000000, 0x00000000))
+                layoutParams = android.widget.FrameLayout.LayoutParams(
+                    ctx.dp(36), -1, Gravity.CENTER_HORIZONTAL)
+            })
+            // Kilau emas tipis di lipatan
+            addView(View(ctx).apply {
+                setBackgroundColor(0x33D6B25E)
+                layoutParams = android.widget.FrameLayout.LayoutParams(
+                    ctx.dp(1), -1, Gravity.CENTER_HORIZONTAL)
+            })
+        }, 0)
         val heroArab = TextView(ctx).apply {
             textSize = 20f; gravity = Gravity.CENTER
             setLineSpacing(0f, 1.6f)
@@ -173,6 +210,7 @@ class HaditsFragment : Fragment() {
                 }
             }
         }
+        hero.addView(ctx.ornament())
         hero.addView(ctx.eyebrow("Hadits Pilihan").apply { gravity = Gravity.CENTER })
         hero.addView(heroArab); hero.addView(heroArti); hero.addView(heroSumber)
         hero.addView(LinearLayout(ctx).apply {

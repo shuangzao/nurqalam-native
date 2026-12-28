@@ -74,11 +74,27 @@ class NoorSheet(ctx: Context, title: String, body: String? = null) {
                 super.onMeasure(w, MeasureSpec.makeMeasureSpec(maxH, MeasureSpec.AT_MOST))
             }
         }.apply {
+            // Border atas gaya Threads: sudut atas membulat besar,
+            // garis hairline, permukaan lebih terang dari latar —
+            // sheet tidak menyatu dengan background.
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                cornerRadii = floatArrayOf(
+                    ctx.dp(28).toFloat(), ctx.dp(28).toFloat(),
+                    ctx.dp(28).toFloat(), ctx.dp(28).toFloat(),
+                    0f, 0f, 0f, 0f)
+                setColor(ctx.color(R.color.surface))
+                setStroke(ctx.dp(1), ctx.color(R.color.hairline))
+            }
+            clipToOutline = true
             isFillViewport = true
             isNestedScrollingEnabled = true
             overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
             addView(content, LinearLayout.LayoutParams(-1, -2))
         }
+        dialog.window?.setBackgroundDrawable(
+            android.graphics.drawable.ColorDrawable(
+                android.graphics.Color.TRANSPARENT))
         dialog.setContentView(scroll)
         dialog.behavior.apply {
             state = BottomSheetBehavior.STATE_EXPANDED
