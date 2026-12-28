@@ -267,6 +267,92 @@ class Repository @javax.inject.Inject constructor(
         return dest
     }
 
+    // ── Audio adzan pilihan (Opus, unduh yang dipakai saja) ─────────────
+    data class AdhanItem(
+        val id: String, val nama: String, val subuh: Boolean, val kb: Int
+    ) {
+        val url: String
+            get() = "https://raw.githubusercontent.com/shuangzao/" +
+                "nurqalam-assets/main/adzan/$id.opus"
+    }
+
+    companion object {
+        val ADHAN_CATALOG = listOf(
+            AdhanItem("makkah", "Makkah — Masjidil Haram", false, 698),
+            AdhanItem("mesir", "Mesir", false, 695),
+            AdhanItem("malaysia", "Malaysia", false, 774),
+            AdhanItem("misyari-rasyid", "Misyari Rasyid Al-Afasi", false, 1039),
+            AdhanItem("turki", "Turki", false, 824),
+            AdhanItem("al-luhaidan", "Muhammad Al-Luhaidan", false, 402),
+            AdhanItem("abdul-basith", "Abdul Basith", false, 903),
+            AdhanItem("ahmad-nafees", "Ahmad Nafees", false, 749),
+            AdhanItem("trans-tv", "Trans TV", false, 420),
+            AdhanItem("subuh-umum", "Subuh — Umum", true, 749),
+            AdhanItem("subuh-abu-hazim", "Subuh — Abu Hazim Madinah", true, 677),
+            AdhanItem("subuh-madinah", "Subuh — Madinah", true, 819)
+        )
+    }
+
+    private fun adhanDir() = java.io.File(assetsDir, "adzan").apply { mkdirs() }
+    fun adhanFile(slot: String): java.io.File? =
+        adhanDir().listFiles { f -> f.name.startsWith("$slot.") }
+            ?.firstOrNull { it.length() > 10_000 }
+    fun adhanSelectedId(slot: String): String? = strGet("adzan_$slot")
+    fun adhanSelectedName(slot: String): String =
+        strGet("adzan_${slot}_nama") ?: "Belum dipilih"
+
+    /**
+     * Unduh adzan terpilih saja (Opus). Sukses = file lama slot ini
+     * dihapus, hanya satu file per slot yang tersimpan.
+     */
+    fun downloadAdhan(
+        slot: String, item: AdhanItem,
+        onProgress: (percent: Int) -> Unit
+    ) {
+        val tmp = java.io.File(adhanDir(), "$slot.tmp")
+        val c = URL(item.url).openConnection() as HttpURLConnection
+        c.connectTimeout = 20000; c.readTimeout = 60000
+        c.setRequestProperty("User-Agent", "NurQalam/1.0")
+        check(c.responseCode in 200..299) { "Server menjawab ${c.responseCode}" }
+        val total = c.contentLengthLong
+        var done = 0L
+        c.inputStream.use { input ->
+            tmp.outputStream().use { output ->
+                val buf = ByteArray(32 * 1024)
+                while (true) {
+                    val n = input.read(buf); if (n < 0) break
+                    output.write(buf, 0, n); done += n
+                    if (total > 0) onProgress((done * 100 / total).toInt())
+                }
+            }
+        }
+        check(tmp.length() > 10_000) { "File adzan tidak lengkap" }
+        adhanDir().listFiles { f -> f.name.startsWith("$slot.") }
+            ?.forEach { if (it != tmp) it.delete() }
+        val dest = java.io.File(adhanDir(), "$slot.opus")
+        check(tmp.renameTo(dest)) { "Gagal menyimpan adzan" }
+        strSet("adzan_$slot", item.id)
+        strSet("adzan_${slot}_nama", item.nama)
+        onProgress(100)
+    }
+
+    /** Simpan file pilihan sendiri (SAF), hapus file lama slot ini. */
+    fun saveCustomAdhan(slot: String, uri: android.net.Uri, nama: String) {
+        val tmp = java.io.File(adhanDir(), "$slot.tmp")
+        val input = ctx.contentResolver.openInputStream(uri)
+            ?: throw IllegalStateException("File tidak bisa dibaca")
+        input.use { ins -> tmp.outputStream().use { ins.copyTo(it) } }
+        check(tmp.length() > 10_000) { "File terlalu kecil/bukan audio" }
+        adhanDir().listFiles { f -> f.name.startsWith("$slot.") }
+            ?.forEach { if (it != tmp) it.delete() }
+        val ext = nama.substringAfterLast('.', "mp3").lowercase()
+            .filter { it.isLetterOrDigit() }.ifBlank { "mp3" }
+        val dest = java.io.File(adhanDir(), "$slot.$ext")
+        check(tmp.renameTo(dest)) { "Gagal menyimpan file" }
+        strSet("adzan_$slot", "custom")
+        strSet("adzan_${slot}_nama", nama)
+    }
+
     // Bookmark ayat di Room (migrasi sekali dari SharedPreferences lama)
     private val db by lazy { BookmarkDb.get(ctx) }
     fun bookmarkKeys(): List<String> {

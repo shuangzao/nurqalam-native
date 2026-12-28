@@ -27,6 +27,15 @@ class AdhanReceiver : BroadcastReceiver() {
             .setContentIntent(open).setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH).build()
         try { nm.notify(name.hashCode(), notif) } catch (_: SecurityException) { }
+        // Putar suara adzan terpilih; Subuh memakai slot terpisah
+        if (name in listOf("Subuh", "Dzuhur", "Ashar", "Maghrib", "Isya")) {
+            val svc = Intent(ctx, AdhanPlayerService::class.java)
+                .putExtra("name", name)
+            try {
+                if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(svc)
+                else ctx.startService(svc)
+            } catch (_: Exception) { }
+        }
     }
 }
 
@@ -83,4 +92,59 @@ object SahurAlarm {
             else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cal.timeInMillis, pi)
         } catch (_: SecurityException) { }
     }
+}
+
+/** Putar audio adzan terpilih (Subuh terpisah dari adzan biasa). */
+class AdhanPlayerService : android.app.Service() {
+    private var player: android.media.MediaPlayer? = null
+    override fun onBind(intent: Intent?): android.os.IBinder? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) { stopSelf(); return START_NOT_STICKY }
+        val name = intent?.getStringExtra("name") ?: "Sholat"
+        val slot = if (name == "Subuh") "subuh" else "biasa"
+        val file = Repository(this).adhanFile(slot)
+        val nm = getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(
+            NotificationChannel("adhan", "Adzan", NotificationManager.IMPORTANCE_HIGH))
+        val stopPi = PendingIntent.getService(
+            this, 301,
+            Intent(this, AdhanPlayerService::class.java).setAction(ACTION_STOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val open = PendingIntent.getActivity(
+            this, 0, Intent(this, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val notif = NotificationCompat.Builder(this, "adhan")
+            .setSmallIcon(R.drawable.ic_moon)
+            .setContentTitle("Adzan $name")
+            .setContentText(Repository(this).adhanSelectedName(slot))
+            .setContentIntent(open)
+            .setOngoing(true)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .addAction(R.drawable.ic_lucide_x, "Berhenti", stopPi)
+            .build()
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            startForeground(302, notif,
+                if (android.os.Build.VERSION.SDK_INT >= 34)
+                    android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+                else 0)
+        } else startForeground(302, notif)
+        if (file == null) { stopSelf(); return START_NOT_STICKY }
+        player?.release()
+        player = android.media.MediaPlayer().apply {
+            setDataSource(file.absolutePath)
+            setOnPreparedListener { it.start() }
+            setOnCompletionListener { stopSelf() }
+            setOnErrorListener { _, _, _ -> stopSelf(); true }
+            prepareAsync()
+        }
+        return START_NOT_STICKY
+    }
+
+    override fun onDestroy() {
+        player?.release(); player = null
+        super.onDestroy()
+    }
+
+    companion object { const val ACTION_STOP = "my.id.nurqalam.ADHAN_STOP" }
 }

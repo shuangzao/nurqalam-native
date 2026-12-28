@@ -36,6 +36,34 @@ import my.id.nurqalam.app.presentation.components.formatBytes
 // aplikasi. Semua sakelar tersambung ke perilaku nyata, bukan pajangan.
 
 class PengaturanFragment : Fragment() {
+    private var safSlot = "biasa"
+    private var safDone: (() -> Unit)? = null
+    private val safLauncher = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            val ctx = requireContext()
+            val nama = try {
+                ctx.contentResolver.query(uri, null, null, null, null)?.use { c ->
+                    val i = c.getColumnIndex(
+                        android.provider.OpenableColumns.DISPLAY_NAME)
+                    if (c.moveToFirst() && i >= 0) c.getString(i) else null
+                }
+            } catch (_: Exception) { null } ?: "File saya"
+            lifecycleScope.launch {
+                try {
+                    withContext(Dispatchers.IO) {
+                        Repository(ctx).saveCustomAdhan(safSlot, uri, nama)
+                    }
+                    view?.snack("Adzan diganti: $nama")
+                } catch (e: Exception) {
+                    view?.snack("Gagal: ${e.message}")
+                }
+                safDone?.invoke()
+            }
+        }
+    }
+
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
     ): View {
@@ -163,6 +191,82 @@ class PengaturanFragment : Fragment() {
                 ).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)
             )
         })
+        // ── Picker suara adzan: biasa & Subuh terpisah ───────────────────
+        notifCard.addView(ctx.hairline())
+        val adzanStatus = TextView(ctx).apply {
+            textSize = 14f; setLineSpacing(0f, 1.5f)
+            setTextColor(ctx.color(R.color.muted))
+            setPadding(0, ctx.dp(10), 0, ctx.dp(4))
+        }
+        fun refreshAdzan() {
+            adzanStatus.text =
+                "Adzan: ${repo.adhanSelectedName("biasa")}\n" +
+                "Adzan Subuh: ${repo.adhanSelectedName("subuh")}"
+        }
+        refreshAdzan()
+        notifCard.addView(adzanStatus)
+        var preview: android.media.MediaPlayer? = null
+        fun stopPreview() { preview?.release(); preview = null }
+        fun showPicker(slot: String) {
+            val judul = if (slot == "subuh") "Suara Adzan Subuh" else "Suara Adzan"
+            val sheet = NoorSheet(ctx, judul,
+                if (slot == "subuh") "Ash-shalatu khairum minan naum"
+                else "Dzuhur • Ashar • Maghrib • Isya")
+            val status = NoorDownloadStatus(ctx)
+            status.visibility = View.GONE
+            sheet.add(status)
+            Repository.ADHAN_CATALOG
+                .filter { it.subuh == (slot == "subuh") }
+                .forEach { item ->
+                    val terpilih = repo.adhanSelectedId(slot) == item.id
+                    sheet.add(ctx.listRow(
+                        null,
+                        (if (terpilih) "✓ " else "") + item.nama,
+                        "Opus • ${item.kb} KB"
+                    ) {
+                        // Ketuk = pratinjau streaming, tahan? langsung pilih+unduh
+                        stopPreview()
+                        status.visibility = View.VISIBLE
+                        status.reset("Mengunduh ${item.nama}…")
+                        lifecycleScope.launch {
+                            try {
+                                withContext(Dispatchers.IO) {
+                                    repo.downloadAdhan(slot, item) { pct ->
+                                        act.runOnUiThread {
+                                            status.showPercent(pct,
+                                                "${item.kb * pct / 100} dari ${item.kb} KB",
+                                                "Mengunduh ${item.nama}…")
+                                        }
+                                    }
+                                }
+                                status.success("${item.kb} KB terunduh",
+                                    "${item.nama} terpasang")
+                                refreshAdzan()
+                                // Pratinjau file terpasang
+                                repo.adhanFile(slot)?.let { f ->
+                                    preview = android.media.MediaPlayer().apply {
+                                        setDataSource(f.absolutePath)
+                                        setOnPreparedListener { it.start() }
+                                        prepareAsync()
+                                    }
+                                }
+                            } catch (e: Exception) {
+                                status.failure("Gagal: ${e.message}")
+                            }
+                        }
+                    })
+                }
+            sheet.add(ctx.tonalButton("Pilih File Sendiri…") {
+                stopPreview()
+                safSlot = slot
+                safDone = { refreshAdzan() }
+                safLauncher.launch(arrayOf("audio/*"))
+            })
+            sheet.add(ctx.tonalButton("Berhenti Pratinjau") { stopPreview() })
+            sheet.show()
+        }
+        notifCard.addView(ctx.tonalButton("Pilih Suara Adzan") { showPicker("biasa") })
+        notifCard.addView(ctx.tonalButton("Pilih Suara Adzan Subuh") { showPicker("subuh") })
         root.addView(notifCard)
 
         // ── Lokasi & jadwal ──────────────────────────────────────────────
