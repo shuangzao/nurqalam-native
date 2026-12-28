@@ -24,7 +24,8 @@ import my.id.nurqalam.app.data.Repository
 import my.id.nurqalam.app.data.Updater
 import my.id.nurqalam.app.presentation.components.NoorButton
 import my.id.nurqalam.app.presentation.components.NoorButtonStyle
-import my.id.nurqalam.app.presentation.components.NoorProgress
+import my.id.nurqalam.app.presentation.components.NoorDownloadStatus
+import my.id.nurqalam.app.presentation.components.formatBytes
 import my.id.nurqalam.app.presentation.components.NoorSheet
 import my.id.nurqalam.app.databinding.ActivityMainBinding
 
@@ -178,76 +179,137 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // Popup unduh aset offline saat buka app bila belum terinstal lengkap.
+    // Popup unduh aset offline saat buka app bila belum terinstal.
+    // Progres persen + MB/ayat bergerak real, status selesai/gagal jelas,
+    // sheet TIDAK hilang sendiri selama/sesudah unduhan.
     private fun maybeShowAssetsPopup() {
         if (repo.hasOfflineQuran()) return
-        val audioAda = repo.audioCount()
-        val progress = NoorProgress(this, max = 6236).apply {
-            this.progress = audioAda
-            layoutParams = LinearLayout.LayoutParams(-1, dp(8)).apply {
-                bottomMargin = dp(10)
-            }
-        }
-        val status = TextView(this).apply {
-            text = "Konten belum terunduh. Audio murottal nanti diputar dari URL lalu otomatis tercache per ayat."
-            textSize = 13f; setTextColor(color(R.color.muted))
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
-                bottomMargin = dp(16)
-            }
-        }
+        val status = NoorDownloadStatus(this)
+        status.reset("Konten belum terunduh. Audio murottal nanti diputar " +
+            "dari URL lalu otomatis tercache per ayat.")
         lateinit var sheet: NoorSheet
-        fun mulaiUnduh(semua: Boolean) {
-            status.text = "Mengunduh aset ke penyimpanan khusus aplikasi…"
+        lateinit var btnKonten: NoorButton
+        lateinit var btnSemua: NoorButton
+        lateinit var btnNanti: NoorButton
+        lateinit var btnTutup: NoorButton
+        var running = false
+        var observingWork = false
+
+        fun setRunning(v: Boolean) {
+            running = v
+            btnKonten.isEnabled = !v
+            btnSemua.isEnabled = !v
+            btnNanti.visibility = if (v) View.GONE else View.VISIBLE
+            sheet.cancelable(!v)
+        }
+        fun selesai(detail: String, label: String) {
+            setRunning(false)
+            status.success(detail, label)
+            btnKonten.visibility = View.GONE
+            btnSemua.visibility = View.GONE
+            btnNanti.visibility = View.GONE
+            btnTutup.visibility = View.VISIBLE
+        }
+        fun gagal(pesan: String) {
+            setRunning(false)
+            status.failure("Gagal: $pesan\nYang sudah terunduh tersimpan. " +
+                "Tekan tombol unduh lagi untuk melanjutkan.")
+            btnTutup.visibility = View.VISIBLE
+        }
+
+        fun unduhKonten() {
+            if (running) return
+            setRunning(true)
+            btnTutup.visibility = View.GONE
+            status.reset("Menghubungi server aset…")
+            var lastPct = -1; var lastAt = 0L
             lifecycleScope.launch {
                 try {
-                    if (semua) {
-                        // WorkManager: jalan di background, resumable
-                        val request = androidx.work.OneTimeWorkRequestBuilder<
-                            my.id.nurqalam.app.data.AssetsWorker>()
-                            .setConstraints(
-                                androidx.work.Constraints.Builder()
-                                    .setRequiredNetworkType(
-                                        androidx.work.NetworkType.CONNECTED)
-                                    .build()
-                            ).build()
-                        val wm = androidx.work.WorkManager.getInstance(this@MainActivity)
-                        wm.enqueueUniqueWork(
-                            "unduh-aset-offline",
-                            androidx.work.ExistingWorkPolicy.KEEP, request
-                        )
-                        wm.getWorkInfoByIdLiveData(request.id)
-                            .observe(this@MainActivity) { info ->
-                                if (info == null) return@observe
-                                val done = info.progress.getInt("done", 0)
-                                val label = info.progress.getString("label") ?: ""
-                                if (done > 0) {
-                                    progress.progress = done
-                                    status.text = "$done dari 6236 ayat • $label"
-                                }
-                                if (info.state == androidx.work.WorkInfo.State.SUCCEEDED) {
-                                    status.text = "Semua aset terinstal. NurQalam 100% offline."
-                                    sheet.dismiss()
-                                }
-                            }
-                        return@launch
-                    }
                     withContext(Dispatchers.IO) {
-                        if (false) Unit else {
-                            repo.surahList()
-                            runOnUiThread {
-                                status.text = "Teks Al-Qur'an tersimpan. Audio diunduh per ayat saat diputar."
+                        repo.downloadContent { done, total ->
+                            val pct = if (total > 0) (done * 100 / total).toInt() else -1
+                            val now = System.currentTimeMillis()
+                            if (pct != lastPct || now - lastAt > 250 || done == total) {
+                                lastPct = pct; lastAt = now
+                                runOnUiThread {
+                                    status.showBytes(done, total,
+                                        "Mengunduh teks Al-Qur'an 114 surah…")
+                                }
                             }
                         }
                     }
-                    if (semua) {
-                        status.text = "Semua aset terinstal. NurQalam 100% offline."
-                        sheet.dismiss()
-                    }
+                    val size = java.io.File(filesDir, "assets_private/quran.json").length()
+                    selesai("${formatBytes(size)} terunduh",
+                        "Selesai. Konten Al-Qur'an sudah terinstal & offline. " +
+                            "Audio diunduh per ayat saat diputar.")
                 } catch (e: Exception) {
-                    status.text = "Unduhan terputus (${e.message}). Buka lagi app untuk melanjutkan, yang sudah terunduh tidak diulang."
+                    gagal(e.message ?: "koneksi terputus")
                 }
             }
         }
+
+        fun unduhSemua() {
+            if (running) return
+            setRunning(true)
+            btnTutup.visibility = View.GONE
+            status.reset("Menyiapkan unduhan konten + audio…")
+            val request = androidx.work.OneTimeWorkRequestBuilder<
+                my.id.nurqalam.app.data.AssetsWorker>()
+                .setConstraints(
+                    androidx.work.Constraints.Builder()
+                        .setRequiredNetworkType(androidx.work.NetworkType.CONNECTED)
+                        .build()
+                ).build()
+            val wm = androidx.work.WorkManager.getInstance(this)
+            wm.enqueueUniqueWork(
+                "unduh-aset-offline",
+                androidx.work.ExistingWorkPolicy.KEEP, request
+            )
+            if (observingWork) return
+            observingWork = true
+            // Amati unique work (bukan request.id): bila pekerjaan lama
+            // masih jalan, KEEP tidak mengantre request baru — observer
+            // lama tetap menerima progres, tidak hilang/stuck 0%.
+            wm.getWorkInfosForUniqueWorkLiveData("unduh-aset-offline")
+                .observe(this) { infos ->
+                    if (!running || infos.isNullOrEmpty()) return@observe
+                    val info = infos.firstOrNull {
+                        it.state == androidx.work.WorkInfo.State.RUNNING ||
+                            it.state == androidx.work.WorkInfo.State.ENQUEUED ||
+                            it.state == androidx.work.WorkInfo.State.BLOCKED
+                    } ?: infos.last()
+                    when (info.state) {
+                        androidx.work.WorkInfo.State.SUCCEEDED -> selesai(
+                            info.outputData.getString("detail")
+                                ?: "Konten + audio terinstal",
+                            info.outputData.getString("label")
+                                ?: "Selesai. NurQalam 100% offline."
+                        )
+                        androidx.work.WorkInfo.State.FAILED ->
+                            gagal(info.outputData.getString("error")
+                                ?: "unduhan audio tidak lengkap")
+                        androidx.work.WorkInfo.State.CANCELLED ->
+                            gagal("unduhan dibatalkan")
+                        else -> {
+                            val pct = info.progress.getInt("percent", 0)
+                            val detail = info.progress.getString("detail")
+                                ?: "Memulai…"
+                            val label = info.progress.getString("label")
+                                ?: "Mengunduh aset offline…"
+                            status.showPercent(pct, detail, label)
+                        }
+                    }
+                }
+        }
+
+        btnKonten = NoorButton(this, "Unduh Konten Sekarang") { unduhKonten() }
+        btnSemua = NoorButton(this, "Unduh Konten + Audio Semua",
+            NoorButtonStyle.TONAL) { unduhSemua() }
+        btnNanti = NoorButton(this, "Nanti Saja", NoorButtonStyle.TONAL) {
+            sheet.dismiss()
+        }
+        btnTutup = NoorButton(this, "Tutup") { sheet.dismiss() }
+        btnTutup.visibility = View.GONE
         sheet = NoorSheet(
             this, "Unduh Aset Offline",
             "Konten diunduh pertama kali ke folder khusus aplikasi " +
@@ -256,13 +318,7 @@ class MainActivity : AppCompatActivity() {
                 "diunduh sekarang — nanti pas buka ayat diputar dari URL " +
                 "versi kecil 64 kbps lalu otomatis tercache. " +
                 "Doa & panduan sudah ada di dalam aplikasi."
-        )
-            .add(progress).add(status)
-            .add(NoorButton(this, "Unduh Konten Sekarang") { mulaiUnduh(semua = false) })
-            .add(NoorButton(this, "Unduh Konten + Audio Semua", NoorButtonStyle.TONAL) {
-                mulaiUnduh(semua = true)
-            })
-            .tonal("Nanti Saja")
+        ).add(status).add(btnKonten).add(btnSemua).add(btnNanti).add(btnTutup)
         sheet.show()
     }
 }

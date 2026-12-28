@@ -47,7 +47,6 @@ class HomeFragment : Fragment() {
                 setImageResource(R.drawable.ic3d2_quran)
                 scaleType = ImageView.ScaleType.FIT_CENTER
                 layoutParams = LinearLayout.LayoutParams(ctx.dp(46), ctx.dp(46))
-                floatBob()
             })
             addView(LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL
@@ -109,7 +108,6 @@ class HomeFragment : Fragment() {
             setImageResource(R.drawable.ic3d2_quran)
             scaleType = ImageView.ScaleType.FIT_CENTER
             layoutParams = LinearLayout.LayoutParams(ctx.dp(52), ctx.dp(52)).apply { rightMargin = ctx.dp(12) }
-            floatBob()
         })
         lanjut.addView(LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL

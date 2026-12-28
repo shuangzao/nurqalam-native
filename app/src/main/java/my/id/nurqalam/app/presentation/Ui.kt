@@ -42,23 +42,7 @@ fun View.riseIn() {
     }
 }
 
-private var bobSeed = 0
-/** Ikon 3D melayang: bob halus naik-turun, stagger per ikon. */
-fun View.floatBob() {
-    val delay = (bobSeed++ % 6) * 180L
-    post {
-        if (!isAttachedToWindow) return@post
-        animate().translationY(-context.dp(3).toFloat())
-            .setStartDelay(delay).setDuration(1400)
-            .setInterpolator(android.view.animation.AccelerateDecelerateInterpolator())
-            .withEndAction {
-                if (isAttachedToWindow) animate().translationY(0f)
-                    .setDuration(1400)
-                    .setInterpolator(android.view.animation.AccelerateDecelerateInterpolator())
-                    .withEndAction { floatBob() }.start()
-            }.start()
-    }
-}
+// Ikon fitur diam rapi (tanpa animasi bob, tidak kepotong).
 
 fun View.pressScale() {
     setOnTouchListener { v, e ->
@@ -129,7 +113,6 @@ fun Context.pageHeader(eyebrowText: String, titleText: String, subText: String? 
         if (icon != null) addView(ImageView(context).apply {
             setImageResource(icon); scaleType = ImageView.ScaleType.FIT_CENTER
             layoutParams = LinearLayout.LayoutParams(dp(58), dp(58)).apply { leftMargin = dp(10) }
-            floatBob()
         })
         riseIn()
     }
@@ -214,7 +197,6 @@ fun Context.sectionHeader(text: String, desc: String? = null): LinearLayout =
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             addView(RosetteView(context).apply {
                 layoutParams = LinearLayout.LayoutParams(dp(20), dp(20)).apply { rightMargin = dp(9) }
-                floatBob()
             })
             addView(TextView(context).apply {
                 this.text = text; textSize = 19f; letterSpacing = -0.01f
@@ -262,7 +244,6 @@ fun Context.featureGrid(features: List<Feature>): LinearLayout =
                             setImageResource(f.icon)
                             scaleType = ImageView.ScaleType.FIT_CENTER
                             layoutParams = LinearLayout.LayoutParams(dp(56), dp(56))
-                            floatBob()
                         })
                         addView(TextView(context).apply {
                             text = f.label; textSize = 12f; gravity = Gravity.CENTER
@@ -299,7 +280,6 @@ fun Context.listRow(icon: Int?, judul: String, desc: String?, onClick: (() -> Un
         if (icon != null) addView(ImageView(context).apply {
             setImageResource(icon); scaleType = ImageView.ScaleType.FIT_CENTER
             layoutParams = LinearLayout.LayoutParams(dp(48), dp(48)).apply { rightMargin = dp(12) }
-            floatBob()
         })
         addView(LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -472,7 +452,7 @@ fun rupiah(v: Long): String = "Rp" + "%,d".format(v).replace(',', '.')
 fun Context.heroIcon(resId: Int, sizeDp: Int = 62): View = ImageView(this).apply {
     setImageResource(resId); scaleType = ImageView.ScaleType.FIT_CENTER
     layoutParams = LinearLayout.LayoutParams(dp(sizeDp), dp(sizeDp)).apply { bottomMargin = dp(12) }
-    riseIn(); floatBob()
+    riseIn()
 }
 
 // ── Progress ring (dzikir / khatam) ───────────────────────────────────────

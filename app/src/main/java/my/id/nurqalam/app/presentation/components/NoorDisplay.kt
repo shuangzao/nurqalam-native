@@ -21,6 +21,7 @@ import my.id.nurqalam.app.presentation.pressScale
 class NoorProgress(ctx: Context, max: Int = 100) : FrameLayout(ctx) {
 
     private val fill: View
+    private var animator: android.animation.ValueAnimator? = null
     var max: Int = max
         set(v) { field = v.coerceAtLeast(1); paint(animate = false) }
     var progress: Int = 0
@@ -43,11 +44,13 @@ class NoorProgress(ctx: Context, max: Int = 100) : FrameLayout(ctx) {
         val target = (w * progress / max.toFloat()).toInt()
             .coerceAtLeast(if (progress > 0) context.dp(6) else 0)
         val lp = fill.layoutParams
-        if (animate && lp.width != target) {
+        animator?.cancel()
+        if (animate && lp.width != target &&
+            kotlin.math.abs(target - lp.width) > context.dp(24)
+        ) {
             val start = lp.width
-            fill.animate().cancel()
-            android.animation.ValueAnimator.ofInt(start, target).apply {
-                duration = 450
+            animator = android.animation.ValueAnimator.ofInt(start, target).apply {
+                duration = 300
                 interpolator = DecelerateInterpolator()
                 addUpdateListener {
                     lp.width = it.animatedValue as Int
@@ -203,3 +206,87 @@ fun Context.statRow(stats: List<Pair<String, String>>): LinearLayout =
         }
         stats.forEach { (value, label) -> addView(NoorStatPill(context, value, label)) }
     }
+
+/** Format ukuran unduhan: "1,2 MB" / "340 KB" (koma desimal Indonesia). */
+fun formatBytes(bytes: Long): String = when {
+    bytes >= 1024 * 1024 -> "%.1f MB".format(bytes / 1048576.0).replace('.', ',')
+    bytes >= 1024 -> "${bytes / 1024} KB"
+    else -> "$bytes B"
+}
+
+/**
+ * Status unduhan yang jelas & tidak hilang: persen besar bergerak real,
+ * detail MB/ayat, bar, dan status selesai/gagal. Dipakai popup konten
+ * offline + unduhan pembaruan.
+ */
+class NoorDownloadStatus(ctx: Context) : LinearLayout(ctx) {
+    private val percentView = TextView(ctx)
+    private val detailView = TextView(ctx)
+    private val statusView = TextView(ctx)
+    private val bar = NoorProgress(ctx, max = 1000)
+
+    init {
+        orientation = VERTICAL
+        layoutParams = LayoutParams(-1, -2).apply { bottomMargin = ctx.dp(14) }
+        percentView.apply {
+            text = "0%"; textSize = 34f; fontFeatureSettings = "tnum"
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(ctx.color(R.color.accent))
+        }
+        detailView.apply {
+            text = "Belum mulai"; textSize = 14f; fontFeatureSettings = "tnum"
+            setTextColor(ctx.color(R.color.text))
+            layoutParams = LayoutParams(-1, -2).apply {
+                topMargin = ctx.dp(2); bottomMargin = ctx.dp(10)
+            }
+        }
+        bar.layoutParams = LayoutParams(-1, ctx.dp(8))
+        statusView.apply {
+            text = ""; textSize = 13f; setLineSpacing(0f, 1.4f)
+            setTextColor(ctx.color(R.color.muted))
+            layoutParams = LayoutParams(-1, -2).apply { topMargin = ctx.dp(10) }
+        }
+        addView(percentView); addView(detailView); addView(bar); addView(statusView)
+    }
+
+    private fun paint(percent: Int, detail: String, status: String) {
+        val pct = percent.coerceIn(0, 100)
+        percentView.text = "$pct%"
+        bar.progress = pct * 10
+        detailView.text = detail
+        statusView.text = status
+    }
+
+    /** Progres byte real: persen + "1,2 MB dari 3,8 MB". */
+    fun showBytes(done: Long, total: Long, label: String) {
+        if (total > 0) paint(
+            (done * 100 / total).toInt(),
+            "${formatBytes(done)} dari ${formatBytes(total)}", label
+        ) else paint(0, "${formatBytes(done)} terunduh", label)
+    }
+
+    /** Progres hitungan real: persen + "1.240 dari 6.236 ayat". */
+    fun showCount(done: Int, total: Int, unit: String, label: String) {
+        val pct = if (total > 0) done * 100 / total else 0
+        val fmt = java.text.NumberFormat.getInstance(java.util.Locale("id", "ID"))
+        paint(pct, "${fmt.format(done)} dari ${fmt.format(total)} $unit", label)
+    }
+
+    fun showPercent(percent: Int, detail: String, label: String) =
+        paint(percent, detail, label)
+
+    fun success(detail: String, label: String) {
+        paint(100, detail, label)
+        percentView.setTextColor(context.color(R.color.green))
+    }
+
+    fun failure(label: String) {
+        statusView.text = label
+        percentView.setTextColor(context.color(R.color.danger))
+    }
+
+    fun reset(label: String) {
+        percentView.setTextColor(context.color(R.color.accent))
+        paint(0, "Belum mulai", label)
+    }
+}

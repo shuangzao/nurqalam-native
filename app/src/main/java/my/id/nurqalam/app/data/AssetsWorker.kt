@@ -9,21 +9,43 @@ import kotlinx.coroutines.withContext
 
 /**
  * WorkManager: unduh semua aset offline di background, resumable,
- * tetap jalan walau app ditutup. Progress dilaporkan ke UI popup.
+ * tetap jalan walau app ditutup. Progres persen+detail dilaporkan ke UI;
+ * gagal setelah 3x percobaan = failure jelas (bukan retry selamanya).
  */
 class AssetsWorker(ctx: Context, params: WorkerParameters) :
     CoroutineWorker(ctx, params) {
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         try {
-            Repository(applicationContext).downloadAllAssets { done, total, label ->
+            setProgressAsync(
+                workDataOf(
+                    "percent" to 0, "detail" to "Memulai…",
+                    "label" to "Menghubungi server aset…"
+                )
+            )
+            Repository(applicationContext).downloadAllAssets { percent, detail, label ->
                 setProgressAsync(
-                    workDataOf("done" to done, "total" to total, "label" to label)
+                    workDataOf(
+                        "percent" to percent, "detail" to detail, "label" to label
+                    )
                 )
             }
             SettingsStore.setAssetsComplete(applicationContext, true)
-            Result.success()
+            Result.success(
+                workDataOf(
+                    "percent" to 100,
+                    "detail" to "Konten + 6.236 audio ayat terinstal",
+                    "label" to "Selesai. NurQalam 100% offline."
+                )
+            )
         } catch (e: Exception) {
-            Result.retry()
+            if (runAttemptCount < 2) Result.retry()
+            else Result.failure(
+                workDataOf(
+                    "error" to (e.message ?: "Unduhan gagal"),
+                    "label" to "Gagal. Yang sudah terunduh tersimpan, " +
+                        "tekan Unduh lagi untuk melanjutkan."
+                )
+            )
         }
     }
 }

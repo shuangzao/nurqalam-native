@@ -57,20 +57,46 @@ class Repository @javax.inject.Inject constructor(
     private val quranFile get() = java.io.File(assetsDir, "quran.json")
     fun hasOfflineQuran(): Boolean = quranFile.exists() && quranFile.length() > 1_000_000
 
-    private fun quranJson(): JSONObject {
-        if (!hasOfflineQuran()) {
-            val tmp = java.io.File(assetsDir, "quran.json.tmp")
-            val c = URL(
-                "https://raw.githubusercontent.com/shuangzao/nurqalam-assets/main/quran.json"
-            ).openConnection() as HttpURLConnection
-            c.connectTimeout = 20000; c.readTimeout = 60000
-            c.setRequestProperty("User-Agent", "NurQalam/1.0")
-            c.inputStream.use { input ->
-                tmp.outputStream().use { input.copyTo(it) }
-            }
-            check(tmp.length() > 1_000_000) { "Unduhan data Qur'an tidak lengkap" }
-            tmp.renameTo(quranFile)
+    /**
+     * Unduh konten teks Al-Qur'an dengan progres byte REAL
+     * (done, total) untuk UI. Verifikasi ukuran sebelum disimpan;
+     * gagal = exception, file lama tidak dirusak.
+     */
+    fun downloadContent(onProgress: (done: Long, total: Long) -> Unit) {
+        if (hasOfflineQuran()) {
+            val size = quranFile.length(); onProgress(size, size); return
         }
+        val tmp = java.io.File(assetsDir, "quran.json.tmp")
+        val c = URL(
+            "https://raw.githubusercontent.com/shuangzao/nurqalam-assets/main/quran.json"
+        ).openConnection() as HttpURLConnection
+        c.connectTimeout = 20000; c.readTimeout = 60000
+        c.setRequestProperty("User-Agent", "NurQalam/1.0")
+        check(c.responseCode in 200..299) { "Server menjawab ${c.responseCode}" }
+        val total = c.contentLengthLong
+        var done = 0L
+        onProgress(0, total)
+        c.inputStream.use { input ->
+            tmp.outputStream().use { output ->
+                val buf = ByteArray(64 * 1024)
+                while (true) {
+                    val n = input.read(buf); if (n < 0) break
+                    output.write(buf, 0, n); done += n
+                    onProgress(done, total)
+                }
+            }
+        }
+        check(done > 1_000_000) { "Unduhan data Qur'an tidak lengkap ($done byte)" }
+        check(total <= 0 || done == total) {
+            "Unduhan terputus: $done dari $total byte"
+        }
+        if (quranFile.exists()) quranFile.delete()
+        check(tmp.renameTo(quranFile)) { "Gagal menyimpan data Qur'an" }
+        onProgress(done, if (total > 0) total else done)
+    }
+
+    private fun quranJson(): JSONObject {
+        if (!hasOfflineQuran()) downloadContent { _, _ -> }
         return JSONObject(quranFile.readText())
     }
 
@@ -112,15 +138,27 @@ class Repository @javax.inject.Inject constructor(
 
     /**
      * Unduh SEMUA aset sekali: teks Qur'an + murottal per ayat versi kecil
-     * 64 kbps (setengah ukuran aslinya). Resumable: yang sudah ada dilewati.
-     * Semua tersimpan app-private, sesudah itu 100% offline.
+     * 64 kbps. Resumable: yang sudah ada dilewati. Progres dilaporkan
+     * sebagai (percent, detail, label) agar UI selalu bergerak & jelas.
+     * Gagal sebagian = exception (tidak diklaim selesai).
      */
-    fun downloadAllAssets(onProgress: (done: Int, total: Int, label: String) -> Unit) {
-        val json = quranJson() // teks + deskripsi (doa/panduan sudah di dalam APK)
+    fun downloadAllAssets(onProgress: (percent: Int, detail: String, label: String) -> Unit) {
+        if (!hasOfflineQuran()) {
+            downloadContent { done, total ->
+                val pct = if (total > 0) (done * 100 / total).toInt() else 0
+                onProgress(pct,
+                    "%.1f dari %.1f MB".format(done / 1048576.0, total / 1048576.0)
+                        .replace('.', ','),
+                    "Mengunduh teks Al-Qur'an 114 surah…")
+            }
+        }
+        val json = quranJson()
         val surahs = json.getJSONArray("surah")
         var global = 0
         var done = audioCount()
-        onProgress(done, 6236, "Menyiapkan aset offline…")
+        var gagal = 0
+        onProgress(done * 100 / 6236, "$done dari 6.236 ayat",
+            "Menyiapkan audio murottal…")
         for (i in 0 until surahs.length()) {
             val surah = surahs.getJSONObject(i)
             val nomor = surah.getInt("nomor")
@@ -129,17 +167,21 @@ class Repository @javax.inject.Inject constructor(
                 global++
                 val ayat = ayatArr.getJSONArray(j).getInt(0)
                 if (cachedAyahAudio(nomor, ayat) != null) continue
-                // Versi audio kecil 64 kbps agar size hemat
                 val url = "https://cdn.islamic.network/quran/audio/64/ar.alafasy/$global.mp3"
-                runCatching { downloadAyahAudio(nomor, ayat, url) }
-                done++
-                if (done % 10 == 0 || done >= 6236) {
-                    onProgress(done, 6236,
-                        "${surah.getString("namaLatin")} ayat $ayat")
+                val ok = runCatching { downloadAyahAudio(nomor, ayat, url) }.isSuccess
+                if (ok) done++ else gagal++
+                if ((done + gagal) % 5 == 0 || done >= 6236) {
+                    onProgress(done * 100 / 6236, "$done dari 6.236 ayat",
+                        "Audio ${surah.getString("namaLatin")} ayat $ayat" +
+                            if (gagal > 0) " • $gagal gagal, akan diulang" else "")
                 }
             }
         }
-        onProgress(audioCount(), 6236, "Selesai")
+        check(audioCount() >= 6236) {
+            "${6236 - audioCount()} audio belum terunduh. " +
+                "Tekan Unduh lagi untuk melanjutkan, yang sudah ada tidak diulang."
+        }
+        onProgress(100, "6.236 dari 6.236 ayat", "Selesai")
     }
 
     /** Unduh audio ayat sekali ke cache, sesudah itu offline. */
@@ -150,9 +192,12 @@ class Repository @javax.inject.Inject constructor(
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = 20000; c.readTimeout = 60000
         c.setRequestProperty("User-Agent", "NurQalam/1.0")
+        check(c.responseCode in 200..299) { "Audio server ${c.responseCode}" }
         c.inputStream.use { input -> tmp.outputStream().use { input.copyTo(it) } }
+        check(tmp.length() > 1000) { "Audio ayat tidak lengkap" }
         val dest = java.io.File(dir, "${surah}_$ayat.mp3")
-        tmp.renameTo(dest)
+        if (dest.exists()) dest.delete()
+        check(tmp.renameTo(dest)) { "Gagal menyimpan audio ayat" }
         return dest
     }
 
