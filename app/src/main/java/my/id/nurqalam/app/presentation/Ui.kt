@@ -99,7 +99,10 @@ fun Context.pageHeader(eyebrowText: String, titleText: String, subText: String? 
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
             addView(eyebrow(eyebrowText))
-            addView(title(titleText, 32f).apply { layoutParams = LinearLayout.LayoutParams(-1, -2) })
+            addView(title(titleText, 32f).apply {
+                maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END
+                layoutParams = LinearLayout.LayoutParams(-1, -2)
+            })
             if (subText != null) addView(TextView(context).apply {
                 text = subText; textSize = 14f; setTextColor(color(R.color.muted))
                 setLineSpacing(0f, 1.4f)
@@ -125,6 +128,7 @@ fun Context.backBar(label: String, onBack: () -> Unit): LinearLayout =
         addView(FrameLayout(context).apply {
             setBackgroundResource(R.drawable.bg_circle)
             isClickable = true; isFocusable = true; pressScale()
+            contentDescription = "Kembali"
             setOnClickListener { onBack() }
             layoutParams = LinearLayout.LayoutParams(dp(44), dp(44))
             addView(ImageView(context).apply {
@@ -134,7 +138,8 @@ fun Context.backBar(label: String, onBack: () -> Unit): LinearLayout =
             })
         })
         addView(TextView(context).apply {
-            text = label; textSize = 13f; letterSpacing = 0.14f
+            text = label.uppercase(); textSize = 12f; letterSpacing = 0.14f
+            maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             setTextColor(color(R.color.muted))
             layoutParams = LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(14) }
@@ -222,6 +227,8 @@ fun Context.featureGrid(features: List<Feature>): LinearLayout =
                         isClickable = true; isFocusable = true; pressScale()
                         setOnClickListener { f.onClick() }
                         layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+                        minimumHeight = dp(104)
+                        contentDescription = f.label
                         addView(FrameLayout(context).apply {
                             setBackgroundResource(R.drawable.bg_circle)
                             layoutParams = LinearLayout.LayoutParams(dp(62), dp(62))
@@ -233,7 +240,7 @@ fun Context.featureGrid(features: List<Feature>): LinearLayout =
                         })
                         addView(TextView(context).apply {
                             text = f.label; textSize = 12f; gravity = Gravity.CENTER
-                            maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END
+                            minLines = 2; maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END
                             setLineSpacing(0f, 1.15f)
                             setTextColor(color(R.color.text))
                             layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
@@ -244,7 +251,7 @@ fun Context.featureGrid(features: List<Feature>): LinearLayout =
                 }
                 repeat(4 - chunk.size) {
                     addView(View(context).apply {
-                        layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
+                        layoutParams = LinearLayout.LayoutParams(0, maxOf(1, dp(1) / 2), 1f)
                     })
                 }
             })
@@ -256,9 +263,11 @@ fun Context.featureGrid(features: List<Feature>): LinearLayout =
 fun Context.listRow(icon: Int?, judul: String, desc: String?, onClick: (() -> Unit)? = null): LinearLayout =
     LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-        setPadding(0, dp(13), 0, dp(13))
+        setPadding(dp(2), dp(13), dp(2), dp(13))
+        minimumHeight = dp(64)
         if (onClick != null) {
             isClickable = true; isFocusable = true; pressScale()
+            foreground = ContextCompat.getDrawable(context, R.drawable.bg_nav_ripple)
             setOnClickListener { onClick() }
         }
         if (icon != null) addView(FrameLayout(context).apply {
@@ -273,12 +282,16 @@ fun Context.listRow(icon: Int?, judul: String, desc: String?, onClick: (() -> Un
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
             addView(TextView(context).apply {
-                text = judul; textSize = 16f
+                text = judul; textSize = 16f; maxLines = 2
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setLineSpacing(0f, 1.2f)
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 setTextColor(color(R.color.text))
             })
             if (desc != null) addView(TextView(context).apply {
                 text = desc; textSize = 13f; setTextColor(color(R.color.muted))
+                maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END
+                setLineSpacing(0f, 1.3f)
                 layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) }
             })
         })
@@ -292,7 +305,8 @@ fun Context.listRow(icon: Int?, judul: String, desc: String?, onClick: (() -> Un
 // ── Buttons / inputs / chips ──────────────────────────────────────────────
 fun Context.primaryButton(text: String, onClick: () -> Unit): MaterialButton =
     MaterialButton(this).apply {
-        this.text = text; textSize = 15f
+        this.text = text; textSize = 15f; letterSpacing = 0f; maxLines = 1
+        ellipsize = android.text.TextUtils.TruncateAt.END
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         layoutParams = LinearLayout.LayoutParams(-1, dp(54)).apply { bottomMargin = dp(10) }
         pressScale(); setOnClickListener { onClick() }
@@ -300,7 +314,8 @@ fun Context.primaryButton(text: String, onClick: () -> Unit): MaterialButton =
 
 fun Context.tonalButton(text: String, onClick: () -> Unit): MaterialButton =
     MaterialButton(this).apply {
-        this.text = text; textSize = 15f
+        this.text = text; textSize = 15f; letterSpacing = 0f; maxLines = 1
+        ellipsize = android.text.TextUtils.TruncateAt.END
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         backgroundTintList = android.content.res.ColorStateList.valueOf(color(R.color.surface2))
         setTextColor(color(R.color.text))
@@ -312,6 +327,8 @@ fun Context.materialButton(text: String, onClick: () -> Unit): MaterialButton = 
 
 fun Context.inputField(hint: String, number: Boolean = false): EditText = EditText(this).apply {
     this.hint = hint; setSingleLine(); textSize = 15f
+    setHintTextColor(color(R.color.muted)); setTextColor(color(R.color.text))
+    imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE
     if (number) inputType = InputType.TYPE_CLASS_NUMBER
     setPadding(dp(18), dp(16), dp(18), dp(16))
     layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) }
@@ -325,7 +342,7 @@ fun Context.chipRow(labels: List<String>, selected: Int = 0, onPick: (Int) -> Un
         labels.forEachIndexed { i, label ->
             addView(Chip(context).apply {
                 text = label; isCheckable = true; isChecked = i == selected
-                textSize = 14f
+                textSize = 14f; minHeight = dp(40); chipMinHeight = dp(40).toFloat()
                 setOnClickListener { onPick(i) }
             })
         }
@@ -358,7 +375,7 @@ fun Context.row(left: String, right: String, bold: Boolean = false): LinearLayou
 
 fun Context.hairline(): View = View(this).apply {
     setBackgroundColor(color(R.color.hairline))
-    layoutParams = LinearLayout.LayoutParams(-1, 1)
+    layoutParams = LinearLayout.LayoutParams(-1, maxOf(1, dp(1) / 2))
 }
 
 // Gold ornament divider: line — ۞ — line
@@ -369,7 +386,7 @@ fun Context.ornament(): LinearLayout = LinearLayout(this).apply {
     }
     addView(View(context).apply {
         setBackgroundColor(color(R.color.hairline))
-        layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
+        layoutParams = LinearLayout.LayoutParams(0, maxOf(1, dp(1) / 2), 1f)
     })
     addView(TextView(context).apply {
         text = "۞"; textSize = 15f; setTextColor(color(R.color.accent))
@@ -379,7 +396,7 @@ fun Context.ornament(): LinearLayout = LinearLayout(this).apply {
     })
     addView(View(context).apply {
         setBackgroundColor(color(R.color.hairline))
-        layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
+        layoutParams = LinearLayout.LayoutParams(0, maxOf(1, dp(1) / 2), 1f)
     })
 }
 
@@ -387,12 +404,21 @@ fun Context.skeleton(heightDp: Int = 76): View = View(this).apply {
     setBackgroundResource(R.drawable.bg_skeleton)
     layoutParams = LinearLayout.LayoutParams(-1, dp(heightDp)).apply { bottomMargin = dp(12) }
     alpha = 0.45f
-    animate().alpha(0.95f).setDuration(750).withEndAction {
-        animate().alpha(0.45f).setDuration(750).start()
-    }.start()
+    fun pulse() {
+        if (!isAttachedToWindow) return
+        animate().alpha(0.95f).setDuration(750).withEndAction {
+            if (isAttachedToWindow) animate().alpha(0.45f).setDuration(750)
+                .withEndAction { pulse() }.start()
+        }.start()
+    }
+    post { pulse() }
 }
 
-fun View.snack(text: String) = Snackbar.make(this, text, Snackbar.LENGTH_SHORT).show()
+fun View.snack(text: String) {
+    val bar = Snackbar.make(this, text, Snackbar.LENGTH_SHORT)
+    rootView.findViewById<View>(R.id.bottom_bar)?.let { bar.anchorView = it }
+    bar.show()
+}
 
 fun Context.bottomSheet(sheetTitle: String, body: String) {
     val sheet = BottomSheetDialog(this)
@@ -401,7 +427,7 @@ fun Context.bottomSheet(sheetTitle: String, body: String) {
         setPadding(dp(24), dp(14), dp(24), dp(32))
         addView(View(context).apply {
             setBackgroundResource(R.drawable.bg_skeleton)
-            layoutParams = LinearLayout.LayoutParams(dp(40), dp(4)).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(44), dp(5)).apply {
                 gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = dp(20)
             }
         })
@@ -412,6 +438,14 @@ fun Context.bottomSheet(sheetTitle: String, body: String) {
     sheet.setContentView(content)
     sheet.show()
 }
+
+// Section wrapper: spacing diatur di dalam section, bukan wrapper global.
+fun Context.sectionBox(topDp: Int = 0, bottomDp: Int = 0): LinearLayout =
+    LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(20), dp(topDp), dp(20), dp(bottomDp))
+        layoutParams = LinearLayout.LayoutParams(-1, -2)
+    }
 
 fun ViewGroup.clear() = removeAllViews()
 fun rupiah(v: Long): String = "Rp" + "%,d".format(v).replace(',', '.')

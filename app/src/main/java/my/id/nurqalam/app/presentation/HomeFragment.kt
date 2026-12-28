@@ -38,9 +38,10 @@ class HomeFragment : Fragment() {
         val repo = Repository(ctx)
 
         // ── App bar: logo + nama + lokasi ────────────────────────────────
-        root.addView(LinearLayout(ctx).apply {
+        val appBarBox = ctx.sectionBox(topDp = 18, bottomDp = 20)
+        root.addView(appBarBox)
+        appBarBox.addView(LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ctx.dp(22) }
             addView(FrameLayout(ctx).apply {
                 setBackgroundResource(R.drawable.bg_circle_gold)
                 layoutParams = LinearLayout.LayoutParams(ctx.dp(48), ctx.dp(48))
@@ -79,12 +80,17 @@ class HomeFragment : Fragment() {
 
         // ── Hero jadwal (diisi setelah data datang) ──────────────────────
         val heroBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
-        heroBox.addView(ctx.skeleton(196))
+        heroBox.addView(ctx.skeleton(252).apply {
+            setBackgroundColor(ctx.color(R.color.emerald_deep))
+            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(252))
+        })
         root.addView(heroBox)
 
         // ── Akses cepat ──────────────────────────────────────────────────
-        root.addView(ctx.sectionHeader("Akses Cepat"))
-        root.addView(ctx.featureGrid(listOf(
+        val cepatBox = ctx.sectionBox()
+        root.addView(cepatBox)
+        cepatBox.addView(ctx.sectionHeader("Akses Cepat"))
+        cepatBox.addView(ctx.featureGrid(listOf(
             Feature(R.drawable.ic3d_quran, "Al-Qur'an") { act.push(QuranFragment()) },
             Feature(R.drawable.ic3d_qibla, "Kiblat") { act.push(QiblaFragment()) },
             Feature(R.drawable.ic3d_tasbih, "Dzikir") { act.push(DzikirFragment()) },
@@ -131,7 +137,7 @@ class HomeFragment : Fragment() {
             setColorFilter(ctx.color(R.color.accent))
             layoutParams = LinearLayout.LayoutParams(ctx.dp(22), ctx.dp(22))
         })
-        root.addView(lanjut)
+        root.addView(ctx.sectionBox().apply { addView(lanjut) })
 
         // ── Hadits hari ini ──────────────────────────────────────────────
         val hadits = ctx.card()
@@ -156,10 +162,10 @@ class HomeFragment : Fragment() {
         hadits.addView(ctx.tonalButton("Baca 42 Hadits Arbain") {
             act.push(GuideFragment.newInstance("hadits"))
         }.apply { layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(50)) })
-        root.addView(hadits)
+        root.addView(ctx.sectionBox().apply { addView(hadits) })
 
         // ── Jadwal lengkap + alat Ramadhan (diisi setelah data) ──────────
-        val detailBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        val detailBox = ctx.sectionBox(bottomDp = 28)
         root.addView(detailBox)
 
         var lat = -6.85; var lon = 107.92; var place = "Sumedang"
@@ -183,7 +189,13 @@ class HomeFragment : Fragment() {
 
                 // Hero emerald
                 heroBox.clear()
-                val hero = ctx.heroCard()
+                val hero = ctx.heroCard().apply {
+                    radius = 0f; strokeWidth = 0
+                    layoutParams = LinearLayout.LayoutParams(-1, -2)
+                    inner.background = androidx.core.content.ContextCompat.getDrawable(
+                        ctx, R.drawable.bg_hero_full)
+                    inner.setPadding(ctx.dp(22), ctx.dp(24), ctx.dp(22), ctx.dp(22))
+                }
                 hero.addView(LinearLayout(ctx).apply {
                     orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
                     addView(ImageView(ctx).apply {
@@ -350,7 +362,7 @@ class HomeFragment : Fragment() {
                 err.addView(ctx.title("Jadwal belum termuat", 20f))
                 err.addView(ctx.sub("Periksa koneksi lalu coba lagi. (${e.message})"))
                 err.addView(ctx.primaryButton("Coba lagi") { act.show(HomeFragment()) })
-                heroBox.addView(err)
+                heroBox.addView(ctx.sectionBox(topDp = 4).apply { addView(err) })
             } finally { act.loading(false) }
         }
         return view
