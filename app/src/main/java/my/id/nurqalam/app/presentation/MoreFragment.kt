@@ -288,7 +288,7 @@ class DeveloperFragment : Fragment() {
             box.addView(orang(
                 R.drawable.foto_nabila, "Nabila Putri Auliya", "UI/UX Designer"))
             box.addView(orang(
-                R.drawable.foto_hendry, "Hendry Ramadhan", "Visual Designer", fokusY = 0.32f))
+                R.drawable.foto_hendry, "Hendry Ramadhan", "Visual Designer", fokusY = 0.16f))
 
             box.addView(ctx.sectionHeader("Donasi"))
             val donasi = ctx.card()
