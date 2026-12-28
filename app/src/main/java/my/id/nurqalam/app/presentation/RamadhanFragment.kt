@@ -156,24 +156,33 @@ class RamadhanFragment : Fragment() {
         // Menu 5 layar
         val menuBox = ctx.sectionBox(bottomDp = 8)
         menuBox.addView(ctx.sectionHeader("Menu Ramadhan", "Tiap fitur layarnya sendiri"))
-        val menu = listOf(
-            Triple(R.drawable.ic3d_moon, "Puasa") to
-                ("$puasa dari 30 hari • streak terpanjang ${repo.longestStreak("puasa")} hari" to
-                    { act.push(PuasaFragment()) }),
-            Triple(R.drawable.ic3d_masjid, "Tarawih") to
-                ("$tarawih dari 30 malam" to { act.push(TarawihFragment()) }),
-            Triple(R.drawable.ic3d_quran, "Khatam Qur'an") to
-                ("$juz dari 30 juz" + if (juz >= 30) " — khatam" else " • sisa ${30 - juz} juz" to
-                    { act.push(KhatamFragment()) }),
-            Triple(R.drawable.ic3d_sedekah, "Sedekah") to
-                ("Total ${rupiah(sedekah)}" to { act.push(SedekahFragment()) }),
-            Triple(R.drawable.ic3d_tasbih, "Amal Harian") to
-                ("Hari ini $amalHariIni dari ${AMAL_ITEMS.size} amal" to
-                    { act.push(AmalFragment()) })
+        data class MenuItem(
+            val icon: Int, val title: String, val desc: String,
+            val open: () -> Unit
         )
-        menu.forEachIndexed { i, (head, tail) ->
+        val menu = listOf(
+            MenuItem(
+                R.drawable.ic3d_moon, "Puasa",
+                "$puasa dari 30 hari • streak terpanjang ${repo.longestStreak("puasa")} hari"
+            ) { act.push(PuasaFragment()) },
+            MenuItem(
+                R.drawable.ic3d_masjid, "Tarawih", "$tarawih dari 30 malam"
+            ) { act.push(TarawihFragment()) },
+            MenuItem(
+                R.drawable.ic3d_quran, "Khatam Qur'an",
+                "$juz dari 30 juz" + if (juz >= 30) " — khatam" else " • sisa ${30 - juz} juz"
+            ) { act.push(KhatamFragment()) },
+            MenuItem(
+                R.drawable.ic3d_sedekah, "Sedekah", "Total ${rupiah(sedekah)}"
+            ) { act.push(SedekahFragment()) },
+            MenuItem(
+                R.drawable.ic3d_tasbih, "Amal Harian",
+                "Hari ini $amalHariIni dari ${AMAL_ITEMS.size} amal"
+            ) { act.push(AmalFragment()) }
+        )
+        menu.forEachIndexed { i, item ->
             if (i > 0) menuBox.addView(ctx.hairline())
-            menuBox.addView(ctx.listRow(head.first, head.second, tail.first, tail.second))
+            menuBox.addView(ctx.listRow(item.icon, item.title, item.desc, item.open))
         }
         root.addView(menuBox)
 
