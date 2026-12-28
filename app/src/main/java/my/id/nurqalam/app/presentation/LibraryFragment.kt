@@ -16,7 +16,9 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import my.id.nurqalam.app.R
 import my.id.nurqalam.app.data.Repository
 import my.id.nurqalam.app.domain.Content
