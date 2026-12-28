@@ -15,6 +15,12 @@ import java.util.Locale
 class Repository @javax.inject.Inject constructor(
     @dagger.hilt.android.qualifiers.ApplicationContext private val ctx: Context
 ) {
+    companion object {
+        @Volatile private var cachedQuran: JSONObject? = null
+        @Volatile private var cachedStamp: Pair<Long, Long>? = null
+        @Volatile private var cachedSurahs: List<Surah>? = null
+        @Volatile private var cachedHadith: List<HadithItem>? = null
+    }
     private val prefs = ctx.getSharedPreferences("nurqalam", Context.MODE_PRIVATE)
 
     private fun get(url: String): String {
@@ -98,7 +104,13 @@ class Repository @javax.inject.Inject constructor(
 
     private fun quranJson(): JSONObject {
         if (!hasOfflineQuran()) downloadContent { _, _ -> }
-        return JSONObject(quranFile.readText())
+        // Cache parse 3,8 MB: buka surah berikutnya instan, tidak
+        // parse ulang tiap klik (penyebab lag parah).
+        val stamp = quranFile.length() to quranFile.lastModified()
+        cachedQuran?.let { if (cachedStamp == stamp) return it }
+        return JSONObject(quranFile.readText()).also {
+            cachedQuran = it; cachedStamp = stamp; cachedSurahs = null
+        }
     }
 
     private fun parseSurah(o: JSONObject) = Surah(
@@ -167,19 +179,27 @@ class Repository @javax.inject.Inject constructor(
     }
 
     fun hadithList(): List<HadithItem> {
+        cachedHadith?.let { return it }
         if (!hasOfflineHadith()) downloadHadith { _, _ -> }
         val arr = JSONObject(haditsFile.readText()).getJSONArray("hadits")
         return (0 until arr.length()).map {
             val o = arr.getJSONObject(it)
             HadithItem(o.getString("kitab"), o.getInt("nomor"),
                 o.optString("arab"), o.optString("arti"))
-        }
+        }.also { cachedHadith = it }
     }
 
     fun surahList(): List<Surah> {
+        cachedSurahs?.let { return it }
         val arr = quranJson().getJSONArray("surah")
         return (0 until arr.length()).map { parseSurah(arr.getJSONObject(it)) }
+            .also { cachedSurahs = it }
     }
+
+    /** Satu ayat untuk preview bookmark, dari cache JSON. */
+    fun ayatSatu(surahNomor: Int, ayatNomor: Int): Ayat? = runCatching {
+        ayatList(surahNomor).second.firstOrNull { it.nomor == ayatNomor }
+    }.getOrNull()
 
     fun ayatList(nomor: Int): Pair<Surah, List<Ayat>> {
         val arr = quranJson().getJSONArray("surah")
@@ -374,6 +394,7 @@ class Repository @javax.inject.Inject constructor(
         if (bookmarkKeys().contains(key)) return false
         db.dao().insert(BookmarkEntity(key)); return true
     }
+    fun removeBookmark(key: String) { db.dao().delete(key) }
 
     /**
      * Uji coba Ramadhan hanya untuk tes, default MATI: sistem otomatis
