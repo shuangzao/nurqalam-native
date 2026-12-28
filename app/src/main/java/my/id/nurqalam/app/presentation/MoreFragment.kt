@@ -1,16 +1,14 @@
 package my.id.nurqalam.app.presentation
 
+import android.graphics.Typeface
 import android.os.Bundle
-import android.text.InputType
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import com.google.android.material.button.MaterialButton
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import my.id.nurqalam.app.BuildConfig
 import my.id.nurqalam.app.R
@@ -23,86 +21,91 @@ class MoreFragment : Fragment() {
         val view = inflater.inflate(R.layout.fragment_more, container, false)
         val root = view.findViewById<LinearLayout>(R.id.root)
         val ctx = requireContext(); val act = requireActivity() as MainActivity
-        root.addView(ctx.heroIcon(R.drawable.ic3d_sedekah))
-        root.addView(ctx.title("Lainnya"))
-        root.addView(ctx.sub("Kalkulator zakat, doa harian & pembaruan"))
-        root.addView(ctx.sectionHeader("Kategori Fitur"))
+
+        root.addView(ctx.pageHeader(
+            "NurQalam", "Lainnya",
+            "Fitur, kalkulator zakat & doa harian", R.drawable.ic3d_sedekah
+        ))
+
         root.addView(ctx.featureGrid(listOf(
             Feature(R.drawable.ic3d_calendar, "Semua Fitur") { act.push(LibraryFragment()) },
             Feature(R.drawable.ic3d_qibla, "Kiblat") { act.push(QiblaFragment()) },
             Feature(R.drawable.ic3d_quran, "Panduan") { act.push(LibraryFragment()) },
             Feature(R.drawable.ic3d_sedekah, "Sedekah") { act.push(RamadhanFragment()) }
         )))
-        root.addView(ctx.sectionHeader("Kalkulator"))
 
-        fun input(hint: String): EditText = EditText(ctx).apply {
-            this.hint = hint; inputType = InputType.TYPE_CLASS_NUMBER; setSingleLine()
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ctx.dp(8) }
-        }
+        // ── Kalkulator zakat ─────────────────────────────────────────────
+        root.addView(ctx.sectionHeader("Kalkulator Zakat", "Nisab 85 gram emas, kadar 2,5%"))
         fun num(e: EditText) = e.text.toString().filter { it.isDigit() }.toLongOrNull() ?: 0L
-
         val zakat = ctx.card()
-        zakat.addView(ctx.title("Kalkulator Zakat", 19f))
-        val harta = input("Total harta (Rp) — zakat mal")
-        val gaji = input("Gaji per bulan (Rp) — zakat profesi")
-        val emas = input("Harga emas per gram (Rp)")
-        val jiwa = input("Jumlah jiwa — zakat fitrah")
-        val beras = input("Harga beras per kg (Rp)")
+        val harta = ctx.inputField("Total harta (Rp) — zakat mal", number = true)
+        val gaji = ctx.inputField("Gaji per bulan (Rp) — zakat profesi", number = true)
+        val emas = ctx.inputField("Harga emas per gram (Rp)", number = true)
+        val jiwa = ctx.inputField("Jumlah jiwa — zakat fitrah", number = true)
+        val beras = ctx.inputField("Harga beras per kg (Rp)", number = true)
+        listOf(harta, gaji, emas, jiwa, beras).forEach { zakat.addView(it) }
         val hasil = TextView(ctx).apply {
-            textSize = 16f; setTextColor(ContextCompat.getColor(ctx, R.color.accent))
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(8) }
+            textSize = 16f; setLineSpacing(0f, 1.55f); fontFeatureSettings = "tnum"
+            setTextColor(ctx.color(R.color.accent))
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(6) }
         }
-        zakat.addView(harta); zakat.addView(gaji); zakat.addView(emas); zakat.addView(jiwa); zakat.addView(beras)
-        zakat.addView(MaterialButton(ctx).apply {
-            text = "Hitung Zakat"
-            setOnClickListener {
-                val hargaEmas = num(emas)
-                hasil.text = when {
-                    hargaEmas <= 0 && num(beras) <= 0 -> "Isi harga emas dan/atau harga beras dulu."
-                    else -> buildString {
-                        if (hargaEmas > 0) {
-                            appendLine("Nisab emas (85 g): ${rupiah(85 * hargaEmas)}")
-                            appendLine("Zakat mal 2,5%: ${rupiah(Zakat.mal(num(harta), hargaEmas))}")
-                            appendLine("Zakat profesi/bulan: ${rupiah(Zakat.profesi(num(gaji), hargaEmas))}")
-                        }
-                        if (num(beras) > 0)
-                            append("Zakat fitrah (2,5 kg/jiwa): ${rupiah(Zakat.fitrah(num(jiwa).toInt(), num(beras)))}")
+        zakat.addView(ctx.primaryButton("Hitung Zakat") {
+            val hargaEmas = num(emas)
+            hasil.text = when {
+                hargaEmas <= 0 && num(beras) <= 0 -> "Isi harga emas dan/atau harga beras dulu."
+                else -> buildString {
+                    if (hargaEmas > 0) {
+                        appendLine("Nisab emas (85 g): ${rupiah(85 * hargaEmas)}")
+                        appendLine("Zakat mal 2,5%: ${rupiah(Zakat.mal(num(harta), hargaEmas))}")
+                        appendLine("Zakat profesi/bulan: ${rupiah(Zakat.profesi(num(gaji), hargaEmas))}")
                     }
+                    if (num(beras) > 0)
+                        append("Zakat fitrah (2,5 kg/jiwa): ${rupiah(Zakat.fitrah(num(jiwa).toInt(), num(beras)))}")
                 }
             }
-        })
+        }.apply { layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(52)) })
         zakat.addView(hasil)
-        zakat.addView(ctx.sub("Nisab 85 gram emas, kadar 2,5%. Fitrah 2,5 kg beras per jiwa."))
         root.addView(zakat)
 
+        // ── Doa harian ───────────────────────────────────────────────────
         root.addView(ctx.sectionHeader("Doa Harian"))
         DOA_HARIAN.forEach { doa ->
             val card = ctx.card()
-            card.addView(ctx.title(doa.judul, 17f))
+            card.addView(ctx.eyebrow(doa.judul))
+            card.addView(ctx.arabText(doa.arab, 26f))
+            card.addView(ctx.ornament())
             card.addView(TextView(ctx).apply {
-                text = doa.arab; textSize = 24f; gravity = Gravity.END; setLineSpacing(0f, 1.6f)
-                setTextColor(ContextCompat.getColor(ctx, R.color.text))
-                layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(6); bottomMargin = ctx.dp(6) }
+                text = doa.latin; textSize = 14f; setLineSpacing(0f, 1.5f)
+                typeface = Typeface.create("sans-serif", Typeface.ITALIC)
+                setTextColor(ctx.color(R.color.accent))
             })
             card.addView(TextView(ctx).apply {
-                text = doa.latin; textSize = 14f
-                setTextColor(ContextCompat.getColor(ctx, R.color.accent))
-            })
-            card.addView(TextView(ctx).apply {
-                text = doa.arti; textSize = 14f
-                setTextColor(ContextCompat.getColor(ctx, R.color.muted))
+                text = doa.arti; textSize = 14f; setLineSpacing(0f, 1.55f)
+                setTextColor(ctx.color(R.color.muted))
+                layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(6) }
             })
             root.addView(card)
         }
 
+        // ── Tentang ──────────────────────────────────────────────────────
+        root.addView(ctx.sectionHeader("Tentang"))
         val about = ctx.card()
-        about.addView(ctx.title("Tentang", 19f))
         about.addView(ctx.row("Versi", BuildConfig.VERSION_NAME))
-        about.addView(MaterialButton(ctx).apply {
-            text = "Cek Pembaruan"
-            setOnClickListener { Updater.check(act, manual = true) }
+        about.addView(ctx.hairline())
+        about.addView(ctx.row("Jadwal sholat", "Aladhan • Kemenag"))
+        about.addView(ctx.hairline())
+        about.addView(ctx.row("Data Qur'an", "equran.id"))
+        about.addView(ctx.tonalButton("Cek Pembaruan") {
+            Updater.check(act, manual = true)
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(52)).apply { topMargin = ctx.dp(14) }
         })
-        about.addView(ctx.sub("NurQalam edisi Ramadhan. Jadwal: Aladhan (Kemenag). Qur'an: equran.id."))
+        about.addView(TextView(ctx).apply {
+            text = "NurQalam — cahaya pena, menemani ibadah harian."
+            textSize = 13f; gravity = Gravity.CENTER
+            setTextColor(ctx.color(R.color.muted))
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(8) }
+        })
         root.addView(about)
         return view
     }

@@ -33,8 +33,7 @@ class MainActivity : AppCompatActivity() {
         }
         binding.bottomNav.itemActiveIndicatorColor =
             android.content.res.ColorStateList.valueOf(
-                androidx.core.content.ContextCompat.getColor(this, R.color.surface2))
-        binding.fabFitur.setOnClickListener { push(LibraryFragment()) }
+                androidx.core.content.ContextCompat.getColor(this, R.color.accent_soft))
         Updater.check(this, manual = false)
     }
     fun show(f: Fragment) {

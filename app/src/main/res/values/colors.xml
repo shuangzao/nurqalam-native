@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?><resources>
-<color name="bg">#101010</color><color name="surface">#181818</color><color name="surface2">#1F1F1F</color>
-<color name="hairline">#262626</color><color name="text">#F5F5F5</color><color name="muted">#999999</color>
-<color name="accent">#C9A86A</color><color name="green">#3DD68C</color><color name="on_accent">#101010</color>
-<color name="pill">#F5F5F5</color><color name="on_pill">#101010</color>
+<color name="bg">#101010</color><color name="surface">#171717</color><color name="surface2">#202020</color>
+<color name="hairline">#262626</color><color name="text">#F7F3EA</color><color name="muted">#A39E93</color>
+<color name="accent">#D6B25E</color><color name="accent_soft">#2B2110</color><color name="green">#3DD68C</color>
+<color name="emerald">#11402F</color><color name="emerald_deep">#081F17</color><color name="on_accent">#171205</color>
+<color name="pill">#F7F3EA</color><color name="on_pill">#101010</color>
 </resources>

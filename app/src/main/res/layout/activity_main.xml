@@ -6,16 +6,15 @@
         android:id="@+id/top_progress" android:layout_width="match_parent" android:layout_height="3dp"
         android:indeterminate="true" android:visibility="gone"
         app:indicatorColor="@color/accent" app:trackColor="@color/bg"/>
-    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
-        <FrameLayout android:id="@+id/container" android:layout_width="match_parent" android:layout_height="match_parent"/>
-        <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
-            android:id="@+id/fab_fitur" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_gravity="bottom|end" android:layout_margin="20dp"
-            android:text="Fitur" app:icon="@drawable/ic_lucide_layout_grid"/>
+    <FrameLayout android:id="@+id/container" android:layout_width="match_parent"
+        android:layout_height="0dp" android:layout_weight="1"/>
+    <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:paddingLeft="18dp" android:paddingRight="18dp" android:paddingTop="6dp" android:paddingBottom="14dp"
+        android:background="@color/bg">
+        <com.google.android.material.bottomnavigation.BottomNavigationView
+            android:id="@+id/bottom_nav" android:layout_width="match_parent" android:layout_height="68dp"
+            android:background="@drawable/bg_nav_floating" app:menu="@menu/bottom_nav"
+            app:itemIconSize="23dp" app:labelVisibilityMode="labeled"
+            app:itemPaddingTop="8dp" app:itemPaddingBottom="6dp"/>
     </FrameLayout>
-    <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/hairline"/>
-    <com.google.android.material.bottomnavigation.BottomNavigationView
-        android:id="@+id/bottom_nav" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:background="@color/bg" app:menu="@menu/bottom_nav"
-        app:itemIconSize="24dp" app:labelVisibilityMode="labeled"/>
 </LinearLayout>
