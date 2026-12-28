@@ -1059,13 +1059,14 @@ class AiChatFragment : Fragment() {
                 alpha = 0.25f
             }.also { row.addView(it) }
         }
-        row.addView(TextView(ctx).apply {
-            text = "Mencari dalil…"; textSize = 13f
+        val status = TextView(ctx).apply {
+            text = "Sebentar ya, aku cari dulu…"; textSize = 13f
             setTextColor(ctx.color(R.color.muted))
             layoutParams = LinearLayout.LayoutParams(-2, -2).apply {
                 leftMargin = ctx.dp(4)
             }
-        })
+        }
+        row.addView(status)
         typingJob = viewLifecycleOwner.lifecycleScope.launch {
             var i = 0
             while (isActive) {
@@ -1073,7 +1074,17 @@ class AiChatFragment : Fragment() {
                     d.animate().alpha(if (idx == i % 3) 1f else 0.25f)
                         .scaleX(if (idx == i % 3) 1.35f else 1f)
                         .scaleY(if (idx == i % 3) 1.35f else 1f)
-                        .setDuration(240).start()
+                        .translationY(if (idx == i % 3) -ctx.dp(4).toFloat() else 0f)
+                        .setDuration(240)
+                        .setInterpolator(android.view.animation.OvershootInterpolator(1.4f)).start()
+                }
+                if (i % 8 == 0) {
+                    val frasa = listOf("Sebentar ya, aku cari dulu…", "Lagi kubaca dalilnya…",
+                        "Hampir ketemu, tunggu sebentar…", "Kususun jawabannya ya…")
+                    status.animate().alpha(0f).setDuration(160).withEndAction {
+                        status.text = frasa[(i / 8) % frasa.size]
+                        status.animate().alpha(1f).setDuration(200).start()
+                    }.start()
                 }
                 i++; delay(300)
             }
