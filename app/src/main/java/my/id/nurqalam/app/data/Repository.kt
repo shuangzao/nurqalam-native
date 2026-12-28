@@ -208,6 +208,24 @@ class Repository @javax.inject.Inject constructor(
         return parseSurah(o) to ayat
     }
 
+    /**
+     * Tafsir Kemenag per ayat (equran.id), diunduh sekali per surah
+     * lalu cache offline di folder app-private.
+     */
+    fun tafsirAyat(surahNomor: Int, ayatNomor: Int): String {
+        val file = java.io.File(assetsDir, "tafsir_$surahNomor.json")
+        val raw = if (file.exists() && file.length() > 200) file.readText()
+            else get("https://equran.id/api/v2/tafsir/$surahNomor")
+                .also { file.writeText(it) }
+        val arr = JSONObject(raw).getJSONObject("data")
+            .getJSONArray("tafsir")
+        for (i in 0 until arr.length()) {
+            val o = arr.getJSONObject(i)
+            if (o.optInt("ayat") == ayatNomor) return o.optString("teks")
+        }
+        return ""
+    }
+
     /** File audio ayat di cache lokal; null bila belum pernah diunduh. */
     fun cachedAyahAudio(surah: Int, ayat: Int): java.io.File? {
         val f = java.io.File(assetsDir, "audio/${surah}_$ayat.mp3")
