@@ -82,8 +82,8 @@ private fun Fragment.ramadhanScreen(
 private fun Context.heroBand(build: LinearLayout.() -> Unit): LinearLayout =
     LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        setBackgroundResource(R.drawable.bg_hero_full)
-        setPadding(dp(16), dp(18), dp(16), dp(18))
+        setBackgroundResource(R.drawable.bg_hero_ornament)
+        setPadding(dp(16), dp(16), dp(16), dp(16))
         layoutParams = LinearLayout.LayoutParams(-1, -2)
         build()
         riseIn()
@@ -138,18 +138,44 @@ class RamadhanFragment : Fragment() {
         // Hero ringkasan full-bleed
         root.addView(ctx.heroBand {
             addView(ctx.heroEyebrow("Perjalanan Ramadhan"))
-            addView(ctx.heroBig("Puasa $puasa/30 • Tarawih $tarawih/30"))
+            // Dua kolom statistik compact, teks tidak pecah
+            addView(LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                    topMargin = ctx.dp(10)
+                }
+                fun kolom(nilai: String, label: String) = LinearLayout(ctx).apply {
+                    orientation = LinearLayout.VERTICAL
+                    layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+                    addView(TextView(ctx).apply {
+                        text = nilai; textSize = 30f; fontFeatureSettings = "tnum"
+                        letterSpacing = -0.02f; maxLines = 1
+                        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                        setTextColor(ctx.color(R.color.text))
+                    })
+                    addView(TextView(ctx).apply {
+                        text = label; textSize = 12.5f; maxLines = 1
+                        setTextColor(0xFFBFE3D2.toInt())
+                        layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                            topMargin = ctx.dp(2)
+                        }
+                    })
+                }
+                addView(kolom("$puasa/30", "Hari puasa"))
+                addView(kolom("$tarawih/30", "Malam tarawih"))
+                addView(kolom("$juz/30", "Juz khatam"))
+            })
             addView(NoorProgress(ctx, max = 60).apply {
                 progress = puasa + tarawih
                 layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(6)).apply {
-                    topMargin = ctx.dp(16); bottomMargin = ctx.dp(10)
+                    topMargin = ctx.dp(14); bottomMargin = ctx.dp(8)
                 }
             })
             addView(ctx.heroSub(when {
                 puasa + tarawih >= 60 -> "Masya Allah, puasa & tarawih tuntas."
                 puasa + tarawih == 0 -> "Mulai dari menu di bawah, ketuk hari untuk mencatat."
-                else -> "${60 - puasa - tarawih} catatan lagi menuju tuntas. " +
-                    "Khatam $juz/30 juz • Sedekah ${rupiah(sedekah)}"
+                else -> "${60 - puasa - tarawih} catatan lagi menuju tuntas • " +
+                    "Sedekah ${rupiah(sedekah)}"
             }))
         })
 
