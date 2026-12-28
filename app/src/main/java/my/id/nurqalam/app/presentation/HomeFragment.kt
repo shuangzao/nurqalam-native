@@ -170,7 +170,7 @@ class HomeFragment : Fragment() {
                 setTextColor(ctx.color(R.color.text))
             })
             addView(TextView(ctx).apply {
-                text = "Target harian 10 ayat • streak dimulai dari sini"
+                text = "Target: 10 ayat/hari"
                 textSize = 13f; setTextColor(ctx.color(R.color.muted))
                 layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(2) }
             })
@@ -433,7 +433,7 @@ class HomeFragment : Fragment() {
                     detailBox.addView(alat)
                 }
                 detailBox.addView(ctx.tonalButton("Muat ulang jadwal") { act.show(HomeFragment()) })
-                detailBox.addView(ctx.sub("Sumber: Aladhan API, metode 20 (Kemenag RI). Notifikasi adzan aktif untuk 5 waktu."))
+                detailBox.addView(ctx.sub("Kemenag RI • 5 waktu"))
             } catch (e: Exception) {
                 heroBox.clear()
                 val err = ctx.card()

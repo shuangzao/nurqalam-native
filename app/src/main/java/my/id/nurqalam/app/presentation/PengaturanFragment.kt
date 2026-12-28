@@ -47,7 +47,7 @@ class PengaturanFragment : Fragment() {
         root.addView(ctx.backBar("Lainnya") { parentFragmentManager.popBackStack() })
         root.addView(ctx.pageHeader(
             "NurQalam", "Pengaturan",
-            "Ramadhan otomatis, notifikasi, lokasi, konten offline & data",
+            null,
             R.drawable.ic3d3_pengaturan
         ))
 
@@ -192,16 +192,12 @@ class PengaturanFragment : Fragment() {
             setTextColor(ctx.color(R.color.muted))
         }
         fun refreshKonten() {
-            statusKonten.text = buildString {
-                append(
-                    if (repo.hasOfflineQuran())
-                        "Teks Al-Qur'an terinstal (${formatBytes(repo.quranSize())}), offline."
-                    else "Teks Al-Qur'an belum terunduh."
-                )
-                append("\nAudio murottal tercache: ${repo.audioCount()} dari 6.236 ayat")
-                append(" (${formatBytes(repo.audioCacheBytes())}).")
-                append("\nTersimpan di folder khusus aplikasi, tidak terbaca file manager.")
-            }
+            statusKonten.text =
+                "Qur'an: " + (if (repo.hasOfflineQuran())
+                    "${formatBytes(repo.quranSize())} • offline" else "belum terunduh") +
+                "\nAudio: ${repo.audioCount()} dari 6.236 ayat • " +
+                formatBytes(repo.audioCacheBytes()) +
+                "\nHadits: " + (if (repo.hasOfflineHadith()) "offline" else "belum terunduh")
         }
         refreshKonten()
         kontenCard.addView(statusKonten)
@@ -235,7 +231,7 @@ class PengaturanFragment : Fragment() {
                     }
                     unduhStatus.success(
                         "${formatBytes(repo.quranSize())} terunduh",
-                        "Selesai. Konten Al-Qur'an terinstal & offline."
+                        "114 surah • 6.236 ayat • offline"
                     )
                 } catch (e: Exception) {
                     unduhStatus.failure(
@@ -248,6 +244,82 @@ class PengaturanFragment : Fragment() {
                 }
             }
         })
+        // Unduh audio background: eksplisit, ada Stop & Lanjut, progres terlihat
+        val audioStatus = NoorDownloadStatus(ctx)
+        audioStatus.visibility = View.GONE
+        kontenCard.addView(audioStatus)
+        lateinit var btnAudio: my.id.nurqalam.app.presentation.components.NoorButton
+        lateinit var btnStopAudio: my.id.nurqalam.app.presentation.components.NoorButton
+        val wmAudio = androidx.work.WorkManager.getInstance(ctx)
+        fun audioBtnLabel() =
+            if (repo.audioCount() >= 6236) "Audio Lengkap 6.236 Ayat"
+            else if (repo.audioCount() > 0)
+                "Lanjut Unduh Audio (${repo.audioCount()}/6.236)"
+            else "Unduh Audio Semua (6.236 Ayat)"
+        btnAudio = ctx.tonalButton(audioBtnLabel()) {
+            if (repo.audioCount() >= 6236) return@tonalButton
+            audioStatus.visibility = View.VISIBLE
+            audioStatus.reset("Menyiapkan unduhan audio…")
+            val request = androidx.work.OneTimeWorkRequestBuilder<
+                my.id.nurqalam.app.data.AssetsWorker>()
+                .setConstraints(
+                    androidx.work.Constraints.Builder()
+                        .setRequiredNetworkType(androidx.work.NetworkType.CONNECTED)
+                        .build()
+                ).build()
+            wmAudio.enqueueUniqueWork(
+                "unduh-aset-offline",
+                androidx.work.ExistingWorkPolicy.KEEP, request
+            )
+        }
+        kontenCard.addView(btnAudio)
+        btnStopAudio = ctx.tonalButton("Stop Unduh Audio") {
+            wmAudio.cancelUniqueWork("unduh-aset-offline")
+        }
+        btnStopAudio.visibility = View.GONE
+        kontenCard.addView(btnStopAudio)
+        wmAudio.getWorkInfosForUniqueWorkLiveData("unduh-aset-offline")
+            .observe(viewLifecycleOwner) { infos ->
+                val info = infos?.firstOrNull {
+                    it.state == androidx.work.WorkInfo.State.RUNNING ||
+                        it.state == androidx.work.WorkInfo.State.ENQUEUED
+                } ?: infos?.lastOrNull() ?: return@observe
+                when (info.state) {
+                    androidx.work.WorkInfo.State.RUNNING,
+                    androidx.work.WorkInfo.State.ENQUEUED -> {
+                        audioStatus.visibility = View.VISIBLE
+                        btnStopAudio.visibility = View.VISIBLE
+                        btnAudio.isEnabled = false
+                        audioStatus.showPercent(
+                            info.progress.getInt("percent", 0),
+                            info.progress.getString("detail") ?: "Memulai…",
+                            info.progress.getString("label") ?: "Mengunduh audio…"
+                        )
+                    }
+                    androidx.work.WorkInfo.State.SUCCEEDED -> {
+                        btnStopAudio.visibility = View.GONE
+                        btnAudio.isEnabled = true
+                        btnAudio.text = audioBtnLabel()
+                        audioStatus.success(
+                            "6.236 dari 6.236 ayat", "Audio lengkap • offline")
+                        refreshKonten()
+                    }
+                    androidx.work.WorkInfo.State.CANCELLED,
+                    androidx.work.WorkInfo.State.FAILED -> {
+                        btnStopAudio.visibility = View.GONE
+                        btnAudio.isEnabled = true
+                        btnAudio.text = audioBtnLabel()
+                        if (repo.audioCount() in 1 until 6236) {
+                            audioStatus.visibility = View.VISIBLE
+                            audioStatus.failure(
+                                "Dihentikan • ${repo.audioCount()} dari 6.236 ayat. " +
+                                    "Ketuk Lanjut untuk meneruskan.")
+                        }
+                        refreshKonten()
+                    }
+                    else -> Unit
+                }
+            }
         kontenCard.addView(ctx.tonalButton("Hapus Cache Audio") {
             confirm(
                 "Hapus cache audio?",

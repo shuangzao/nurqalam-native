@@ -45,7 +45,7 @@ class QiblaFragment : Fragment(), SensorEventListener {
         qiblaBearing = bearingToKaaba(lat, lon)
         val distKm = haversineKm(lat, lon, 21.4225, 39.8262)
         root.addView(ctx.sub("$place • kiblat ${qiblaBearing.toInt()}° ${cardinal(qiblaBearing)} dari utara • jarak ke Ka'bah ${"%,d".format(distKm.toInt()).replace(',', '.')} km"))
-        root.addView(ctx.sub("1. Pegang HP mendatar, layar ke langit.  2. Berputar perlahan di tempat.  3. Saat panah hijau, kamu sudah menghadap kiblat."))
+        
         compass = CompassView(ctx).apply {
             qiblaBearing = this@QiblaFragment.qiblaBearing.toFloat()
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
@@ -58,7 +58,7 @@ class QiblaFragment : Fragment(), SensorEventListener {
             setTextColor(ContextCompat.getColor(ctx, R.color.text))
         }
         root.addView(label)
-        root.addView(ctx.sub("Jauhkan dari benda logam/magnet. Kalibrasi: gerakkan HP membentuk angka 8."))
+        
         sensorManager = ctx.getSystemService(Context.SENSOR_SERVICE) as SensorManager
         return view
     }

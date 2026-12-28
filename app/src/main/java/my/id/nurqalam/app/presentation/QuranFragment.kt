@@ -127,12 +127,9 @@ class QuranFragment : Fragment() {
         root.addView(juzScroll)
 
         if (!Repository(ctx).hasOfflineQuran()) {
-            root.addView(ctx.sub(
-                "Mengunduh data Al-Qur'an sekali (±3,8 MB) dari repo aset, " +
-                    "sesudah itu 100% offline tanpa hit server."
-            ))
+            root.addView(ctx.sub("114 surah • ±3,8 MB • belum terunduh"))
         } else {
-            root.addView(ctx.sub("Data Al-Qur'an tersimpan di HP • 100% offline"))
+            root.addView(ctx.sub("114 surah • 6.236 ayat • offline"))
         }
         root.addView(ctx.sectionHeader("Daftar Surah"))
         val listBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
@@ -372,13 +369,9 @@ class SurahFragment : Fragment() {
                     val repoAudio = Repository(ctx)
                     val cached = repoAudio.cachedAyahAudio(surah.nomor, a.nomor)
                     if (cached == null) {
-                        // Putar dari URL dulu (versi kecil), cache otomatis di background
-                        status.text = "Memutar ayat ${a.nomor} dari URL • Al-Afasi"
-                        lifecycleScope.launch(Dispatchers.IO) {
-                            runCatching {
-                                repoAudio.downloadAyahAudio(surah.nomor, a.nomor, a.audio)
-                            }
-                        }
+                        // Streaming saja, TIDAK unduh diam-diam.
+                        // Cache audio hanya lewat unduhan eksplisit di Pengaturan.
+                        status.text = "Memutar ayat ${a.nomor} • Al-Afasi"
                         player?.release()
                         player = android.media.MediaPlayer().apply {
                             setDataSource(a.audio)

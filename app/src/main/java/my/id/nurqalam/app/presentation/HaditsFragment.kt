@@ -70,9 +70,7 @@ class HaditsFragment : Fragment() {
             statusBox.clear()
             val card = ctx.card()
             card.addView(ctx.title("Unduh Data Hadits", 19f))
-            card.addView(ctx.sub(
-                "Sekali unduh (±beberapa MB) dari server hadits, sesudah itu " +
-                    "tersimpan di HP dan 100% offline seperti konten Qur'an."))
+            card.addView(ctx.sub("9 kitab • ±2.700 hadits • offline"))
             val progress = NoorProgress(ctx, max = 100).apply {
                 layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(8))
                     .apply { topMargin = ctx.dp(12); bottomMargin = ctx.dp(8) }
@@ -390,7 +388,7 @@ class HaditsFragment : Fragment() {
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }, "Bagikan gambar hadits"))
             } catch (e: Exception) {
-                snack("Gagal membuat gambar: ${e.message}")
+                requireView().snack("Gagal membuat gambar: ${e.message}")
             }
         }
     }

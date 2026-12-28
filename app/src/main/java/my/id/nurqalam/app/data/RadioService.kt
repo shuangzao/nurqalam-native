@@ -111,10 +111,8 @@ class RadioService : Service() {
         }
         updateSession(); updateNotification()
         val repo = Repository(this)
+        // Streaming saja, tidak unduh cache diam-diam.
         val cached = repo.cachedAyahAudio(s.nomor, a.nomor)
-        if (cached == null && a.audio.isNotBlank()) {
-            io.execute { runCatching { repo.downloadAyahAudio(s.nomor, a.nomor, a.audio) } }
-        }
         player?.release()
         player = MediaPlayer().apply {
             setDataSource(cached?.absolutePath ?: a.audio)

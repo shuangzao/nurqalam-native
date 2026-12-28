@@ -22,7 +22,7 @@ class AssetsWorker(ctx: Context, params: WorkerParameters) :
                     "label" to "Menghubungi server aset…"
                 )
             )
-            Repository(applicationContext).downloadAllAssets { percent, detail, label ->
+            Repository(applicationContext).downloadAllAssets(shouldStop = { isStopped }) { percent, detail, label ->
                 setProgressAsync(
                     workDataOf(
                         "percent" to percent, "detail" to detail, "label" to label
@@ -37,8 +37,17 @@ class AssetsWorker(ctx: Context, params: WorkerParameters) :
                     "label" to "Selesai. NurQalam 100% offline."
                 )
             )
+        } catch (e: java.util.concurrent.CancellationException) {
+            Result.failure(workDataOf(
+                "error" to "dihentikan",
+                "label" to "Unduhan dihentikan. Lanjutkan kapan saja."
+            ))
         } catch (e: Exception) {
-            if (runAttemptCount < 2) Result.retry()
+            if (isStopped) Result.failure(workDataOf(
+                "error" to "dihentikan",
+                "label" to "Unduhan dihentikan. Lanjutkan kapan saja."
+            ))
+            else if (runAttemptCount < 2) Result.retry()
             else Result.failure(
                 workDataOf(
                     "error" to (e.message ?: "Unduhan gagal"),

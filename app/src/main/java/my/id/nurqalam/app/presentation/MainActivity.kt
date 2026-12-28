@@ -190,13 +190,13 @@ class MainActivity : AppCompatActivity() {
     private fun maybeShowAssetsPopup() {
         if (repo.hasOfflineQuran()) return
         val status = NoorDownloadStatus(this)
-        status.reset("Konten belum terunduh. Audio murottal nanti diputar " +
-            "dari URL lalu otomatis tercache per ayat.")
+        status.reset("Konten: belum terunduh • Audio: ${repo.audioCount()}/6.236 ayat")
         lateinit var sheet: NoorSheet
         lateinit var btnKonten: NoorButton
         lateinit var btnSemua: NoorButton
         lateinit var btnNanti: NoorButton
         lateinit var btnTutup: NoorButton
+        lateinit var btnStop: NoorButton
         var running = false
         var observingWork = false
 
@@ -217,8 +217,7 @@ class MainActivity : AppCompatActivity() {
         }
         fun gagal(pesan: String) {
             setRunning(false)
-            status.failure("Gagal: $pesan\nYang sudah terunduh tersimpan. " +
-                "Tekan tombol unduh lagi untuk melanjutkan.")
+            status.failure("Gagal: $pesan • ${repo.audioCount()}/6.236 ayat")
             btnTutup.visibility = View.VISIBLE
         }
 
@@ -245,8 +244,7 @@ class MainActivity : AppCompatActivity() {
                     }
                     val size = java.io.File(filesDir, "assets_private/quran.json").length()
                     selesai("${formatBytes(size)} terunduh",
-                        "Selesai. Konten Al-Qur'an sudah terinstal & offline. " +
-                            "Audio diunduh per ayat saat diputar.")
+                        "114 surah • 6.236 ayat • offline")
                 } catch (e: Exception) {
                     gagal(e.message ?: "koneksi terputus")
                 }
@@ -256,6 +254,7 @@ class MainActivity : AppCompatActivity() {
         fun unduhSemua() {
             if (running) return
             setRunning(true)
+            btnStop.visibility = View.VISIBLE
             btnTutup.visibility = View.GONE
             status.reset("Menyiapkan unduhan konten + audio…")
             val request = androidx.work.OneTimeWorkRequestBuilder<
@@ -293,8 +292,15 @@ class MainActivity : AppCompatActivity() {
                         androidx.work.WorkInfo.State.FAILED ->
                             gagal(info.outputData.getString("error")
                                 ?: "unduhan audio tidak lengkap")
-                        androidx.work.WorkInfo.State.CANCELLED ->
-                            gagal("unduhan dibatalkan")
+                        androidx.work.WorkInfo.State.CANCELLED -> {
+                            setRunning(false)
+                            btnStop.visibility = View.GONE
+                            btnSemua.text = "Lanjut Unduh Audio"
+                            btnTutup.visibility = View.VISIBLE
+                            status.failure(
+                                "Dihentikan • ${repo.audioCount()} dari 6.236 ayat. " +
+                                    "Ketuk Lanjut untuk meneruskan.")
+                        }
                         else -> {
                             val pct = info.progress.getInt("percent", 0)
                             val detail = info.progress.getString("detail")
@@ -315,15 +321,16 @@ class MainActivity : AppCompatActivity() {
         }
         btnTutup = NoorButton(this, "Tutup") { sheet.dismiss() }
         btnTutup.visibility = View.GONE
+        btnStop = NoorButton(this, "Stop Unduh", NoorButtonStyle.TONAL) {
+            androidx.work.WorkManager.getInstance(this)
+                .cancelUniqueWork("unduh-aset-offline")
+        }
+        btnStop.visibility = View.GONE
         sheet = NoorSheet(
             this, "Unduh Aset Offline",
-            "Konten diunduh pertama kali ke folder khusus aplikasi " +
-                "(tidak terbaca file manager): teks Al-Qur'an 114 surah " +
-                "(±3,8 MB), sesudah itu offline. Audio murottal tidak " +
-                "diunduh sekarang — nanti pas buka ayat diputar dari URL " +
-                "versi kecil 64 kbps lalu otomatis tercache. " +
-                "Doa & panduan sudah ada di dalam aplikasi."
-        ).add(status).add(btnKonten).add(btnSemua).add(btnNanti).add(btnTutup)
+            "114 surah • 6.236 ayat • ±3,8 MB"
+        ).add(status).add(btnKonten).add(btnSemua).add(btnStop)
+            .add(btnNanti).add(btnTutup)
         sheet.show()
     }
 }

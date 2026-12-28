@@ -206,7 +206,7 @@ class Repository @javax.inject.Inject constructor(
      * sebagai (percent, detail, label) agar UI selalu bergerak & jelas.
      * Gagal sebagian = exception (tidak diklaim selesai).
      */
-    fun downloadAllAssets(onProgress: (percent: Int, detail: String, label: String) -> Unit) {
+    fun downloadAllAssets(shouldStop: () -> Boolean = { false }, onProgress: (percent: Int, detail: String, label: String) -> Unit) {
         if (!hasOfflineQuran()) {
             downloadContent { done, total ->
                 val pct = if (total > 0) (done * 100 / total).toInt() else 0
@@ -228,6 +228,8 @@ class Repository @javax.inject.Inject constructor(
             val nomor = surah.getInt("nomor")
             val ayatArr = surah.getJSONArray("ayat")
             for (j in 0 until ayatArr.length()) {
+                if (shouldStop()) throw java.util.concurrent.CancellationException(
+                    "Unduhan dihentikan pengguna")
                 global++
                 val ayat = ayatArr.getJSONArray(j).getInt(0)
                 if (cachedAyahAudio(nomor, ayat) != null) continue
