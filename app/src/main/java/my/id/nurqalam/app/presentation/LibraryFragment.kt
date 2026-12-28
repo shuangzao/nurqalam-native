@@ -22,6 +22,7 @@ import my.id.nurqalam.app.data.Repository
 import my.id.nurqalam.app.domain.Content
 import my.id.nurqalam.app.domain.Guide
 import my.id.nurqalam.app.presentation.components.NoorButton
+import my.id.nurqalam.app.presentation.components.noorBg
 import my.id.nurqalam.app.presentation.components.NoorButtonStyle
 import my.id.nurqalam.app.presentation.components.NoorCheckRow
 import my.id.nurqalam.app.presentation.components.NoorSearchField
@@ -1582,8 +1583,7 @@ class KalenderFragment : Fragment() {
                                 -1, -1, Gravity.CENTER)
                         })
                         if (adaPeristiwa) cell.addView(View(ctx).apply {
-                            background = my.id.nurqalam.app.presentation
-                                .components.noorBg(
+                            background = ctx.noorBg(
                                     if (isSel) R.color.on_accent else R.color.accent,
                                     999)
                             layoutParams = android.widget.FrameLayout.LayoutParams(

@@ -28,6 +28,7 @@ import my.id.nurqalam.app.data.SahurAlarm
 import my.id.nurqalam.app.data.Updater
 import my.id.nurqalam.app.domain.RamadhanLock
 import my.id.nurqalam.app.presentation.components.NoorDownloadStatus
+import my.id.nurqalam.app.presentation.components.noorBg
 import my.id.nurqalam.app.presentation.components.NoorSheet
 import my.id.nurqalam.app.presentation.components.NoorProgress
 import my.id.nurqalam.app.presentation.components.NoorSwitch
@@ -218,8 +219,7 @@ class PengaturanFragment : Fragment() {
             // equalizer animasi, judul, play/pause, progres berjalan.
             val playerBar = LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL
-                background = my.id.nurqalam.app.presentation.components
-                    .noorBg(R.color.accent_soft, 20, R.color.hairline)
+                background = ctx.noorBg(R.color.accent_soft, 20, R.color.hairline)
                 setPadding(ctx.dp(14), ctx.dp(12), ctx.dp(14), ctx.dp(12))
                 layoutParams = LinearLayout.LayoutParams(-1, -2)
                     .apply { bottomMargin = ctx.dp(14) }
@@ -281,8 +281,7 @@ class PengaturanFragment : Fragment() {
                         .apply { rightMargin = ctx.dp(12) }
                     repeat(5) {
                         val bar = View(ctx).apply {
-                            background = my.id.nurqalam.app.presentation
-                                .components.noorBg(R.color.accent, 999)
+                            background = ctx.noorBg(R.color.accent, 999)
                             scaleY = 0.3f
                             layoutParams = LinearLayout.LayoutParams(
                                 ctx.dp(4), ctx.dp(22)
