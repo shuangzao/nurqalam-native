@@ -105,7 +105,10 @@ class MainActivity : AppCompatActivity() {
             }
             item.getChildAt(0).animate()
                 .translationY(if (active) -dp(1).toFloat() else 0f)
-                .setDuration(220).setInterpolator(DecelerateInterpolator()).start()
+                .scaleX(if (active) 1.1f else 1f)
+                .scaleY(if (active) 1.1f else 1f)
+                .alpha(if (active) 1f else 0.75f)
+                .setDuration(260).setInterpolator(DecelerateInterpolator()).start()
         }
     }
 
@@ -116,8 +119,18 @@ class MainActivity : AppCompatActivity() {
         val itemWidth = (bar.width - dp(12)) / tabs.size.toFloat()
         val target = dp(6) + itemWidth * index + (itemWidth - indicator.width) / 2f
         if (animate) {
+            // Meluncur halus, garis sedikit memanjang di tengah jalan lalu
+            // kembali ramping — terasa premium, tanpa pantulan kasar.
             indicator.animate().translationX(target)
-                .setDuration(340).setInterpolator(OvershootInterpolator(0.7f)).start()
+                .setDuration(380).setInterpolator(DecelerateInterpolator(1.6f))
+                .start()
+            android.animation.ObjectAnimator.ofFloat(
+                indicator, "scaleX", 1f, 1.9f, 1f
+            ).apply {
+                duration = 400
+                interpolator = DecelerateInterpolator()
+                start()
+            }
         } else {
             indicator.translationX = target
         }
