@@ -51,6 +51,7 @@ class AiChatFragment : Fragment() {
     // Riwayat untuk konteks AI (role to text), tanpa blok konteks harness.
     private val history = mutableListOf<Pair<String, String>>()
     private val saved = mutableListOf<JSONObject>()
+    private val harnessCache = mutableMapOf<String, AiHarness.Result>()
 
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
@@ -130,7 +131,7 @@ class AiChatFragment : Fragment() {
         btn = NoorButton(ctx, "Unduh Fitur AI") {
             btn.isEnabled = false
             status.reset("Menghubungi server modul…")
-            lifecycleScope.launch {
+            viewLifecycleOwner.lifecycleScope.launch {
                 try {
                     withContext(Dispatchers.IO) {
                         AiModule.download(ctx) { done, total ->
@@ -282,6 +283,11 @@ class AiChatFragment : Fragment() {
             else addAiBubble(o, animate = false)
         }
         if (history.isNotEmpty()) emptyBox.visibility = View.GONE
+        // Kilat: panaskan koneksi + cache konten di background
+        Thread { AiModule.warmup() }.start()
+        viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+            runCatching { AiHarness.retrieve(ctx, repo, "sabar sholat") }
+        }
         scroll.post { scrollToBottom(false) }
 
         // Input pill + tombol kirim lingkaran emas
@@ -326,6 +332,7 @@ class AiChatFragment : Fragment() {
 
     /** Avatar Nura GIF per state: idle | thinking | confused | happy.
      *  AnimatedImageDrawable (API 28+), fallback gambar statis. */
+    @android.annotation.SuppressLint("NewApi")
     private fun nuraAvatar(sizeDp: Int, state: String = "idle"): ImageView {
         val ctx = requireContext()
         return ImageView(ctx).apply {
@@ -400,7 +407,7 @@ class AiChatFragment : Fragment() {
                 rebuild()
             }
             .tonal("Perbarui Modul") {
-                lifecycleScope.launch {
+                viewLifecycleOwner.lifecycleScope.launch {
                     runCatching {
                         withContext(Dispatchers.IO) {
                             AiModule.download(ctx) { _, _ -> }
@@ -512,7 +519,7 @@ class AiChatFragment : Fragment() {
         val body = TextView(ctx).apply {
             text = ctx.noorMarkdown(o.optString("text"),
                 onAyat = { sn, an ->
-                    (requireActivity() as MainActivity)
+                    if (isAdded) (requireActivity() as MainActivity)
                         .push(SurahFragment.newInstance(sn, an))
                 },
                 onHadith = { kitab, nomor -> openHadith(kitab, nomor) })
@@ -803,6 +810,7 @@ class AiChatFragment : Fragment() {
                 })
             })
             setOnClickListener {
+                if (!isAdded) return@setOnClickListener
                 val act = requireActivity() as MainActivity
                 when (kind) {
                     "ayat" -> act.push(
@@ -822,6 +830,7 @@ class AiChatFragment : Fragment() {
     private fun openHadith(
         kitab: String, nomor: Int, arab: String = "", arti: String = ""
     ) {
+        if (!isAdded) return
         val act = requireActivity() as MainActivity
         val found = if (kitab.isNotBlank() && nomor > 0)
             runCatching {
@@ -839,6 +848,7 @@ class AiChatFragment : Fragment() {
     }
 
     private fun openAction(key: String) {
+        if (!isAdded) return
         val act = requireActivity() as MainActivity
         when (key) {
             "quran" -> act.push(QuranFragment())
@@ -906,13 +916,14 @@ class AiChatFragment : Fragment() {
         val typing = addTyping()
         scrollToBottom()
 
-        lifecycleScope.launch {
+        viewLifecycleOwner.lifecycleScope.launch {
             try {
                 val pack = AiModule.pack(ctx)
                 // 1) Harness: cari konten NurQalam yang relevan (lokal)
-                val found = withContext(Dispatchers.IO) {
+                val cacheKey = question.lowercase().trim()
+                val found = harnessCache[cacheKey] ?: withContext(Dispatchers.IO) {
                     AiHarness.retrieve(ctx, repo, question)
-                }
+                }.also { harnessCache[cacheKey] = it }
                 // 2) Susun pesan: riwayat singkat + konteks + pertanyaan
                 val instruction = pack?.harnessInstruction?.ifBlank { null }
                     ?: "Kutip label referensi persis. Tag [[buka:kiblat]] untuk navigasi, [[saran:...]] saran lanjutan."
@@ -926,14 +937,21 @@ class AiChatFragment : Fragment() {
                     "Dalil: ${sp.getString("dalil", "Selalu sertakan")}."
                 val finalUser = buildString {
                     append(styleNote); append("\n")
-                    append(instruction.take(800)); append("\n\n")
-                    append(found.contextBlock.take(2100)); append("\n")
-                    append("PERTANYAAN: "); append(question.take(600))
-                }.take(3900)
-                val messages = history.dropLast(1).takeLast(6)
-                    .map { (r, t) -> r to t.take(1200) } + ("user" to finalUser)
+                    append(instruction.take(400)); append("\n\n")
+                    append(found.contextBlock.take(1400)); append("\n")
+                    append("PERTANYAAN: "); append(question.take(500))
+                }.take(2600)
+                val messages = history.dropLast(1).takeLast(4)
+                    .map { (r, t) -> r to t.take(700) } + ("user" to finalUser)
                 // 3) Worker proxy (token hanya di secret Worker)
-                val raw = withContext(Dispatchers.IO) { AiModule.chat(ctx, messages) }
+                val replyKey = (cacheKey + "|" +
+                    sp.getString("gaya", "Ringkas") + "|" +
+                    sp.getString("bahasa", "Indonesia") + "|" +
+                    (history.dropLast(1).lastOrNull()?.second?.hashCode() ?: 0))
+                    .hashCode().toString()
+                val raw = AiModule.cachedReply(ctx, replyKey)
+                    ?: withContext(Dispatchers.IO) { AiModule.chat(ctx, messages) }
+                        .also { AiModule.cacheReply(ctx, replyKey, it) }
                 val parsed = AiHarness.parseReply(raw)
                 // Kartu: referensi yang dikutip AI dulu, lalu hasil harness
                 val cited = AiHarness.citedAyat(parsed.text)
@@ -958,6 +976,7 @@ class AiChatFragment : Fragment() {
                     })
                     .put("actions", JSONArray(actions))
                     .put("suggestions", JSONArray(parsed.suggestions))
+                if (!isAdded) return@launch
                 messagesBox.removeView(typing)
                 history += "assistant" to parsed.text
                 saved += o
@@ -975,6 +994,7 @@ class AiChatFragment : Fragment() {
                 // berulang yang membuat layar gerak-gerak.
                 scrollToBottom(false)
             } catch (e: Exception) {
+                if (!isAdded) return@launch
                 messagesBox.removeView(typing)
                 addError(e.message ?: "Koneksi bermasalah. Coba lagi.", question)
                 scrollToBottom()
@@ -1014,7 +1034,7 @@ class AiChatFragment : Fragment() {
                 leftMargin = ctx.dp(4)
             }
         })
-        typingJob = lifecycleScope.launch {
+        typingJob = viewLifecycleOwner.lifecycleScope.launch {
             var i = 0
             while (isActive) {
                 dots.forEachIndexed { idx, d ->
