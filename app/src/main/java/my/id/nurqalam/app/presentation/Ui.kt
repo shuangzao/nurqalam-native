@@ -299,7 +299,7 @@ fun Context.primaryButton(text: String, onClick: () -> Unit): MaterialButton =
     }
 
 fun Context.tonalButton(text: String, onClick: () -> Unit): MaterialButton =
-    MaterialButton(this, null, com.google.android.material.R.attr.materialButtonTonalStyle).apply {
+    MaterialButton(this).apply {
         this.text = text; textSize = 15f
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         backgroundTintList = android.content.res.ColorStateList.valueOf(color(R.color.surface2))
