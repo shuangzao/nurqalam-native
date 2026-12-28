@@ -42,26 +42,26 @@ class MoreFragment : Fragment() {
 
         root.addView(ctx.pageHeader(
             "NurQalam", "Lainnya",
-            "Pilih kategori, tiap kategori layarnya sendiri", R.drawable.ic3d2_sedekah
+            "Pilih kategori, tiap kategori layarnya sendiri", R.drawable.ic3d2_masjid
         ))
 
         val ramadhanTampil = Repository(ctx).ramadhanVisible()
         data class Kategori(val icon: Int, val title: String, val desc: String, val open: () -> Unit)
         val kategori = listOf(
-            Kategori(R.drawable.ic3d2_masjid, "Ibadah Harian",
+            Kategori(R.drawable.ic3d3_ibadah_kat, "Ibadah Harian",
                 if (ramadhanTampil) "Kiblat, dzikir, sholat & Ramadhan"
                 else "Kiblat, dzikir & sholat") { act.push(IbadahFragment()) },
-            Kategori(R.drawable.ic3d2_quran, "Al-Qur'an & Panduan",
+            Kategori(R.drawable.ic3d3_panduan_kat, "Al-Qur'an & Panduan",
                 "Semua fitur, panduan, murottal & bookmark") { act.push(PanduanKategoriFragment()) },
             Kategori(R.drawable.ic3d2_zakat, "Kalkulator Zakat",
                 "Zakat mal, profesi & fitrah") { act.push(ZakatFragment()) },
             Kategori(R.drawable.ic3d2_doa, "Doa Harian",
                 "${DOA_HARIAN.size} doa pilihan Arab, latin & arti") { act.push(DoaFragment()) },
-            Kategori(R.drawable.ic3d2_kalender, "Pengaturan",
+            Kategori(R.drawable.ic3d3_pengaturan, "Pengaturan",
                 "Ramadhan otomatis, notifikasi, lokasi, konten offline & data") {
                 act.push(PengaturanFragment())
             },
-            Kategori(R.drawable.ic3d2_buku, "Tentang & Pembaruan",
+            Kategori(R.drawable.ic3d3_tentang, "Tentang & Pembaruan",
                 "Versi ${BuildConfig.VERSION_NAME} • cek update") { act.push(TentangFragment()) }
         )
         kategori.forEachIndexed { i, k ->
@@ -85,7 +85,7 @@ class IbadahFragment : Fragment() {
         moreScreen(inflater, container, "Kategori", "Ibadah Harian",
             if (Repository(requireContext()).ramadhanVisible())
                 "Kiblat, dzikir, sholat & Ramadhan" else "Kiblat, dzikir & sholat",
-            R.drawable.ic3d2_masjid) { box, act ->
+            R.drawable.ic3d3_ibadah_kat) { box, act ->
             val ctx = requireContext()
             box.addView(ctx.featureGrid(buildList {
                 add(Feature(R.drawable.ic3d2_kiblat, "Kiblat") { act.push(QiblaFragment()) })
@@ -96,7 +96,7 @@ class IbadahFragment : Fragment() {
                 add(Feature(R.drawable.ic3d2_sedekah, "Sedekah") { act.push(SedekahFragment()) })
                 add(Feature(R.drawable.ic3d2_kalender, "Kalender Hijriah") { act.push(KalenderFragment()) })
                 add(Feature(R.drawable.ic3d2_radio, "Radio Murottal") { act.push(RadioFragment()) })
-                add(Feature(R.drawable.ic3d2_doa, "Asmaul Husna") { act.push(AsmaFragment()) })
+                add(Feature(R.drawable.ic3d3_asma, "Asmaul Husna") { act.push(AsmaFragment()) })
             }))
         }
 }
@@ -104,13 +104,13 @@ class IbadahFragment : Fragment() {
 class PanduanKategoriFragment : Fragment() {
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
         moreScreen(inflater, container, "Kategori", "Al-Qur'an & Panduan",
-            "Perpustakaan, panduan & murottal", R.drawable.ic3d2_quran) { box, act ->
+            "Perpustakaan, panduan & murottal", R.drawable.ic3d3_panduan_kat) { box, act ->
             val ctx = requireContext()
             box.addView(ctx.featureGrid(listOf(
                 Feature(R.drawable.ic3d2_quran, "Al-Qur'an") { act.push(QuranFragment()) },
                 Feature(R.drawable.ic3d2_buku, "Semua Fitur") { act.push(LibraryFragment()) },
                 Feature(R.drawable.ic3d2_radio, "Radio Murottal") { act.push(RadioFragment()) },
-                Feature(R.drawable.ic3d2_buku, "Bookmark Ayat") { act.push(BookmarkFragment()) }
+                Feature(R.drawable.ic3d3_bookmark, "Bookmark Ayat") { act.push(BookmarkFragment()) }
             )))
             box.addView(ctx.sectionHeader("Panduan Cepat"))
             listOf(
@@ -191,7 +191,7 @@ class DoaFragment : Fragment() {
 class TentangFragment : Fragment() {
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
         moreScreen(inflater, container, "NurQalam", "Tentang & Pembaruan",
-            "Versi, sumber data & cek update", R.drawable.ic3d2_kalender) { box, act ->
+            "Versi, sumber data & cek update", R.drawable.ic3d3_tentang) { box, act ->
             val ctx = requireContext()
             val about = ctx.card()
             about.addView(ctx.row("Versi", BuildConfig.VERSION_NAME))

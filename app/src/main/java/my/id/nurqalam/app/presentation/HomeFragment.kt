@@ -93,9 +93,9 @@ class HomeFragment : Fragment() {
             add(Feature(R.drawable.ic3d2_dzikir, "Dzikir") { act.push(DzikirFragment()) })
             if (repo.ramadhanVisible())
                 add(Feature(R.drawable.ic3d2_puasa, "Ramadhan") { act.push(RamadhanFragment()) })
-            add(Feature(R.drawable.ic3d2_sholat, "Sholat") { act.push(TrackerFragment.newInstance("sholat")) })
-            add(Feature(R.drawable.ic3d2_zakat, "Zakat") { act.push(ZakatFragment()) })
-            add(Feature(R.drawable.ic3d2_radio, "Murottal") { act.push(RadioFragment()) })
+            add(Feature(R.drawable.ic3d2_sholat, "Tracker Sholat") { act.push(TrackerFragment.newInstance("sholat")) })
+            add(Feature(R.drawable.ic3d2_zakat, "Kalkulator Zakat") { act.push(ZakatFragment()) })
+            add(Feature(R.drawable.ic3d2_radio, "Radio Murottal") { act.push(RadioFragment()) })
             add(Feature(R.drawable.ic3d2_buku, "Semua Fitur") { act.push(LibraryFragment()) })
         }))
 
@@ -106,7 +106,7 @@ class HomeFragment : Fragment() {
         lanjut.isClickable = true; lanjut.pressScale()
         lanjut.setOnClickListener { act.push(QuranFragment()) }
         lanjut.addView(ImageView(ctx).apply {
-            setImageResource(R.drawable.ic3d2_quran)
+            setImageResource(R.drawable.ic3d3_khatam)
             scaleType = ImageView.ScaleType.FIT_CENTER
             layoutParams = LinearLayout.LayoutParams(ctx.dp(52), ctx.dp(52)).apply { rightMargin = ctx.dp(12) }
         })

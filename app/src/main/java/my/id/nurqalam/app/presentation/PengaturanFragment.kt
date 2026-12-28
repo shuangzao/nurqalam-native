@@ -48,7 +48,7 @@ class PengaturanFragment : Fragment() {
         root.addView(ctx.pageHeader(
             "NurQalam", "Pengaturan",
             "Ramadhan otomatis, notifikasi, lokasi, konten offline & data",
-            R.drawable.ic3d2_kalender
+            R.drawable.ic3d3_pengaturan
         ))
 
         fun switchRow(

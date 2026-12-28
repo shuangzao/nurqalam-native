@@ -57,12 +57,52 @@ private fun LinearLayout.menuRow(icon: Int, judul: String, desc: String, onClick
     addView(card)
 }
 
+/** Satu panduan = satu ikon unik, tidak ada yang sama. */
+fun guideIcon(g: Guide): Int = when (g.id) {
+    "hadits" -> R.drawable.ic3d3_hadits
+    "tajwid" -> R.drawable.ic3d3_tajwid
+    "tematik" -> R.drawable.ic3d3_tematik
+    "hafalan" -> R.drawable.ic3d3_hafalan
+    "sholawat" -> R.drawable.ic3d3_sholawat
+    "pagi-petang" -> R.drawable.ic3d3_pagi_petang
+    "wudhu" -> R.drawable.ic3d3_wudhu
+    "panduan-sholat" -> R.drawable.ic3d3_panduan_sholat
+    "sunnah" -> R.drawable.ic3d3_sunnah
+    "bada" -> R.drawable.ic3d3_bada
+    "jenazah-sholat" -> R.drawable.ic3d3_jenazah_sholat
+    "tahlil" -> R.drawable.ic3d3_tahlil
+    "id" -> R.drawable.ic3d3_id
+    "musafir" -> R.drawable.ic3d3_musafir
+    "sakit" -> R.drawable.ic3d3_sakit
+    "qunut" -> R.drawable.ic3d3_qunut
+    "imam" -> R.drawable.ic3d3_imam
+    "sujud" -> R.drawable.ic3d3_sujud
+    "puasa" -> R.drawable.ic3d3_panduan_puasa
+    "itikaf" -> R.drawable.ic3d3_itikaf
+    "ruqyah" -> R.drawable.ic3d3_ruqyah
+    "hisnul" -> R.drawable.ic3d3_hisnul
+    "waris" -> R.drawable.ic3d3_waris
+    "fidyah" -> R.drawable.ic3d3_fidyah
+    "kafarat" -> R.drawable.ic3d3_kafarat
+    "haji" -> R.drawable.ic3d3_haji
+    "jenazah" -> R.drawable.ic3d3_jenazah
+    "ziarah" -> R.drawable.ic3d3_ziarah
+    "aqiqah" -> R.drawable.ic3d3_aqiqah
+    "nikah" -> R.drawable.ic3d3_nikah
+    "keluarga" -> R.drawable.ic3d3_keluarga
+    "muamalah" -> R.drawable.ic3d3_muamalah
+    "wakaf" -> R.drawable.ic3d3_wakaf
+    "halal" -> R.drawable.ic3d3_halal
+    "khutbah" -> R.drawable.ic3d3_khutbah
+    else -> R.drawable.ic3d2_buku
+}
+
 class LibraryFragment : Fragment() {
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         val (view, root) = scrollRoot(inflater, container)
         val ctx = requireContext(); val act = requireActivity() as MainActivity
         root.addView(ctx.pageHeader("Semua Fitur", "Fitur NurQalam",
-            "Dikelompokkan rapi per kategori", R.drawable.ic3d2_kalender))
+            "Dikelompokkan rapi per kategori", R.drawable.ic3d2_buku))
         val search = ctx.searchBar("Cari fitur / panduan…")
         root.addView(search)
         val box = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
@@ -74,10 +114,10 @@ class LibraryFragment : Fragment() {
             data class Item(val icon: Int, val label: String, val keys: String, val open: () -> Unit)
             val groups: List<Pair<String, List<Item>>> = listOf(
                 "Ibadah Harian" to listOf(
-                    Item(R.drawable.ic3d2_kiblat, "Arah Kiblat", "kiblat kompas") { act.push(QiblaFragment()) },
-                    Item(R.drawable.ic3d2_sholat, "Sholat Tracker", "tracker sholat checklist") { act.push(TrackerFragment.newInstance("sholat")) },
+                    Item(R.drawable.ic3d2_kiblat, "Kiblat", "kiblat kompas") { act.push(QiblaFragment()) },
+                    Item(R.drawable.ic3d2_sholat, "Tracker Sholat", "tracker sholat checklist") { act.push(TrackerFragment.newInstance("sholat")) },
                     Item(R.drawable.ic3d2_dzikir, "Dzikir", "dzikir tasbih counter") { act.push(DzikirFragment()) },
-                    Item(R.drawable.ic3d2_doa, "Asmaul Husna", "asmaul husna 99 nama allah") { act.push(AsmaFragment()) },
+                    Item(R.drawable.ic3d3_asma, "Asmaul Husna", "asmaul husna 99 nama allah") { act.push(AsmaFragment()) },
                     Item(R.drawable.ic3d2_kalender, "Kalender Hijriah", "kalender hijriah tanggal") { act.push(KalenderFragment()) },
                     Item(R.drawable.ic3d2_masjid, "Masjid Terdekat", "masjid terdekat rute") {
                         startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=masjid+terdekat")))
@@ -85,20 +125,20 @@ class LibraryFragment : Fragment() {
                 ),
                 "Al-Qur'an & Belajar" to listOf(
                     Item(R.drawable.ic3d2_quran, "Al-Qur'an", "quran surah juz") { act.push(QuranFragment()) },
-                    Item(R.drawable.ic3d2_buku, "Cari Ayat", "cari ayat kata kunci") { act.push(CariAyatFragment()) },
-                    Item(R.drawable.ic3d2_buku, "Bookmark Ayat", "bookmark ayat tersimpan") { act.push(BookmarkFragment()) },
+                    Item(R.drawable.ic3d3_cari_ayat, "Cari Ayat", "cari ayat kata kunci") { act.push(CariAyatFragment()) },
+                    Item(R.drawable.ic3d3_bookmark, "Bookmark Ayat", "bookmark ayat tersimpan") { act.push(BookmarkFragment()) },
                     Item(R.drawable.ic3d2_kuis, "Kuis Islami", "kuis islami sambung ayat") { if (Repository(ctx).ramadhanLockActive()) root.snack("Terkunci selama Lock Ramadhan, fokus ibadah dulu") else act.push(KuisFragment()) },
                     Item(R.drawable.ic3d2_radio, "Radio Murottal", "radio murottal audio") { act.push(RadioFragment()) }
                 ),
                 "Tracker & Jurnal" to buildList {
-                    add(Item(R.drawable.ic3d2_puasa, "Qadha Puasa", "qadha utang puasa") { act.push(TrackerFragment.newInstance("qadha")) })
-                    add(Item(R.drawable.ic3d2_dzikir, "Mutaba'ah", "mutabaah amal checklist") { act.push(TrackerFragment.newInstance("mutabaah")) })
-                    add(Item(R.drawable.ic3d2_doa, "Jurnal Syukur", "jurnal syukur refleksi") { act.push(TrackerFragment.newInstance("jurnal")) })
+                    add(Item(R.drawable.ic3d3_qadha, "Qadha Puasa", "qadha utang puasa") { act.push(TrackerFragment.newInstance("qadha")) })
+                    add(Item(R.drawable.ic3d3_mutabaah, "Mutaba'ah", "mutabaah amal checklist") { act.push(TrackerFragment.newInstance("mutabaah")) })
+                    add(Item(R.drawable.ic3d3_jurnal, "Jurnal Syukur", "jurnal syukur refleksi") { act.push(TrackerFragment.newInstance("jurnal")) })
                     if (Repository(ctx).ramadhanVisible())
                         add(Item(R.drawable.ic3d2_puasa, "Ramadhan", "ramadhan puasa tarawih khatam") { act.push(RamadhanFragment()) })
                 },
                 "Keluarga & Anak" to listOf(
-                    Item(R.drawable.ic3d2_buku, "Hijaiyah Anak", "anak hijaiyah huruf") { act.push(HijaiyahFragment()) },
+                    Item(R.drawable.ic3d3_hijaiyah, "Hijaiyah Anak", "anak hijaiyah huruf") { act.push(HijaiyahFragment()) },
                     Item(R.drawable.ic3d2_bayi, "Nama Bayi", "nama bayi islami") { if (Repository(ctx).ramadhanLockActive()) root.snack("Terkunci selama Lock Ramadhan, fokus ibadah dulu") else act.push(NamaBayiFragment()) }
                 )
             )
@@ -126,14 +166,7 @@ class LibraryFragment : Fragment() {
         search.onTextChanged = { render(it) }
         return view
     }
-    private fun iconFor(g: Guide): Int = when {
-        g.id in listOf("hadits","tajwid","tematik","hafalan") -> R.drawable.ic3d2_quran
-        g.id in listOf("puasa","itikaf","id") -> R.drawable.ic3d2_puasa
-        g.id in listOf("sholawat","pagi-petang","bada","tahlil","ruqyah","hisnul") -> R.drawable.ic3d2_doa
-        g.id in listOf("waris","fidyah","kafarat","aqiqah") -> R.drawable.ic3d2_zakat
-        g.id == "haji" -> R.drawable.ic3d2_kiblat
-        else -> R.drawable.ic3d2_masjid
-    }
+    private fun iconFor(g: Guide): Int = guideIcon(g)
 }
 
 class GuideFragment : Fragment() {
@@ -143,7 +176,7 @@ class GuideFragment : Fragment() {
         val ctx = requireContext()
         val guide = GUIDES.firstOrNull { it.id == arguments?.getString("id") } ?: GUIDES.first()
         root.addView(ctx.backBar("KEMBALI") { parentFragmentManager.popBackStack() })
-        root.addView(ctx.pageHeader(guide.kategori, guide.judul, guide.desc, R.drawable.ic3d2_quran))
+        root.addView(ctx.pageHeader(guide.kategori, guide.judul, guide.desc, guideIcon(guide)))
         guide.isi.forEach { paragraf ->
             val card = ctx.card()
             card.addView(TextView(ctx).apply {
@@ -238,7 +271,7 @@ class TrackerFragment : Fragment() {
         root.addView(ctx.backBar("KEMBALI") { parentFragmentManager.popBackStack() })
         when (jenis) {
             "sholat" -> {
-                root.addView(ctx.pageHeader("NurQalam", "Sholat Tracker", null, R.drawable.ic3d2_sholat))
+                root.addView(ctx.pageHeader("NurQalam", "Tracker Sholat", null, R.drawable.ic3d2_sholat))
                 root.addView(ctx.sub("Checklist lima waktu hari ini"))
                 val card = ctx.card()
                 listOf("Subuh","Dzuhur","Ashar","Maghrib","Isya").forEachIndexed { i, waktu ->
@@ -251,7 +284,7 @@ class TrackerFragment : Fragment() {
                 root.addView(card)
             }
             "qadha" -> {
-                root.addView(ctx.pageHeader("NurQalam", "Tracker Qadha Puasa", null, R.drawable.ic3d2_puasa))
+                root.addView(ctx.pageHeader("NurQalam", "Tracker Qadha Puasa", null, R.drawable.ic3d3_qadha))
                 root.addView(ctx.sub("Catat utang puasa dan pembayarannya"))
                 val utang = repo.intGet("qadha_utang"); val lunas = repo.intGet("qadha_lunas")
                 val info = ctx.title("Sisa utang: ${maxOf(0, utang - lunas)} hari", 22f)
@@ -266,7 +299,7 @@ class TrackerFragment : Fragment() {
                 root.addView(tombol("Reset catatan") { repo.intSet("qadha_utang", 0); repo.intSet("qadha_lunas", 0) })
             }
             "mutabaah" -> {
-                root.addView(ctx.pageHeader("NurQalam", "Mutaba'ah Yaumiyah", null, R.drawable.ic3d2_dzikir))
+                root.addView(ctx.pageHeader("NurQalam", "Mutaba'ah Yaumiyah", null, R.drawable.ic3d3_mutabaah))
                 root.addView(ctx.sub("Checklist amal harian — $today"))
                 val card = ctx.card()
                 listOf("Sholat berjamaah","Tilawah Qur'an","Dzikir pagi","Dzikir petang","Sedekah","Sholat sunnah rawatib","Qiyamul lail","Membaca hadits/ilmu").forEachIndexed { i, amal ->
@@ -279,7 +312,7 @@ class TrackerFragment : Fragment() {
                 root.addView(card)
             }
             else -> {
-                root.addView(ctx.pageHeader("NurQalam", "Jurnal Syukur", null, R.drawable.ic3d2_doa))
+                root.addView(ctx.pageHeader("NurQalam", "Jurnal Syukur", null, R.drawable.ic3d3_jurnal))
                 root.addView(ctx.sub("Tiga hal yang kamu syukuri hari ini"))
                 val inputs = (1..3).map { i ->
                     NoorTextField(ctx, "Syukur $i…", label = "Syukur $i").apply {
@@ -332,7 +365,7 @@ class HijaiyahFragment : Fragment() {
         val (view, root) = scrollRoot(inflater, container)
         val ctx = requireContext()
         root.addView(ctx.backBar("KEMBALI") { parentFragmentManager.popBackStack() })
-        root.addView(ctx.pageHeader("NurQalam", "Mode Anak — Hijaiyah", null, R.drawable.ic3d2_buku))
+        root.addView(ctx.pageHeader("NurQalam", "Mode Anak — Hijaiyah", null, R.drawable.ic3d3_hijaiyah))
         root.addView(ctx.sub("Ketuk huruf untuk melihat namanya besar"))
         val besar = ctx.title("ا — Alif", 44f); root.addView(besar)
         var row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
@@ -409,7 +442,7 @@ class BookmarkFragment : Fragment() {
         val ctx = requireContext(); val act = requireActivity() as MainActivity
         val repo = Repository(ctx)
         root.addView(ctx.backBar("KEMBALI") { parentFragmentManager.popBackStack() })
-        root.addView(ctx.pageHeader("NurQalam", "Bookmark Ayat", null, R.drawable.ic3d2_buku))
+        root.addView(ctx.pageHeader("NurQalam", "Bookmark Ayat", null, R.drawable.ic3d3_bookmark))
         val raw = repo.bookmarkKeys().joinToString(";")
         val items = raw.split(";").filter { it.isNotBlank() }
         if (items.isEmpty()) root.addView(ctx.sub("Belum ada bookmark. Buka surah lalu ketuk Simpan pada ayat."))
@@ -431,7 +464,7 @@ class CariAyatFragment : Fragment() {
         val (view, root) = scrollRoot(inflater, container)
         val ctx = requireContext(); val act = requireActivity() as MainActivity
         root.addView(ctx.backBar("KEMBALI") { parentFragmentManager.popBackStack() })
-        root.addView(ctx.pageHeader("NurQalam", "Cari Ayat", null, R.drawable.ic3d2_buku))
+        root.addView(ctx.pageHeader("NurQalam", "Cari Ayat", null, R.drawable.ic3d3_cari_ayat))
         root.addView(ctx.sub("Temukan ayat dari kata kunci terjemahan"))
         val input = NoorSearchField(ctx, "Kata kunci, mis. sabar")
         root.addView(input)
@@ -468,7 +501,7 @@ class AsmaFragment : Fragment() {
         val (view, root) = scrollRoot(inflater, container)
         val ctx = requireContext(); val act = requireActivity() as MainActivity
         root.addView(ctx.backBar("KEMBALI") { parentFragmentManager.popBackStack() })
-        root.addView(ctx.pageHeader("NurQalam", "Asmaul Husna", null, R.drawable.ic3d2_doa))
+        root.addView(ctx.pageHeader("NurQalam", "Asmaul Husna", null, R.drawable.ic3d3_asma))
         root.addView(ctx.sub("99 nama Allah — data Aladhan"))
         val box = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }; root.addView(box)
         vm.load()
