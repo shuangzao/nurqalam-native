@@ -529,16 +529,118 @@ class TrackerFragment : Fragment() {
         when (jenis) {
             "sholat" -> {
                 root.addView(ctx.pageHeader("NurQalam", "Tracker Sholat", null, R.drawable.ic3d2_sholat))
-                root.addView(ctx.sub("5 waktu • hari ini"))
+                val waktuList = listOf("Subuh", "Dzuhur", "Ashar", "Maghrib", "Isya")
+                fun selesai() = waktuList.count {
+                    repo.trackerGet("sholat_${today}_$it")
+                }
+                // Hero progres interaktif
+                val hero = ctx.heroCard()
+                hero.addView(ctx.eyebrow("Sholat Hari Ini").apply {
+                    gravity = Gravity.CENTER
+                })
+                val bigCount = TextView(ctx).apply {
+                    textSize = 54f; gravity = Gravity.CENTER
+                    fontFeatureSettings = "tnum"; includeFontPadding = false
+                    typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                    setTextColor(ctx.color(R.color.text))
+                }
+                hero.addView(bigCount)
+                val heroSub = TextView(ctx).apply {
+                    textSize = 13.5f; gravity = Gravity.CENTER
+                    setTextColor(0xFFBFE3D2.toInt())
+                    layoutParams = LinearLayout.LayoutParams(-1, -2)
+                        .apply { bottomMargin = ctx.dp(14) }
+                }
+                hero.addView(heroSub)
+                val progress = NoorProgress(ctx, max = 5).apply {
+                    layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(10))
+                }
+                hero.addView(progress)
+                // 7 hari terakhir: titik per hari (penuh = 5/5)
+                val weekRow = LinearLayout(ctx).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER
+                    layoutParams = LinearLayout.LayoutParams(-1, -2)
+                        .apply { topMargin = ctx.dp(16) }
+                }
+                hero.addView(weekRow)
+                root.addView(hero)
+                hero.riseIn()
+                fun refreshHero(animasi: Boolean = true) {
+                    val n = selesai()
+                    bigCount.text = "$n/5"
+                    if (animasi) {
+                        bigCount.animate().scaleX(1.14f).scaleY(1.14f)
+                            .setDuration(150).withEndAction {
+                                bigCount.animate().scaleX(1f).scaleY(1f)
+                                    .setDuration(240)
+                                    .setInterpolator(
+                                        android.view.animation
+                                            .OvershootInterpolator(2f))
+                                    .start()
+                            }.start()
+                    }
+                    heroSub.text = when (n) {
+                        5 -> "Alhamdulillah, lengkap 5 waktu"
+                        0 -> "Belum ada yang ditandai hari ini"
+                        else -> "Tinggal ${5 - n} waktu lagi, semangat"
+                    }
+                    progress.progress = n
+                    weekRow.clear()
+                    val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+                    val hariFmt = SimpleDateFormat("EEE", Locale("id", "ID"))
+                    for (mundur in 6 downTo 0) {
+                        val tgl = Date(System.currentTimeMillis() -
+                            mundur * 86_400_000L)
+                        val kunci = fmt.format(tgl)
+                        val c = waktuList.count {
+                            repo.trackerGet("sholat_${kunci}_$it")
+                        }
+                        weekRow.addView(LinearLayout(ctx).apply {
+                            orientation = LinearLayout.VERTICAL
+                            gravity = Gravity.CENTER_HORIZONTAL
+                            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+                            addView(View(ctx).apply {
+                                background = ctx.noorBg(
+                                    when {
+                                        c == 5 -> R.color.accent
+                                        c > 0 -> R.color.emerald
+                                        else -> R.color.surface2
+                                    }, 999,
+                                    if (mundur == 0) R.color.accent else null)
+                                layoutParams = LinearLayout.LayoutParams(
+                                    ctx.dp(14), ctx.dp(14))
+                            })
+                            addView(TextView(ctx).apply {
+                                text = hariFmt.format(tgl).take(3)
+                                textSize = 10.5f; gravity = Gravity.CENTER
+                                setTextColor(ctx.color(
+                                    if (mundur == 0) R.color.accent
+                                    else R.color.muted))
+                                layoutParams = LinearLayout.LayoutParams(-1, -2)
+                                    .apply { topMargin = ctx.dp(5) }
+                            })
+                        })
+                    }
+                }
+                refreshHero(animasi = false)
                 val card = ctx.card()
-                listOf("Subuh","Dzuhur","Ashar","Maghrib","Isya").forEachIndexed { i, waktu ->
+                waktuList.forEachIndexed { i, waktu ->
                     val key = "sholat_${today}_$waktu"
                     if (i > 0) card.addView(ctx.hairline())
-                    card.addView(NoorCheckRow(ctx, waktu, checked = repo.trackerGet(key)) { v ->
+                    card.addView(NoorCheckRow(
+                        ctx, waktu, checked = repo.trackerGet(key)
+                    ) { v ->
                         repo.trackerSet(key, v)
+                        refreshHero()
+                        if (v && selesai() == 5)
+                            root.snack("Alhamdulillah, 5 waktu lengkap")
                     })
                 }
                 root.addView(card)
+                root.addView(View(ctx).apply {
+                    layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(110))
+                })
             }
             "qadha" -> {
                 root.addView(ctx.pageHeader("NurQalam", "Tracker Qadha Puasa", null, R.drawable.ic3d3_qadha))
@@ -1496,29 +1598,180 @@ class AsmaFragment : Fragment() {
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         val (view, root) = scrollRoot(inflater, container)
         val ctx = requireContext(); val act = requireActivity() as MainActivity
+        val repo = Repository(ctx)
         root.addView(ctx.backBar("KEMBALI") { parentFragmentManager.popBackStack() })
         root.addView(ctx.pageHeader("NurQalam", "Asmaul Husna", null, R.drawable.ic3d3_asma))
-        root.addView(ctx.sub("99 nama"))
-        val box = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }; root.addView(box)
+        // Hero nama terpilih, ketuk grid untuk ganti
+        val hero = ctx.heroCard()
+        val heroArab = TextView(ctx).apply {
+            textSize = 52f; gravity = Gravity.CENTER
+            setLineSpacing(0f, 1.5f)
+            setTextColor(ctx.color(R.color.text))
+        }
+        val heroLatin = TextView(ctx).apply {
+            textSize = 19f; gravity = Gravity.CENTER
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(ctx.color(R.color.text))
+        }
+        val heroArti = TextView(ctx).apply {
+            textSize = 14f; gravity = Gravity.CENTER
+            setTextColor(0xFFBFE3D2.toInt())
+            layoutParams = LinearLayout.LayoutParams(-1, -2)
+                .apply { topMargin = ctx.dp(4) }
+        }
+        val heroCount = TextView(ctx).apply {
+            textSize = 12.5f; gravity = Gravity.CENTER
+            fontFeatureSettings = "tnum"
+            setTextColor(ctx.color(R.color.accent))
+            layoutParams = LinearLayout.LayoutParams(-1, -2)
+                .apply { topMargin = ctx.dp(10) }
+        }
+        hero.addView(ctx.eyebrow("99 Nama Allah • Offline").apply {
+            gravity = Gravity.CENTER
+        })
+        hero.addView(heroArab); hero.addView(heroLatin)
+        hero.addView(heroArti); hero.addView(heroCount)
+        root.addView(hero); hero.riseIn()
+        val search = NoorSearchField(ctx, "Cari nama, mis. Rahman…")
+        root.addView(search)
+        val box = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(box)
+        root.addView(View(ctx).apply {
+            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(110))
+        })
+        var semua: List<Asma> = emptyList()
+        var terpilih: Asma? = null
+        fun hafalCount() = semua.count { repo.trackerGet("asma_${it.nomor}") }
+        fun setTerpilih(a: Asma, animate: Boolean = true) {
+            terpilih = a
+            heroArab.text = a.arab
+            heroLatin.text = "${a.nomor}. ${a.latin}"
+            heroArti.text = a.arti
+            heroCount.text = "${hafalCount()} dari 99 ditandai hafal • " +
+                "ketuk lama nama untuk tandai"
+            if (animate) listOf(heroArab, heroLatin, heroArti)
+                .forEachIndexed { i, v ->
+                    v.alpha = 0f; v.translationY = ctx.dp(12).toFloat()
+                    v.animate().alpha(1f).translationY(0f)
+                        .setDuration(340).setStartDelay(60L * i).start()
+                }
+        }
+        var renderJob: kotlinx.coroutines.Job? = null
+        fun renderGrid(query: String) {
+            renderJob?.cancel()
+            renderJob = lifecycleScope.launch {
+                box.clear()
+                val q = query.trim().lowercase()
+                val list = if (q.isBlank()) semua else semua.filter {
+                    it.latin.lowercase().contains(q) ||
+                        it.arti.lowercase().contains(q) ||
+                        it.nomor.toString() == q
+                }
+                if (list.isEmpty()) {
+                    box.addView(ctx.sub("Tidak ada nama cocok."))
+                    return@launch
+                }
+                var row: LinearLayout? = null
+                list.forEachIndexed { i, asma ->
+                    if (i % 3 == 0) {
+                        row = LinearLayout(ctx).apply {
+                            orientation = LinearLayout.HORIZONTAL
+                        }
+                        box.addView(row)
+                        if (i > 0) kotlinx.coroutines.delay(16)
+                    }
+                    val hafal = repo.trackerGet("asma_${asma.nomor}")
+                    val cell = ctx.card().apply {
+                        layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+                            .apply { setMargins(ctx.dp(4), ctx.dp(4),
+                                ctx.dp(4), ctx.dp(4)); bottomMargin = ctx.dp(4) }
+                        gravity = Gravity.CENTER_HORIZONTAL
+                        isClickable = true; pressScale()
+                        if (asma == terpilih) {
+                            strokeColor = ctx.color(R.color.accent)
+                            strokeWidth = ctx.dp(2)
+                        }
+                        setOnClickListener {
+                            setTerpilih(asma); renderGrid(query)
+                        }
+                        setOnLongClickListener {
+                            repo.trackerSet("asma_${asma.nomor}", !hafal)
+                            root.snack(
+                                if (!hafal) "${asma.latin} ditandai hafal"
+                                else "Tanda hafal ${asma.latin} dilepas")
+                            setTerpilih(asma, animate = false)
+                            renderGrid(query)
+                            true
+                        }
+                    }
+                    cell.addView(TextView(ctx).apply {
+                        text = if (hafal) "${asma.nomor} ✓" else "${asma.nomor}"
+                        textSize = 11.5f; gravity = Gravity.CENTER
+                        fontFeatureSettings = "tnum"
+                        setTextColor(ctx.color(
+                            if (hafal) R.color.green else R.color.accent))
+                    })
+                    cell.addView(TextView(ctx).apply {
+                        text = asma.arab; textSize = 25f
+                        gravity = Gravity.CENTER
+                        setLineSpacing(0f, 1.5f); maxLines = 1
+                        ellipsize = android.text.TextUtils.TruncateAt.END
+                        setTextColor(ctx.color(R.color.text))
+                    })
+                    cell.addView(TextView(ctx).apply {
+                        text = asma.latin; textSize = 12.5f
+                        gravity = Gravity.CENTER; maxLines = 1
+                        ellipsize = android.text.TextUtils.TruncateAt.END
+                        typeface = Typeface.create(
+                            "sans-serif-medium", Typeface.NORMAL)
+                        setTextColor(ctx.color(R.color.text))
+                    })
+                    cell.addView(TextView(ctx).apply {
+                        text = asma.arti; textSize = 10.5f
+                        gravity = Gravity.CENTER; maxLines = 2
+                        ellipsize = android.text.TextUtils.TruncateAt.END
+                        setLineSpacing(0f, 1.35f)
+                        setTextColor(ctx.color(R.color.muted))
+                        layoutParams = LinearLayout.LayoutParams(-1, -2)
+                            .apply { topMargin = ctx.dp(3) }
+                    })
+                    row?.addView(cell)
+                }
+                // Baris terakhir dilengkapi spacer agar lebar sama
+                val sisa = list.size % 3
+                if (sisa != 0) repeat(3 - sisa) {
+                    row?.addView(View(ctx).apply {
+                        layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
+                            .apply { setMargins(ctx.dp(4), 0, ctx.dp(4), 0) }
+                    })
+                }
+            }
+        }
+        var debounce: kotlinx.coroutines.Job? = null
+        search.onTextChanged = { teks ->
+            debounce?.cancel()
+            debounce = lifecycleScope.launch {
+                kotlinx.coroutines.delay(250)
+                if (isAdded) renderGrid(teks)
+            }
+        }
         vm.load()
         lifecycleScope.launch { vm.state.collect { state ->
-            box.clear()
             when (state) {
-                is UiState.Loading -> { act.loading(true); repeat(4) { box.addView(ctx.skeleton(64)) } }
-                is UiState.Error -> { act.loading(false); box.addView(ctx.sub("Gagal: ${state.message}")) }
-                is UiState.Success -> { act.loading(false)
-                    var row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
-                    state.data.forEachIndexed { i, asma ->
-                        if (i % 3 == 0 && i > 0) { box.addView(row); row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL } }
-                        val cell = ctx.card().apply { layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(3, 3, 3, 3) }
-                            gravity = Gravity.CENTER_HORIZONTAL }
-                        cell.addView(TextView(ctx).apply { text = "${asma.nomor}"; textSize = 12f; gravity = Gravity.CENTER; setTextColor(ContextCompat.getColor(ctx, R.color.accent)) })
-                        cell.addView(TextView(ctx).apply { text = asma.arab; textSize = 24f; gravity = Gravity.CENTER; setTextColor(ContextCompat.getColor(ctx, R.color.text)) })
-                        cell.addView(TextView(ctx).apply { text = asma.latin; textSize = 13f; gravity = Gravity.CENTER; setTextColor(ContextCompat.getColor(ctx, R.color.text)) })
-                        cell.addView(TextView(ctx).apply { text = asma.arti; textSize = 11f; gravity = Gravity.CENTER; setTextColor(ContextCompat.getColor(ctx, R.color.muted)) })
-                        row.addView(cell)
-                    }
-                    box.addView(row)
+                is UiState.Loading -> {
+                    act.loading(true); box.clear()
+                    repeat(4) { box.addView(ctx.skeleton(90)) }
+                }
+                is UiState.Error -> {
+                    act.loading(false); box.clear()
+                    box.addView(ctx.sub(state.message))
+                }
+                is UiState.Success -> {
+                    act.loading(false)
+                    semua = state.data
+                    if (terpilih == null && semua.isNotEmpty())
+                        setTerpilih(semua.first(), animate = false)
+                    renderGrid(search.text)
                 }
             }
         } }
