@@ -84,6 +84,11 @@ class NoorSheet(ctx: Context, title: String, body: String? = null) {
             state = BottomSheetBehavior.STATE_EXPANDED
             skipCollapsed = true
             isFitToContents = true
+            // Drag sheet menelan gesture scroll isi (label/konten bawah
+            // tidak terjangkau) — matikan drag, scroll isi selalu jalan.
+            // Tutup lewat tombol, ketuk luar, atau tombol back.
+            isDraggable = false
+            peekHeight = maxH
         }
         // Animasi gaya Threads: sheet naik + fade, isi stagger halus
         content.alpha = 0f

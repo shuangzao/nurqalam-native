@@ -69,7 +69,7 @@ class QuranFragment : Fragment() {
                 lanjut.addView(ImageView(ctx).apply {
                     setImageResource(R.drawable.ic3d3_khatam)
                     scaleType = ImageView.ScaleType.FIT_CENTER
-                    layoutParams = LinearLayout.LayoutParams(ctx.dp(46), ctx.dp(46))
+                    layoutParams = LinearLayout.LayoutParams(ctx.dp(54), ctx.dp(54))
                         .apply { rightMargin = ctx.dp(12) }
                 })
                 lanjut.addView(LinearLayout(ctx).apply {
@@ -177,7 +177,7 @@ class QuranFragment : Fragment() {
             setOnClickListener { onClick() }
             // Rosette bintang delapan emas
             addView(FrameLayout(ctx).apply {
-                layoutParams = LinearLayout.LayoutParams(ctx.dp(46), ctx.dp(46)).apply {
+                layoutParams = LinearLayout.LayoutParams(ctx.dp(54), ctx.dp(54)).apply {
                     rightMargin = ctx.dp(12)
                 }
                 addView(RosetteView(ctx).apply {
@@ -488,17 +488,6 @@ class SurahFragment : Fragment() {
                             setTextColor(ctx.color(R.color.text))
                             layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
                         }
-                        fun stepperRow(label: String, init: Int, min: Int,
-                                       max: Int, on: (Int) -> Unit) =
-                            LinearLayout(ctx).apply {
-                                orientation = LinearLayout.HORIZONTAL
-                                gravity = Gravity.CENTER_VERTICAL
-                                setPadding(0, ctx.dp(8), 0, ctx.dp(8))
-                                addView(rowLabel(label))
-                                addView(my.id.nurqalam.app.presentation
-                                    .components.NoorStepper(ctx, init, min, max,
-                                        { "$it" }) { on(it); refreshPreview() })
-                            }
                         fun switchRow(label: String, init: Boolean,
                                       on: (Boolean) -> Unit) =
                             LinearLayout(ctx).apply {
@@ -515,9 +504,9 @@ class SurahFragment : Fragment() {
                             .NoorSheet(ctx, "Pengaturan Baca",
                                 "Berlaku sama di semua surat.")
                             .add(preview)
-                            .add(stepperRow("Ukuran huruf Arab", arab, 22, 42) { arab = it })
-                            .add(stepperRow("Ukuran latin", latin, 11, 22) { latin = it })
-                            .add(stepperRow("Ukuran terjemahan", arti, 11, 22) { arti = it })
+                            .add(my.id.nurqalam.app.presentation.components.NoorSlider(ctx, "Ukuran huruf Arab", arab, 22, 42) { arab = it; refreshPreview() })
+                            .add(my.id.nurqalam.app.presentation.components.NoorSlider(ctx, "Ukuran latin", latin, 11, 22) { latin = it })
+                            .add(my.id.nurqalam.app.presentation.components.NoorSlider(ctx, "Ukuran terjemahan", arti, 11, 22) { arti = it })
                             .add(switchRow("Tampilkan latin", latinOn) { latinOn = it })
                             .add(switchRow("Tampilkan terjemahan", artiOn) { artiOn = it })
                             .add(switchRow("Warna tajwid", tajwidOn) { tajwidOn = it })
@@ -907,62 +896,22 @@ class SurahFragment : Fragment() {
                         setTextColor(ctx.color(R.color.muted))
                         layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(6) }
                     })
-                    // Tombol tafsir per ayat: expand inline, cache offline
-                    val tafsirBox = LinearLayout(ctx).apply {
-                        orientation = LinearLayout.VERTICAL
-                        visibility = View.GONE
-                    }
-                    val tafsirBtn = TextView(ctx).apply {
+                    // Tafsir: halaman baru shared element, bukan inline
+                    card.addView(TextView(ctx).apply {
                         text = "Tafsir ayat ini ›"; textSize = 13.5f
                         typeface = Typeface.create(
                             "sans-serif-medium", Typeface.NORMAL)
                         setTextColor(ctx.color(R.color.accent))
-                        setPadding(0, ctx.dp(12), 0, ctx.dp(2))
+                        setPadding(0, ctx.dp(14), 0, ctx.dp(4))
                         isClickable = true; pressScale()
-                    }
-                    var tafsirDimuat = false
-                    tafsirBtn.setOnClickListener {
-                        if (tafsirBox.visibility == View.VISIBLE) {
-                            tafsirBox.visibility = View.GONE
-                            tafsirBtn.text = "Tafsir ayat ini ›"
-                            return@setOnClickListener
+                        setOnClickListener {
+                            act.pushShared(
+                                TafsirFragment.newInstance(
+                                    surah.nomor, a.nomor, surah.ayat,
+                                    surah.latin, a.arab, a.latin, a.arti),
+                                card, "tafsir_ayat")
                         }
-                        tafsirBox.visibility = View.VISIBLE
-                        tafsirBtn.text = "Tutup tafsir"
-                        if (tafsirDimuat) return@setOnClickListener
-                        tafsirDimuat = true
-                        tafsirBox.addView(ctx.sub("Memuat tafsir…"))
-                        lifecycleScope.launch {
-                            val teks = withContext(Dispatchers.IO) {
-                                runCatching {
-                                    Repository(ctx).tafsirAyat(
-                                        surah.nomor, a.nomor)
-                                }.getOrDefault("")
-                            }
-                            tafsirBox.clear()
-                            if (teks.isBlank()) {
-                                tafsirDimuat = false
-                                tafsirBox.addView(ctx.sub(
-                                    "Tafsir belum bisa dimuat. " +
-                                        "Periksa koneksi, ketuk lagi."))
-                            } else {
-                                tafsirBox.addView(ctx.hairline())
-                                tafsirBox.addView(ctx.eyebrow(
-                                    "Tafsir Kemenag • ${surah.latin} ${a.nomor}"))
-                                tafsirBox.addView(TextView(ctx).apply {
-                                    text = teks; textSize = 14.5f
-                                    setLineSpacing(0f, 1.65f)
-                                    setTextColor(ctx.color(R.color.text))
-                                    alpha = 0f
-                                    translationY = ctx.dp(10).toFloat()
-                                    animate().alpha(1f).translationY(0f)
-                                        .setDuration(340).start()
-                                })
-                            }
-                        }
-                    }
-                    card.addView(tafsirBtn)
-                    card.addView(tafsirBox)
+                    })
                     ayatBox.addView(card)
                 }
             } catch (e: Exception) {
@@ -974,6 +923,148 @@ class SurahFragment : Fragment() {
                 headBox.addView(err)
             } finally { act.loading(false) }
         }
+        return view
+    }
+}
+
+// ── Halaman Tafsir per ayat: shared element dari kartu ayat ──────────────
+// Spacing lega: hero ayat, lalu paragraf tafsir berjarak, bukan mepet.
+class TafsirFragment : Fragment() {
+    companion object {
+        fun newInstance(surah: Int, ayat: Int, total: Int, latin: String,
+                        arab: String, latinTeks: String, arti: String) =
+            TafsirFragment().apply {
+                arguments = Bundle().apply {
+                    putInt("surah", surah); putInt("ayat", ayat)
+                    putInt("total", total); putString("latin", latin)
+                    putString("arab", arab); putString("latinTeks", latinTeks)
+                    putString("arti", arti)
+                }
+            }
+    }
+
+    override fun onCreateView(
+        inflater: LayoutInflater, container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        val view = inflater.inflate(R.layout.fragment_quran, container, false)
+        val root = view.findViewById<LinearLayout>(R.id.root)
+        val ctx = requireContext()
+        val act = requireActivity() as MainActivity
+        val surah = arguments?.getInt("surah") ?: 1
+        val ayat = arguments?.getInt("ayat") ?: 1
+        val total = arguments?.getInt("total") ?: ayat
+        val latin = arguments?.getString("latin") ?: ""
+        val arab = arguments?.getString("arab") ?: ""
+        val latinTeks = arguments?.getString("latinTeks") ?: ""
+        val arti = arguments?.getString("arti") ?: ""
+
+        root.addView(ctx.backBar("KEMBALI") {
+            parentFragmentManager.popBackStack()
+        })
+        val hero = ctx.heroCard()
+        hero.transitionName = "tafsir_ayat"
+        hero.addView(ctx.eyebrow("Tafsir Kemenag • $latin $surah:$ayat"))
+        hero.addView(ctx.arabText(arab, ReadingSettings.arabSize(ctx)).apply {
+            if (ReadingSettings.tajwid(ctx))
+                text = ReadingSettings.tajwidColorize(ctx, arab)
+            layoutParams = LinearLayout.LayoutParams(-1, -2)
+                .apply { topMargin = ctx.dp(14) }
+        })
+        if (latinTeks.isNotBlank()) hero.addView(TextView(ctx).apply {
+            text = latinTeks; textSize = 14.5f; setLineSpacing(0f, 1.6f)
+            typeface = Typeface.create("sans-serif", Typeface.ITALIC)
+            setTextColor(ctx.color(R.color.accent))
+            layoutParams = LinearLayout.LayoutParams(-1, -2)
+                .apply { topMargin = ctx.dp(16) }
+        })
+        if (arti.isNotBlank()) hero.addView(TextView(ctx).apply {
+            text = arti; textSize = 15.5f; setLineSpacing(0f, 1.65f)
+            setTextColor(ctx.color(R.color.text))
+            layoutParams = LinearLayout.LayoutParams(-1, -2)
+                .apply { topMargin = ctx.dp(10) }
+        })
+        root.addView(hero)
+
+        val card = ctx.card()
+        card.inner.setPadding(ctx.dp(22), ctx.dp(22), ctx.dp(22), ctx.dp(22))
+        val isiBox = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+        }
+        isiBox.addView(ctx.sub("Memuat tafsir…"))
+        card.addView(isiBox)
+        root.addView(card)
+
+        lifecycleScope.launch {
+            val teks = withContext(Dispatchers.IO) {
+                runCatching { Repository(ctx).tafsirAyat(surah, ayat) }
+                    .getOrDefault("")
+            }
+            isiBox.clear()
+            if (teks.isBlank()) {
+                isiBox.addView(ctx.sub(
+                    "Tafsir belum bisa dimuat. Periksa koneksi, " +
+                        "kembali lalu ketuk lagi."))
+            } else {
+                // Paragraf berjarak lega, stagger halus
+                teks.split(Regex("\\n{2,}|(?<=\\.)\\s+(?=[A-Z])"))
+                    .map { it.trim() }.filter { it.isNotBlank() }
+                    .forEachIndexed { pi, p ->
+                        isiBox.addView(TextView(ctx).apply {
+                            text = p; textSize = 16f
+                            setLineSpacing(0f, 1.85f)
+                            setTextColor(ctx.color(R.color.text))
+                            layoutParams = LinearLayout.LayoutParams(-1, -2)
+                                .apply {
+                                    if (pi > 0) topMargin = ctx.dp(18)
+                                }
+                            alpha = 0f
+                            translationY = ctx.dp(14).toFloat()
+                            animate().alpha(1f).translationY(0f)
+                                .setStartDelay(60L + pi * 60L)
+                                .setDuration(360)
+                                .setInterpolator(
+                                    android.view.animation
+                                        .DecelerateInterpolator())
+                                .start()
+                        })
+                    }
+            }
+        }
+
+        val nav = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(-1, -2)
+                .apply { topMargin = ctx.dp(6) }
+        }
+        fun navBtn(label: String, target: Int, enabled: Boolean) =
+            NoorButton(ctx, label, NoorButtonStyle.TONAL) {
+                // Ayat tetangga: ambil teksnya dari data offline/online
+                lifecycleScope.launch {
+                    val a = withContext(Dispatchers.IO) {
+                        runCatching {
+                            Repository(ctx).ayatList(surah).second
+                                .firstOrNull { it.nomor == target }
+                        }.getOrNull()
+                    }
+                    if (a != null) {
+                        act.push(newInstance(
+                            surah, target, total, latin,
+                            a.arab, a.latin, a.arti))
+                    }
+                }
+            }.apply {
+                isEnabled = enabled
+                alpha = if (enabled) 1f else 0.35f
+                layoutParams = LinearLayout.LayoutParams(0, ctx.dp(54), 1f)
+            }
+        nav.addView(navBtn("‹ Ayat Sebelumnya", ayat - 1, ayat > 1).apply {
+            (layoutParams as LinearLayout.LayoutParams).rightMargin = ctx.dp(5)
+        })
+        nav.addView(navBtn("Ayat Berikutnya ›", ayat + 1, ayat < total).apply {
+            (layoutParams as LinearLayout.LayoutParams).leftMargin = ctx.dp(5)
+        })
+        root.addView(nav)
         return view
     }
 }

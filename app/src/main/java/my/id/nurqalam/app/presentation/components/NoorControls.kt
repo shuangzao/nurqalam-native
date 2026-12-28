@@ -441,3 +441,65 @@ class NoorStepper(
         plusBtn.alpha = if (value >= max) 0.35f else 1f
     }
 }
+
+// ── Slider custom Noor: label + nilai di atas, slider emas full width ────
+// Label tidak pernah tertutup kontrol (baris vertikal, bukan horizontal).
+class NoorSlider(
+    ctx: Context,
+    label: String,
+    initialValue: Int,
+    min: Int,
+    max: Int,
+    private val onChange: (Int) -> Unit = {}
+) : LinearLayout(ctx) {
+
+    private val valueView: TextView
+
+    init {
+        orientation = VERTICAL
+        layoutParams = LayoutParams(-1, -2)
+        setPadding(0, ctx.dp(10), 0, ctx.dp(2))
+        valueView = TextView(ctx).apply {
+            text = "$initialValue"; textSize = 14.5f
+            fontFeatureSettings = "tnum"
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(ctx.color(R.color.accent))
+        }
+        addView(LinearLayout(ctx).apply {
+            orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LayoutParams(-1, -2)
+            addView(TextView(ctx).apply {
+                text = label; textSize = 14.5f
+                setTextColor(ctx.color(R.color.text))
+                layoutParams = LayoutParams(0, -2, 1f)
+            })
+            addView(valueView)
+        })
+        addView(com.google.android.material.slider.Slider(ctx).apply {
+            valueFrom = min.toFloat(); valueTo = max.toFloat()
+            stepSize = 1f
+            value = initialValue.coerceIn(min, max).toFloat()
+            trackActiveTintList = ColorStateList.valueOf(ctx.color(R.color.accent))
+            trackInactiveTintList = ColorStateList.valueOf(ctx.color(R.color.surface2))
+            thumbTintList = ColorStateList.valueOf(ctx.color(R.color.accent))
+            haloTintList = ColorStateList.valueOf(0x33D6B25E)
+            trackHeight = ctx.dp(5)
+            thumbRadius = ctx.dp(11)
+            layoutParams = LayoutParams(-1, ctx.dp(48))
+            contentDescription = label
+            // Geser slider jangan ditelan scroll sheet
+            setOnTouchListener { v, e ->
+                v.parent?.requestDisallowInterceptTouchEvent(true)
+                if (e.action == android.view.MotionEvent.ACTION_UP ||
+                    e.action == android.view.MotionEvent.ACTION_CANCEL) {
+                    v.parent?.requestDisallowInterceptTouchEvent(false)
+                }
+                false
+            }
+            addOnChangeListener { _, v, fromUser ->
+                valueView.text = "${v.toInt()}"
+                if (fromUser) onChange(v.toInt())
+            }
+        })
+    }
+}

@@ -29,7 +29,7 @@ class NoorProgress(ctx: Context, max: Int = 100) : FrameLayout(ctx) {
         set(v) { field = v.coerceIn(0, max); paint(animate = true) }
 
     init {
-        background = ctx.noorBg(R.color.surface2, 999)
+        background = ctx.noorBg(0x2EFFFFFF, 999) // track tembus: nyambung bg emerald/gelap
         layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(6))
         fill = View(ctx).apply {
             background = ctx.noorBg(R.color.accent, 999)

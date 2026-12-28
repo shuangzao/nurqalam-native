@@ -607,8 +607,8 @@ class TrackerFragment : Fragment() {
                                 background = ctx.noorBg(
                                     when {
                                         c == 5 -> R.color.accent
-                                        c > 0 -> R.color.emerald
-                                        else -> R.color.surface2
+                                        c > 0 -> 0xFF7FBF9F.toInt()
+                                        else -> 0x33FFFFFF
                                     }, 999,
                                     if (mundur == 0) R.color.accent else null)
                                 layoutParams = LinearLayout.LayoutParams(

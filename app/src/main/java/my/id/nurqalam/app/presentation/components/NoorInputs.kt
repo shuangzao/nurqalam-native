@@ -31,8 +31,11 @@ fun Context.noorBg(
 ): GradientDrawable = GradientDrawable().apply {
     shape = GradientDrawable.RECTANGLE
     cornerRadius = dp(radiusDp).toFloat()
-    setColor(color(fill))
-    if (stroke != null) setStroke(dp(strokeDp), color(stroke))
+    // fill/stroke boleh resource R.color (0x7f…) atau warna mentah ARGB
+    // (0xFF…) — warna mentah jangan dilempar ke getColor (crash NotFound).
+    fun resolve(c: Int) = if ((c ushr 24) == 0x7f) color(c) else c
+    setColor(resolve(fill))
+    if (stroke != null) setStroke(dp(strokeDp), resolve(stroke))
 }
 
 /**
