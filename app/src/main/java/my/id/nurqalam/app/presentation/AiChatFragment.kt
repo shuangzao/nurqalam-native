@@ -766,7 +766,10 @@ class AiChatFragment : Fragment() {
                 setTextColor(ctx.color(R.color.muted))
             })
             addView(TextView(ctx).apply {
-                text = "$openLabel  ›"; textSize = 12.5f
+                text = openLabel; textSize = 12.5f; gravity = Gravity.CENTER
+                setCompoundDrawablesWithIntrinsicBounds(0, 0, R.drawable.ic_lucide_chevron_right, 0)
+                compoundDrawablePadding = ctx.dp(4)
+                compoundDrawableTintList = android.content.res.ColorStateList.valueOf(ctx.color(R.color.on_pill))
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 setTextColor(ctx.color(R.color.on_pill))
                 background = ctx.noorBg(R.color.pill, 999)
