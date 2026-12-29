@@ -36,6 +36,12 @@ class QuranFragment : Fragment() {
         val root = view.findViewById<LinearLayout>(R.id.root)
         val ctx = requireContext(); val act = requireActivity() as MainActivity
 
+        root.addView(ctx.aaHeaderRow {
+            ReadingSettings.showSheet(ctx, "Al-Qur'an") {
+                parentFragmentManager.beginTransaction()
+                    .replace(R.id.container, QuranFragment()).commit()
+            }
+        })
         root.addView(ctx.pageHeader(
             "Al-Qur'anul Karim", "Al-Qur'an",
             "114 surah • Arab, latin & terjemahan Kemenag", R.drawable.ic3d2_quran
@@ -265,7 +271,15 @@ class SurahFragment : Fragment() {
         val nomor = arguments?.getInt("nomor") ?: 1
         val startAyat = arguments?.getInt("ayat") ?: 1
 
-        root.addView(ctx.backBar("AL-QUR'AN") { parentFragmentManager.popBackStack() })
+        root.addView(ctx.backBar("AL-QUR'AN",
+            { parentFragmentManager.popBackStack() }) {
+            ReadingSettings.showSheet(ctx, "Al-Qur'an") {
+                parentFragmentManager.beginTransaction()
+                    .replace(R.id.container,
+                        SurahFragment.newInstance(nomor, startAyat))
+                    .commit()
+            }
+        })
         val headBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
         headBox.addView(ctx.skeleton(120))
         root.addView(headBox)
@@ -491,23 +505,10 @@ class SurahFragment : Fragment() {
                             .apply { topMargin = ctx.dp(12) }
                     }
                 )
-                // Pengaturan visual Arab global (semua fitur)
-                headBox.addView(
-                    my.id.nurqalam.app.presentation.components.NoorButton(
-                        ctx, "Aa  Pengaturan Visual Arab",
-                        my.id.nurqalam.app.presentation.components.NoorButtonStyle.TONAL
-                    ) {
-                        ReadingSettings.showSheet(ctx, "Al-Qur'an") {
-                            parentFragmentManager.beginTransaction()
-                                .replace(R.id.container,
-                                    SurahFragment.newInstance(nomor, startAyat))
-                                .commit()
-                        }
-                    }.apply {
-                        layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(52))
-                            .apply { topMargin = ctx.dp(12); bottomMargin = ctx.dp(16) }
-                    }
-                )
+                // Jarak bawah tombol putar semua
+                headBox.addView(View(ctx).apply {
+                    layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(16))
+                })
                 // ── Unduh audio surah ini (offline, progres + stop) ──────
                 val dlCard = ctx.card().apply {
                     inner.setPadding(ctx.dp(20), ctx.dp(18), ctx.dp(20), ctx.dp(18))
@@ -947,8 +948,14 @@ class TafsirFragment : Fragment() {
         val latinTeks = arguments?.getString("latinTeks") ?: ""
         val arti = arguments?.getString("arti") ?: ""
 
-        root.addView(ctx.backBar("KEMBALI") {
-            parentFragmentManager.popBackStack()
+        root.addView(ctx.backBar("KEMBALI",
+            { parentFragmentManager.popBackStack() }) {
+            ReadingSettings.showSheet(ctx, "tafsir", arab, latinTeks, arti) {
+                parentFragmentManager.beginTransaction()
+                    .replace(R.id.container, newInstance(
+                        surah, ayat, total, latin, arab, latinTeks, arti))
+                    .commit()
+            }
         })
         val hero = ctx.heroCard()
         hero.transitionName = "tafsir_ayat"
@@ -975,18 +982,6 @@ class TafsirFragment : Fragment() {
                 .apply { topMargin = ctx.dp(10) }
         })
         root.addView(hero)
-        root.addView(NoorButton(ctx, "Aa  Pengaturan Visual Arab",
-            NoorButtonStyle.TONAL) {
-            ReadingSettings.showSheet(ctx, "tafsir", arab, latinTeks, arti) {
-                parentFragmentManager.beginTransaction()
-                    .replace(R.id.container, newInstance(
-                        surah, ayat, total, latin, arab, latinTeks, arti))
-                    .commit()
-            }
-        }.apply {
-            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(50))
-                .apply { topMargin = ctx.dp(12); bottomMargin = ctx.dp(12) }
-        })
 
         val card = ctx.card()
         card.inner.setPadding(ctx.dp(22), ctx.dp(22), ctx.dp(22), ctx.dp(22))
