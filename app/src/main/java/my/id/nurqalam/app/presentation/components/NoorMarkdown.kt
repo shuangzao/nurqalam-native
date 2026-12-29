@@ -395,8 +395,9 @@ private fun Context.appendPlain(out: SpannableStringBuilder, s: String) {
         if (m.range.first > pos) out.append(s.substring(pos, m.range.first))
         val start = out.length
         out.append(m.value.trim())
-        out.span(ArabicSpan(arabTypeface()), start)
-        out.span(RelativeSizeSpan(1.35f), start)
+        out.span(ArabicSpan(my.id.nurqalam.app.presentation.ReadingSettings.typeface(this)), start)
+        out.span(RelativeSizeSpan(
+            1.35f * my.id.nurqalam.app.presentation.ReadingSettings.arabSize(this) / 29f), start)
         out.span(ForegroundColorSpan(color(R.color.accent)), start)
         pos = m.range.last + 1
     }
