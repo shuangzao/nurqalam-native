@@ -32,6 +32,12 @@ class DzikirFragment : Fragment() {
         val root = view.findViewById<LinearLayout>(R.id.root)
         val ctx = requireContext(); val repo = Repository(ctx)
 
+        root.addView(ctx.aaHeaderRow {
+            ReadingSettings.showSheet(ctx, "dzikir") {
+                parentFragmentManager.beginTransaction()
+                    .replace(R.id.container, DzikirFragment()).commit()
+            }
+        })
         root.addView(ctx.pageHeader(
             "Tasbih Digital", "Dzikir",
             "Ketuk lingkaran untuk menghitung", R.drawable.ic3d2_dzikir
@@ -58,24 +64,6 @@ class DzikirFragment : Fragment() {
             setTextColor(ctx.color(R.color.accent))
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ctx.dp(22) }
         }
-        root.addView(ctx.tonalButton("Aa  Pengaturan Visual Arab") {
-            ReadingSettings.showSheet(ctx, "dzikir",
-                bacaan[index].second, bacaan[index].first, "") {
-                arab.textSize = ReadingSettings.scaledArab(ctx, 36f)
-                arab.typeface = ReadingSettings.typeface(ctx)
-                arab.setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
-                arab.text = if (ReadingSettings.tajwid(ctx))
-                    ReadingSettings.tajwidColorize(ctx, bacaan[index].second)
-                else bacaan[index].second
-                latin.textSize = ReadingSettings.scaledLatin(ctx, 16f)
-                latin.setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
-                latin.visibility = if (ReadingSettings.showLatin(ctx))
-                    View.VISIBLE else View.GONE
-            }
-        }.apply {
-            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(50))
-                .apply { bottomMargin = ctx.dp(10) }
-        })
         root.addView(arab); root.addView(latin)
 
         // ── Lingkaran hitung ─────────────────────────────────────────────
