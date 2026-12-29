@@ -1155,24 +1155,16 @@ class TentangSurahFragment : Fragment() {
             { parentFragmentManager.popBackStack() }) {
             ReadingSettings.showSheet(ctx, "Tentang Surah") {}
         })
-        val hero = ctx.heroCard().apply { transitionName = "tentang_surah" }
-        hero.addView(TextView(ctx).apply {
+        val hero = inflater.inflate(
+            R.layout.layout_tentang_surah_hero, root, false)
+        hero.findViewById<TextView>(R.id.tentang_nama_arab).apply {
             text = nama; textSize = ReadingSettings.scaledArab(ctx, 40f)
-            gravity = Gravity.CENTER; typeface = ReadingSettings.typeface(ctx)
+            typeface = ReadingSettings.typeface(ctx)
             setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
-            setTextColor(ctx.color(R.color.text))
-        })
-        hero.addView(TextView(ctx).apply {
-            text = latin; textSize = 22f; gravity = Gravity.CENTER
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setTextColor(ctx.color(R.color.text))
-        })
-        hero.addView(TextView(ctx).apply {
-            text = "$arti • $ayat ayat • $turun"; textSize = 13.5f
-            gravity = Gravity.CENTER; setTextColor(ctx.color(R.color.muted))
-            layoutParams = LinearLayout.LayoutParams(-1, -2)
-                .apply { topMargin = ctx.dp(5) }
-        })
+        }
+        hero.findViewById<TextView>(R.id.tentang_latin).text = latin
+        hero.findViewById<TextView>(R.id.tentang_meta).text =
+            "$arti • $ayat ayat • $turun"
         root.addView(hero)
         // Isi panjang dibangun frame berikutnya agar transisi mulai dulu.
         val box = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
