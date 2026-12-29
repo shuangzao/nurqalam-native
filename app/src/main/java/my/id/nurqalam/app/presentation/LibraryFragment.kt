@@ -50,7 +50,7 @@ private fun <T : View> inflateLib(ctx: Context, layout: Int, parent: ViewGroup? 
 
 fun Fragment.scrollRoot(inflater: LayoutInflater, container: ViewGroup?): Pair<View, LinearLayout> {
     val view = inflater.inflate(R.layout.fragment_more, container, false)
-    return view to view.findViewById(R.id.root)
+    return view to view.findViewById(R.id.content_root)
 }
 
 private fun LinearLayout.menuRow(icon: Int, judul: String, desc: String, onClick: () -> Unit) {

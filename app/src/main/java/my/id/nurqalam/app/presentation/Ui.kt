@@ -47,10 +47,12 @@ private fun Context.inflateUi(res: Int): View =
     LayoutInflater.from(this).inflate(res, null, false)
 
 /**
- * Lepaskan view dari parent bila masih menempel. FragmentManager
- * melempar IllegalStateException "child already has a parent" saat
- * onCreateView mengembalikan view yang sudah punya parent (terbukti
- * di tab Dzikir, Sentry + Robolectric).
+ * Lepaskan view dari parent bila masih menempel.
+ * Akar crash Sentry "child already has a parent" (s/d v2.6.1):
+ * id "root" pada LinearLayout di dalam ScrollView membuat
+ * binding.root menunjuk anak itu, bukan ScrollView-nya. Semua id
+ * itu sudah diganti content_root — JANGAN beri id "root" pada view
+ * di dalam layout fragment, binding.root harus layout root utuh.
  */
 fun View.detachFromParent(): View {
     (parent as? ViewGroup)?.removeView(this)

@@ -1,8 +1,17 @@
 package my.id.nurqalam.app
 
 import android.view.ViewGroup
+import android.widget.ScrollView
+import androidx.fragment.app.Fragment
 import androidx.test.core.app.ActivityScenario
+import my.id.nurqalam.app.presentation.ContentDetailFragment
+import my.id.nurqalam.app.presentation.HaditsDetailFragment
+import my.id.nurqalam.app.presentation.HaditsFragment
+import my.id.nurqalam.app.presentation.IbadahFragment
 import my.id.nurqalam.app.presentation.MainActivity
+import my.id.nurqalam.app.presentation.PengaturanFragment
+import my.id.nurqalam.app.presentation.QiblaFragment
+import my.id.nurqalam.app.presentation.RamadhanFragment
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -64,6 +73,52 @@ class MainActivityRobolectricTest {
                 assertTrue(
                     "semua tab harus halaman berbeda: $seen",
                     seen.distinct().size == seen.size)
+            }
+        }
+    }
+
+    /**
+     * Regresi Sentry v2.6.1: layout dengan id "root" pada LinearLayout
+     * di dalam ScrollView membuat binding.root menunjuk anak itu,
+     * sehingga FragmentManager crash "child already has a parent"
+     * saat addView. Semua fragment terdampak harus bisa di-push,
+     * view-nya ScrollView utuh dan menempel di container.
+     */
+    @Test
+    fun push_previouslyCrashingFragments_noChildParentCrash() {
+        val fragments: List<() -> Fragment> = listOf(
+            { QiblaFragment() },
+            { PengaturanFragment() },
+            { HaditsFragment() },
+            { HaditsDetailFragment.newInstance(
+                my.id.nurqalam.app.data.Repository.HadithItem(
+                    "Bukhari", 1, "arab", "arti")) },
+            { ContentDetailFragment.newInstance("Judul", "arab", "isi") },
+            { IbadahFragment() },
+            { RamadhanFragment() }
+        )
+        for (make in fragments) {
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                ShadowLooper.idleMainLooper()
+                scenario.onActivity { activity ->
+                    val f = make()
+                    activity.push(f)
+                    ShadowLooper.idleMainLooper()
+                    activity.supportFragmentManager
+                        .executePendingTransactions()
+                    val container = activity.findViewById<ViewGroup>(
+                        R.id.container)
+                    assertTrue(
+                        "${f.javaClass.simpleName} tidak added",
+                        f.isAdded)
+                    assertTrue(
+                        "${f.javaClass.simpleName} view bukan ScrollView: " +
+                            "${f.view?.javaClass?.simpleName}",
+                        f.view is ScrollView)
+                    assertEquals(
+                        "${f.javaClass.simpleName} parent bukan container",
+                        container, f.view?.parent)
+                }
             }
         }
     }

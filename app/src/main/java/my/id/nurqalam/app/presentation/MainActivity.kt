@@ -86,6 +86,25 @@ class MainActivity : AppCompatActivity() {
             currentFragment = supportFragmentManager.fragments
                 .lastOrNull { it.isVisible } ?: currentFragment
         }
+        // Pengaman Sentry "child already has a parent" (masih crash di
+        // v2.6.1, 18:24 WIB): akar masalahnya id "root" pada LinearLayout
+        // di dalam ScrollView membuat binding.root menunjuk anak itu,
+        // bukan ScrollView-nya, lalu FragmentManager gagal addView.
+        // Id sudah diganti content_root; callback ini jaring pengaman
+        // terakhir: view fragment yang terlanjur punya parent lain
+        // dilepas dulu sebelum FragmentManager menambahkannya ke
+        // container, supaya tidak pernah force-close lagi.
+        supportFragmentManager.registerFragmentLifecycleCallbacks(
+            object : androidx.fragment.app.FragmentManager.FragmentLifecycleCallbacks() {
+                override fun onFragmentViewCreated(
+                    fm: androidx.fragment.app.FragmentManager,
+                    f: Fragment, v: View, savedInstanceState: Bundle?
+                ) {
+                    val parent = v.parent as? android.view.ViewGroup
+                    if (parent != null && parent.id != R.id.container)
+                        parent.removeView(v)
+                }
+            }, true)
         buildBottomNav()
         if (savedInstanceState != null) {
             // Rotasi/process death: fragment pulih otomatis bisa tumpang

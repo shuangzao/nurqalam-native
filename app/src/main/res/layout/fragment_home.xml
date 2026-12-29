@@ -4,5 +4,5 @@
     android:background="@color/bg" android:fillViewport="true"
     android:scrollbars="none" android:overScrollMode="never"
     android:clipToPadding="false">
-<LinearLayout android:id="@+id/root" android:layout_width="match_parent"
+<LinearLayout android:id="@+id/content_root" android:layout_width="match_parent"
     android:layout_height="wrap_content" android:orientation="vertical"/></ScrollView>
