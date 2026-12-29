@@ -116,36 +116,79 @@ object AiModule {
         }
     }
 
+    /** Pesan error aman untuk user: tanpa IP, port, host, atau exception mentah. */
+    fun humanError(error: Throwable, online: Boolean = true): String {
+        if (!online) return "Kamu sedang offline. Sambungkan internet, lalu coba lagi."
+        val safe = error.message.orEmpty()
+        if (safe.startsWith("Terlalu banyak pertanyaan") ||
+            safe.startsWith("Layanan AI") ||
+            safe.startsWith("AI belum bisa menjawab") ||
+            safe.startsWith("Jawaban AI kosong")
+        ) return safe
+        return when (error) {
+            is java.net.SocketTimeoutException ->
+                "Koneksi ke Nura terlalu lama. Periksa internet, lalu coba lagi."
+            is java.net.UnknownHostException,
+            is java.net.ConnectException,
+            is java.net.NoRouteToHostException,
+            is javax.net.ssl.SSLException,
+            is java.io.IOException ->
+                "Koneksi ke Nura terputus. Periksa internet, lalu coba lagi."
+            else -> "Nura belum bisa menjawab. Coba lagi sebentar."
+        }
+    }
+
     fun chat(ctx: Context, messages: List<Pair<String, String>>): String {
         val body = JSONObject().put("messages", JSONArray().apply {
             messages.forEach { (role, content) ->
                 put(JSONObject().put("role", role).put("content", content))
             }
         }).toString()
-        val c = URL(WORKER_URL).openConnection() as HttpURLConnection
-        c.requestMethod = "POST"
-        c.connectTimeout = 20000; c.readTimeout = 90000
-        c.doOutput = true
-        c.setRequestProperty("Content-Type", "application/json")
-        c.setRequestProperty("X-Device-Id", deviceId(ctx))
-        c.setRequestProperty("User-Agent", "NurQalam/2.4")
-        c.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
-        val raw = (if (c.responseCode in 200..299) c.inputStream else c.errorStream)
-            ?.bufferedReader()?.use { it.readText() } ?: ""
-        if (c.responseCode !in 200..299) {
-            throw IllegalStateException(
-                when (c.responseCode) {
-                    429 -> "Terlalu banyak pertanyaan. Tunggu sebentar, lalu coba lagi."
-                    503 -> "Layanan AI sedang tidak aktif. Coba lagi nanti."
-                    else -> "AI belum bisa menjawab (server ${c.responseCode}). Coba lagi."
+        // Idempotency key sama untuk retry otomatis satu pertanyaan.
+        val requestId = UUID.randomUUID().toString()
+        var lastError: Exception? = null
+        for (attempt in 0 until 3) {
+            try {
+                val c = URL(WORKER_URL).openConnection() as HttpURLConnection
+                c.requestMethod = "POST"
+                c.connectTimeout = 10000; c.readTimeout = 75000
+                c.doOutput = true
+                c.setRequestProperty("Content-Type", "application/json")
+                c.setRequestProperty("X-Device-Id", deviceId(ctx))
+                c.setRequestProperty("X-Request-Id", requestId)
+                c.setRequestProperty("Connection", "keep-alive")
+                c.setRequestProperty("User-Agent", "NurQalam/2.5")
+                c.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+                val code = c.responseCode
+                val raw = (if (code in 200..299) c.inputStream else c.errorStream)
+                    ?.bufferedReader()?.use { it.readText() } ?: ""
+                if (code !in 200..299) {
+                    val failure = IllegalStateException(
+                        when (code) {
+                            429 -> "Terlalu banyak pertanyaan. Tunggu sebentar, lalu coba lagi."
+                            503 -> "Layanan AI sedang sibuk. Coba lagi sebentar."
+                            else -> "AI belum bisa menjawab. Coba lagi sebentar."
+                        }
+                    )
+                    if (code in listOf(502, 503, 504) && attempt < 2) {
+                        lastError = failure
+                        Thread.sleep(if (attempt == 0) 600 else 1400)
+                        continue
+                    }
+                    throw failure
                 }
-            )
+                val content = JSONObject(raw).optJSONArray("choices")
+                    ?.optJSONObject(0)?.optJSONObject("message")?.optString("content")
+                    ?.trim().orEmpty()
+                check(content.isNotBlank()) { "Jawaban AI kosong. Coba lagi." }
+                return content
+            } catch (e: java.io.IOException) {
+                lastError = e
+                if (attempt >= 2) throw e
+                Thread.sleep(if (attempt == 0) 600 else 1400)
+            }
         }
-        val content = JSONObject(raw).optJSONArray("choices")
-            ?.optJSONObject(0)?.optJSONObject("message")?.optString("content")
-            ?.trim().orEmpty()
-        check(content.isNotBlank()) { "Jawaban AI kosong. Coba lagi." }
-        return content
+        throw lastError ?: IllegalStateException("AI belum bisa menjawab. Coba lagi sebentar.")
     }
 
     // ── Riwayat chat tersimpan lokal ────────────────────────────────────
