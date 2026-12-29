@@ -175,16 +175,19 @@ fun cleanGlyphs(s: String): String = s
     .replace("ﷺ", "shallallahu 'alaihi wasallam")
     .replace(Regex("[ \\t]{2,}"), " ")
 
-fun Context.arabText(text: String, size: Float = 28f): TextView = TextView(this).apply {
-    this.text = if (ReadingSettings.tajwid(this))
-        ReadingSettings.tajwidColorize(this, text) else text
-    textSize = ReadingSettings.scaledArab(this, size); gravity = Gravity.END
-    typeface = ReadingSettings.typeface(this)
+fun Context.arabText(text: String, size: Float = 28f): TextView {
+    val ctx = this
+    return TextView(ctx).apply {
+    this.text = if (ReadingSettings.tajwid(ctx))
+        ReadingSettings.tajwidColorize(ctx, text) else text
+    textSize = ReadingSettings.scaledArab(ctx, size); gravity = Gravity.END
+    typeface = ReadingSettings.typeface(ctx)
     includeFontPadding = true
-    setLineSpacing(0f, ReadingSettings.lineHeight(this))
+    setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
     setTextColor(color(R.color.text))
     layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
         topMargin = dp(6); bottomMargin = dp(6)
+    }
     }
 }
 
