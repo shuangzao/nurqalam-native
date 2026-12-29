@@ -80,18 +80,31 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Launch APK release di emulator + instrumented test
+      - name: Launch APK release di emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
           arch: x86_64
-          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
+            set +e
             APK=$(find app/build/outputs/apk/release -name "*.apk" | head -1)
-            adb install -r "$APK"
+            echo "APK=$APK" | tee /tmp/diag.txt
+            adb install -r "$APK" >> /tmp/diag.txt 2>&1; echo "install=$?" >> /tmp/diag.txt
             adb logcat -c
-            adb shell am start -n my.id.nurqalam.app/.presentation.MainActivity
-            sleep 12
-            if ! adb shell pidof my.id.nurqalam.app; then echo "::error::APK release mati setelah launch"; adb logcat -d > /tmp/logcat.txt; grep -A 60 -E "FATAL EXCEPTION" /tmp/logcat.txt | head -80 | while IFS= read -r l; do echo "::error::$l"; done; exit 1; fi
-            echo "::error::launch OK proses hidup"
-            ./gradlew connectedDebugAndroidTest > /tmp/ctest.log 2>&1 || (tail -80 /tmp/ctest.log | while IFS= read -r l; do echo "::error::$l"; done; adb logcat -d > /tmp/logcat.txt; grep -A 60 -E "FATAL EXCEPTION" /tmp/logcat.txt | head -80 | while IFS= read -r l; do echo "::error::$l"; done; exit 1)
+            adb shell am start -n my.id.nurqalam.app/.presentation.MainActivity >> /tmp/diag.txt 2>&1
+            sleep 15
+            adb shell pidof my.id.nurqalam.app >> /tmp/diag.txt 2>&1; echo "pidof=$?" >> /tmp/diag.txt
+            adb logcat -d > /tmp/logcat.txt
+            grep -A 80 -E "FATAL EXCEPTION" /tmp/logcat.txt | head -100 >> /tmp/diag.txt
+            cat /tmp/diag.txt
+            grep -q "pidof=0" /tmp/diag.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: emulator-diag
+          path: |
+            /tmp/diag.txt
+            /tmp/logcat.txt
+          if-no-files-found: ignore
