@@ -60,6 +60,18 @@ class NurQalamApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // WorkManager: jangan bergantung auto-init provider saja.
+        // getInstance() melempar IllegalStateException bila belum
+        // terinisialisasi (terbukti di Robolectric; di HP provider
+        // bisa tertunda) dan menjatuhkan Pengaturan/popup aset.
+        runCatching { androidx.work.WorkManager.getInstance(this) }
+            .onFailure {
+                runCatching {
+                    androidx.work.WorkManager.initialize(
+                        this,
+                        androidx.work.Configuration.Builder().build())
+                }
+            }
         // Crash dialog ditampilkan MainActivity lewat checkCrash()
     }
 
