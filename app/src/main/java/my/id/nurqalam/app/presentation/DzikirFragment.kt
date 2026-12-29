@@ -42,16 +42,40 @@ class DzikirFragment : Fragment() {
         var target = if (repo.intGet("dzikir_target", 33) == 100) 100 else 33
 
         val arab = TextView(ctx).apply {
-            textSize = 36f; gravity = Gravity.CENTER; typeface = ctx.arabTypeface(); setLineSpacing(0f, 1.28f)
+            textSize = ReadingSettings.scaledArab(ctx, 36f)
+            gravity = Gravity.CENTER; typeface = ReadingSettings.typeface(ctx)
+            setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
             setTextColor(ctx.color(R.color.text))
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(6) }
         }
         val latin = TextView(ctx).apply {
-            textSize = 16f; gravity = Gravity.CENTER
+            textSize = ReadingSettings.scaledLatin(ctx, 16f)
+            gravity = Gravity.CENTER
+            visibility = if (ReadingSettings.showLatin(ctx))
+                View.VISIBLE else View.GONE
+            setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
             typeface = Typeface.create("sans-serif", Typeface.ITALIC)
             setTextColor(ctx.color(R.color.accent))
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ctx.dp(22) }
         }
+        root.addView(ctx.tonalButton("Aa  Pengaturan Visual Arab") {
+            ReadingSettings.showSheet(ctx, "dzikir",
+                bacaan[index].second, bacaan[index].first, "") {
+                arab.textSize = ReadingSettings.scaledArab(ctx, 36f)
+                arab.typeface = ReadingSettings.typeface(ctx)
+                arab.setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
+                arab.text = if (ReadingSettings.tajwid(ctx))
+                    ReadingSettings.tajwidColorize(ctx, bacaan[index].second)
+                else bacaan[index].second
+                latin.textSize = ReadingSettings.scaledLatin(ctx, 16f)
+                latin.setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
+                latin.visibility = if (ReadingSettings.showLatin(ctx))
+                    View.VISIBLE else View.GONE
+            }
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(50))
+                .apply { bottomMargin = ctx.dp(10) }
+        })
         root.addView(arab); root.addView(latin)
 
         // ── Lingkaran hitung ─────────────────────────────────────────────
@@ -81,7 +105,9 @@ class DzikirFragment : Fragment() {
         root.addView(circle)
 
         fun render(pop: Boolean = false) {
-            arab.text = bacaan[index].second
+            arab.text = if (ReadingSettings.tajwid(ctx))
+                ReadingSettings.tajwidColorize(ctx, bacaan[index].second)
+            else bacaan[index].second
             latin.text = bacaan[index].first
             counter.text = count.toString()
             val pct = if (target > 0) count * 100 / target else 0
@@ -185,14 +211,19 @@ class DzikirFragment : Fragment() {
                 addView(LinearLayout(ctx).apply {
                     orientation = LinearLayout.VERTICAL
                     layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-                    addView(TextView(ctx).apply {
-                        text = latinText; textSize = 16f
+                    if (ReadingSettings.showLatin(ctx)) addView(TextView(ctx).apply {
+                        text = latinText
+                        textSize = ReadingSettings.scaledLatin(ctx, 16f)
                         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                         setTextColor(ctx.color(if (i == index) R.color.accent else R.color.text))
                     })
                 })
                 addView(TextView(ctx).apply {
-                    text = arabText; textSize = 20f
+                    text = if (ReadingSettings.tajwid(ctx))
+                        ReadingSettings.tajwidColorize(ctx, arabText) else arabText
+                    textSize = ReadingSettings.scaledArab(ctx, 20f)
+                    typeface = ReadingSettings.typeface(ctx)
+                    setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
                     setTextColor(ctx.color(R.color.muted))
                 })
                 if (i == index) addView(TextView(ctx).apply {
