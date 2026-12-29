@@ -401,7 +401,16 @@ class HaditsFragment : Fragment() {
     private fun hadithCard(h: Repository.HadithItem): View {
         val ctx = requireContext()
         val repo = Repository(ctx)
-        val card = ctx.card()
+        val card = ctx.card().apply {
+            isClickable = true; pressScale()
+            setOnClickListener {
+                (requireActivity() as MainActivity).pushShared(
+                    ContentDetailFragment.newInstance(
+                        "HR. ${h.kitab} No. ${h.nomor}", h.arab, h.arti,
+                        h.kategori),
+                    this, "content_detail")
+            }
+        }
         val favKey = "hadits_fav_${h.kitab}_${h.nomor}"
         card.addView(LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
