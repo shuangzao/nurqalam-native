@@ -46,6 +46,7 @@ import java.io.FileOutputStream
  * bagikan sebagai gambar quote bagus untuk WA/sosmed.
  */
 class HaditsFragment : Fragment() {
+    private var rerenderVisual: () -> Unit = {}
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
     ): View {
@@ -55,7 +56,10 @@ class HaditsFragment : Fragment() {
         val ctx = requireContext()
         val act = requireActivity() as MainActivity
         val repo = Repository(ctx)
-        root.addView(ctx.backBar("KEMBALI") { parentFragmentManager.popBackStack() })
+        root.addView(ctx.backBar("KEMBALI",
+            { parentFragmentManager.popBackStack() }) {
+            ReadingSettings.showSheet(ctx, "hadits") { rerenderVisual() }
+        })
         root.addView(ctx.pageHeader(
             "Al-Qur'an & Hadits", "Hadits",
             "9 kitab • Arab & terjemahan • offline sesudah diunduh",
@@ -133,13 +137,6 @@ class HaditsFragment : Fragment() {
         var kategori = "Semua"
         var query = ""
         var tampil = 15
-        var rerenderVisual: () -> Unit = {}
-        contentBox.addView(ctx.tonalButton("Aa  Pengaturan Visual Arab") {
-            ReadingSettings.showSheet(ctx, "hadits") { rerenderVisual() }
-        }.apply {
-            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(50))
-                .apply { bottomMargin = ctx.dp(12) }
-        })
 
         // Hadits acak hari ini — tampilan buku lipatan Islami:
         // dua halaman + garis lipatan tengah + ornamen emas.
@@ -652,7 +649,15 @@ class HaditsDetailFragment : Fragment() {
         val nomor = arguments?.getInt("nomor") ?: 0
         val arab = arguments?.getString("arab") ?: ""
         val arti = arguments?.getString("arti") ?: ""
-        root.addView(ctx.backBar("KEMBALI") { parentFragmentManager.popBackStack() })
+        root.addView(ctx.backBar("KEMBALI",
+            { parentFragmentManager.popBackStack() }) {
+            ReadingSettings.showSheet(ctx, "hadits", arab, "", arti) {
+                parentFragmentManager.beginTransaction()
+                    .replace(R.id.container, newInstance(
+                        Repository.HadithItem(kitab, nomor, arab, arti)))
+                    .commit()
+            }
+        })
         val hero = ctx.heroCard()
         hero.transitionName = "hadits_pilihan"
         hero.addView(ctx.eyebrow("HR. $kitab No. $nomor").apply { gravity = Gravity.CENTER })
@@ -685,17 +690,6 @@ class HaditsDetailFragment : Fragment() {
                 .apply { topMargin = ctx.dp(14) }
         })
         root.addView(hero)
-        root.addView(ctx.tonalButton("Aa  Pengaturan Visual Arab") {
-            ReadingSettings.showSheet(ctx, "hadits", arab, "", arti) {
-                parentFragmentManager.beginTransaction()
-                    .replace(R.id.container, newInstance(
-                        Repository.HadithItem(kitab, nomor, arab, arti)))
-                    .commit()
-            }
-        }.apply {
-            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(50))
-                .apply { topMargin = ctx.dp(12); bottomMargin = ctx.dp(12) }
-        })
         // Dibuka dari sitasi/card AI: hero ter-highlight dengan pulse
         hero.scaleX = 0.985f; hero.scaleY = 0.985f; hero.alpha = 0.6f
         hero.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(500)
