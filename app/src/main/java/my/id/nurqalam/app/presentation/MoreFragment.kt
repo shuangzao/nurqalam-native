@@ -525,7 +525,7 @@ class MoreFragment : Fragment() {
             addMoreListRow(inflater, binding.kategoriContainer,
                 k.icon, k.title, k.desc, k.open)
         }
-        return binding.root
+        return binding.root.detachFromParent()
     }
 }
 

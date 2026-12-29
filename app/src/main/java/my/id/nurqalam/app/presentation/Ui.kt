@@ -46,6 +46,17 @@ fun Context.color(id: Int) = ContextCompat.getColor(this, id)
 private fun Context.inflateUi(res: Int): View =
     LayoutInflater.from(this).inflate(res, null, false)
 
+/**
+ * Lepaskan view dari parent bila masih menempel. FragmentManager
+ * melempar IllegalStateException "child already has a parent" saat
+ * onCreateView mengembalikan view yang sudah punya parent (terbukti
+ * di tab Dzikir, Sentry + Robolectric).
+ */
+fun View.detachFromParent(): View {
+    (parent as? ViewGroup)?.removeView(this)
+    return this
+}
+
 private var stagger = 0
 fun View.riseIn() {
     val delay = (stagger++ % 8) * 45L

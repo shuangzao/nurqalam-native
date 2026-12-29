@@ -202,6 +202,6 @@ class DzikirFragment : Fragment() {
             list.addView(row.root)
         }
         render()
-        return binding.root
+        return binding.root.detachFromParent()
     }
 }
