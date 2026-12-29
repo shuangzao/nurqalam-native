@@ -6,7 +6,7 @@
     android:id="@+id/radio_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#0B0F0D"
+    android:background="#04120D"
     android:transitionName="radio_player">
 
     <LinearLayout
@@ -325,7 +325,7 @@
                 android:layout_width="68dp"
                 android:layout_height="68dp"
                 android:background="@drawable/bg_circle"
-                android:backgroundTint="#FFFFFF"
+                android:backgroundTint="@color/accent"
                 android:clickable="true"
                 android:contentDescription="Putar atau jeda"
                 android:focusable="true">

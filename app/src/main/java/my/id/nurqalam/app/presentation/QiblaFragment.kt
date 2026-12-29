@@ -32,6 +32,11 @@ class QiblaFragment : Fragment(), SensorEventListener {
         val view = inflater.inflate(R.layout.fragment_more, container, false)
         val root = view.findViewById<LinearLayout>(R.id.root)
         val ctx = requireContext()
+        root.addView(android.widget.ImageView(ctx).apply {
+            setImageResource(R.drawable.hero_isya); scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+            alpha = 0.85f
+            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(190)).apply { bottomMargin = ctx.dp(14) }
+        })
         root.addView(ctx.backBar("KEMBALI", { parentFragmentManager.popBackStack() }))
         root.addView(ctx.pageHeader("Kompas", "Arah Kiblat", null, R.drawable.ic3d2_kiblat))
         // Hitung bearing ke Ka'bah dari lokasi terakhir / bawaan Sumedang
@@ -54,7 +59,10 @@ class QiblaFragment : Fragment(), SensorEventListener {
         }
         root.addView(compass)
         label = TextView(ctx).apply {
-            textSize = 17f; gravity = Gravity.CENTER
+            textSize = 15f; gravity = Gravity.CENTER
+            setBackgroundResource(R.drawable.bg_chip_pill)
+            setPadding(ctx.dp(18), ctx.dp(13), ctx.dp(18), ctx.dp(13))
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(4) }
             setTextColor(ContextCompat.getColor(ctx, R.color.text))
         }
         root.addView(label)

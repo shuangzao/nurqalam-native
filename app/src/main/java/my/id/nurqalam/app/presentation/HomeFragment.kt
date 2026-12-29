@@ -141,10 +141,14 @@ class HomeFragment : Fragment() {
                 act.push(RamadhanFragment())
             })
             add(Triple(R.drawable.ic_ref_doa, "Doa") { act.push(DoaFragment()) })
+            add(Triple(R.drawable.ic3d3_hadits, "Hadits") { act.push(HaditsFragment()) })
+            add(Triple(R.drawable.ic3d2_radio, "Murottal") { act.push(RadioFragment()) })
+            add(Triple(R.drawable.ic3d2_zakat, "Zakat") { act.push(ZakatFragment()) })
         }
         val tileIds = listOf(
             R.id.home_quick_0, R.id.home_quick_1, R.id.home_quick_2,
-            R.id.home_quick_3, R.id.home_quick_4
+            R.id.home_quick_3, R.id.home_quick_4, R.id.home_quick_5,
+            R.id.home_quick_6, R.id.home_quick_7
         )
         view.findViewById<View>(R.id.home_quick_header)
             .findViewById<View>(R.id.home_section_action).apply {

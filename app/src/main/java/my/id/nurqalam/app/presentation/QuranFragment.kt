@@ -40,6 +40,11 @@ class QuranFragment : Fragment() {
         val root = view.findViewById<LinearLayout>(R.id.root)
         val ctx = requireContext(); val act = requireActivity() as MainActivity
 
+        root.addView(android.widget.ImageView(ctx).apply {
+            setImageResource(R.drawable.hero_isya); scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+            alpha = 0.85f
+            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(170)).apply { bottomMargin = ctx.dp(14) }
+        })
         root.addView(ctx.aaHeaderRow {
             ReadingSettings.showSheet(ctx, "Al-Qur'an") {
                 (activity as? MainActivity)?.refreshFragment(

@@ -137,6 +137,11 @@ class RamadhanFragment : Fragment() {
         }
 
         val headBox = ctx.sectionBox(topDp = 14, bottomDp = 20)
+        headBox.addView(android.widget.ImageView(ctx).apply {
+            setImageResource(R.drawable.hero_isya); scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+            alpha = 0.85f
+            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(170)).apply { bottomMargin = ctx.dp(14) }
+        })
         headBox.addView(ctx.pageHeader(
             "Bulan Suci", "Ramadhan",
             "Puasa, tarawih, khatam, sedekah & amal — tersimpan di HP kamu",
