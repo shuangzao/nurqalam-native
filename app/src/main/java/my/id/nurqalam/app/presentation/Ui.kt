@@ -248,7 +248,8 @@ fun Context.aaHeaderRow(onAa: () -> Unit): LinearLayout =
 fun Context.backBar(
     label: String,
     onBack: () -> Unit,
-    onAa: (() -> Unit)? = null
+    onAa: (() -> Unit)? = null,
+    extraActions: List<View> = emptyList()
 ): LinearLayout =
     LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
@@ -273,6 +274,11 @@ fun Context.backBar(
             layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
                 .apply { leftMargin = dp(14) }
         })
+        extraActions.forEach { action ->
+            addView(action.apply {
+                (layoutParams as? LinearLayout.LayoutParams)?.rightMargin = dp(8)
+            })
+        }
         if (onAa != null) addView(aaButton(onAa))
     }
 
@@ -311,10 +317,10 @@ class M3Card(ctx: Context) : MaterialCardView(ctx) {
 
 fun Context.card(): M3Card = M3Card(this)
 
-// Emerald gradient hero card (prayer / ramadhan).
+// Hero card netral Threads dark; aksen hanya teks/ikon/progress.
 fun Context.heroCard(): M3Card = M3Card(this).apply {
     setCardBackgroundColor(android.graphics.Color.TRANSPARENT)
-    strokeColor = color(R.color.emerald)
+    strokeColor = color(R.color.hairline)
     inner.background = ContextCompat.getDrawable(context, R.drawable.bg_hero)
     inner.setPadding(dp(20), dp(18), dp(20), dp(18))
 }

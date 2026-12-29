@@ -61,7 +61,7 @@ class QuranFragment : Fragment() {
         basmalah.addView(TextView(ctx).apply {
             text = "Dengan nama Allah Yang Maha Pengasih, Maha Penyayang"
             textSize = 13f; gravity = Gravity.CENTER
-            setTextColor(0xFFBFE3D2.toInt())
+            setTextColor(ctx.color(R.color.muted))
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(6) }
         })
         root.addView(basmalah)
@@ -338,15 +338,59 @@ class SurahFragment : Fragment() {
         val nomor = arguments?.getInt("nomor") ?: 1
         val startAyat = arguments?.getInt("ayat") ?: 1
 
-        root.addView(ctx.backBar("AL-QUR'AN",
-            { parentFragmentManager.popBackStack() }) {
-            ReadingSettings.showSheet(ctx, "Al-Qur'an") {
-                parentFragmentManager.beginTransaction()
-                    .replace(R.id.container,
-                        SurahFragment.newInstance(nomor, startAyat))
-                    .commit()
+        // Aksi compact kanan atas sejajar Aa: putar semua, unduh
+        // (ring progress -> ceklis), info Tentang Surah.
+        var headerPlayAction: () -> Unit = {}
+        var headerDownloadAction: () -> Unit = {}
+        var headerInfoAction: (View) -> Unit = {}
+        fun headerBtn(icon: Int, desc: String, gold: Boolean = false,
+                      onTap: (View) -> Unit): FrameLayout =
+            FrameLayout(ctx).apply {
+                setBackgroundResource(
+                    if (gold) R.drawable.bg_circle_accent else R.drawable.bg_circle)
+                isClickable = true; isFocusable = true; pressScale()
+                contentDescription = desc
+                layoutParams = LinearLayout.LayoutParams(ctx.dp(44), ctx.dp(44))
+                addView(ImageView(ctx).apply {
+                    setImageResource(icon)
+                    setColorFilter(ctx.color(
+                        if (gold) R.color.on_accent else R.color.accent))
+                    layoutParams = FrameLayout.LayoutParams(
+                        ctx.dp(20), ctx.dp(20), Gravity.CENTER)
+                })
+                setOnClickListener { onTap(this) }
             }
-        })
+        val headerPlay = headerBtn(R.drawable.ic_lucide_play,
+            "Putar semua ayat", gold = true) { headerPlayAction() }
+        val downloadRing = DownloadRingView(ctx)
+        val headerDownload = FrameLayout(ctx).apply {
+            setBackgroundResource(R.drawable.bg_circle)
+            isClickable = true; isFocusable = true; pressScale()
+            contentDescription = "Unduh audio surah ini"
+            layoutParams = LinearLayout.LayoutParams(ctx.dp(44), ctx.dp(44))
+            addView(downloadRing, FrameLayout.LayoutParams(-1, -1))
+            addView(ImageView(ctx).apply {
+                setImageResource(R.drawable.ic_lucide_download)
+                setColorFilter(ctx.color(R.color.accent))
+                layoutParams = FrameLayout.LayoutParams(
+                    ctx.dp(19), ctx.dp(19), Gravity.CENTER)
+            })
+            setOnClickListener { headerDownloadAction() }
+        }
+        val headerDownloadIcon = headerDownload.getChildAt(1) as ImageView
+        val headerInfo = headerBtn(R.drawable.ic_lucide_info,
+            "Tentang surah ini") { headerInfoAction(it) }
+        root.addView(ctx.backBar("AL-QUR'AN",
+            { parentFragmentManager.popBackStack() },
+            onAa = {
+                ReadingSettings.showSheet(ctx, "Al-Qur'an") {
+                    parentFragmentManager.beginTransaction()
+                        .replace(R.id.container,
+                            SurahFragment.newInstance(nomor, startAyat))
+                        .commit()
+                }
+            },
+            extraActions = listOf(headerPlay, headerDownload, headerInfo)))
         val headBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
         headBox.addView(ctx.skeleton(120))
         root.addView(headBox)
@@ -537,12 +581,12 @@ class SurahFragment : Fragment() {
                 headBox.clear()
                 val hero = ctx.heroCard()
                 hero.addView(TextView(ctx).apply {
-                    text = surah.nama; textSize = ReadingSettings.scaledArab(ctx, 38f); gravity = Gravity.CENTER
+                    text = surah.nama; textSize = ReadingSettings.scaledArab(ctx, 32f); gravity = Gravity.CENTER
                     typeface = ReadingSettings.typeface(ctx)
                     setLineSpacing(0f, ReadingSettings.lineHeight(ctx)); setTextColor(ctx.color(R.color.text))
                 })
                 hero.addView(TextView(ctx).apply {
-                    text = surah.latin; textSize = 21f; gravity = Gravity.CENTER
+                    text = surah.latin; textSize = 19f; gravity = Gravity.CENTER
                     typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                     setTextColor(ctx.color(R.color.text))
                 })
@@ -550,74 +594,24 @@ class SurahFragment : Fragment() {
                     text = "${surah.arti} • ${surah.ayat} ayat • ${surah.turun}" +
                         if (startAyat > 1) " • mulai ayat $startAyat" else ""
                     textSize = 13f; gravity = Gravity.CENTER
-                    setTextColor(0xFFBFE3D2.toInt())
+                    setTextColor(ctx.color(R.color.muted))
                     layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(4) }
                 })
                 status = TextView(ctx).apply {
                     text = "Murottal per ayat, otomatis pindah & menyorot ayat aktif"
                     textSize = 12.5f; gravity = Gravity.CENTER
-                    setTextColor(0xFFBFE3D2.toInt())
+                    setTextColor(ctx.color(R.color.muted))
                     layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
-                        topMargin = ctx.dp(12); bottomMargin = ctx.dp(8)
+                        topMargin = ctx.dp(7); bottomMargin = ctx.dp(2)
                     }
                 }
                 hero.addView(status)
                 headBox.addView(hero)
-                // Putar semua ayat dari atas
-                headBox.addView(
-                    my.id.nurqalam.app.presentation.components.NoorButton(
-                        ctx, "▶  Putar Semua Ayat"
-                    ) { playAt(0) }.apply {
-                        layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(54))
-                            .apply { topMargin = ctx.dp(12) }
-                    }
-                )
-                // Jarak bawah tombol putar semua
-                headBox.addView(View(ctx).apply {
-                    layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(16))
-                })
-                // ── Unduh audio surah ini (offline, progres + stop) ──────
-                val dlCard = ctx.card().apply {
-                    inner.setPadding(ctx.dp(20), ctx.dp(18), ctx.dp(20), ctx.dp(18))
+                headerPlayAction = { playAt(0) }
+                headerInfoAction = { infoBtn ->
+                    act.pushShared(TentangSurahFragment.newInstance(surah.nomor),
+                        infoBtn, "tentang_surah")
                 }
-                dlCard.addView(LinearLayout(ctx).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER_VERTICAL
-                    addView(ImageView(ctx).apply {
-                        setImageResource(R.drawable.ic_lucide_download)
-                        setColorFilter(ctx.color(R.color.accent))
-                        layoutParams = LinearLayout.LayoutParams(ctx.dp(22), ctx.dp(22))
-                            .apply { rightMargin = ctx.dp(10) }
-                    })
-                    addView(LinearLayout(ctx).apply {
-                        orientation = LinearLayout.VERTICAL
-                        layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-                        addView(TextView(ctx).apply {
-                            text = "Audio Surah Ini"; textSize = 16f
-                            typeface = Typeface.create(
-                                "sans-serif-medium", Typeface.NORMAL)
-                            setTextColor(ctx.color(R.color.text))
-                        })
-                        addView(TextView(ctx).apply {
-                            text = "Unduh sekali, dengarkan offline"
-                            textSize = 12.5f
-                            setTextColor(ctx.color(R.color.muted))
-                        })
-                    })
-                })
-                val dlStatus = NoorDownloadStatus(ctx).apply {
-                    visibility = View.GONE
-                    layoutParams = LinearLayout.LayoutParams(-1, -2)
-                        .apply { topMargin = ctx.dp(12) }
-                }
-                dlCard.addView(dlStatus)
-                val dlInfo = TextView(ctx).apply {
-                    textSize = 13f; fontFeatureSettings = "tnum"
-                    setTextColor(ctx.color(R.color.muted))
-                    layoutParams = LinearLayout.LayoutParams(-1, -2)
-                        .apply { topMargin = ctx.dp(14) }
-                }
-                dlCard.addView(dlInfo)
                 var dlStop = false
                 var dlRunning = false
                 lateinit var dlBtn: NoorButton
@@ -628,21 +622,28 @@ class SurahFragment : Fragment() {
                 }
                 fun refreshDl() {
                     val n = dlCount()
-                    dlInfo.text = "$n dari ${ayat.size} ayat terunduh"
-                    dlBtn.text = when {
-                        dlRunning -> "Mengunduh…"
-                        n >= ayat.size -> "Audio Lengkap • Offline"
-                        n > 0 -> "Lanjut Unduh Audio Surah Ini"
-                        else -> "Unduh Audio Surah Ini"
+                    val fraction = n.toFloat() / ayat.size.coerceAtLeast(1)
+                    downloadRing.progress = fraction
+                    val complete = n >= ayat.size
+                    headerDownloadIcon.setImageResource(
+                        if (complete) R.drawable.ic_lucide_check
+                        else R.drawable.ic_lucide_download)
+                    headerDownloadIcon.setColorFilter(ctx.color(
+                        if (complete) R.color.green else R.color.accent))
+                    headerDownload.contentDescription = when {
+                        dlRunning -> "Mengunduh audio, $n dari ${ayat.size} ayat. Ketuk untuk stop"
+                        complete -> "Audio lengkap offline"
+                        n > 0 -> "Lanjut unduh audio, $n dari ${ayat.size} ayat"
+                        else -> "Unduh audio surah ini"
                     }
-                    dlBtn.isEnabled = !dlRunning && n < ayat.size
-                    dlStopBtn.visibility = if (dlRunning) View.VISIBLE else View.GONE
                 }
-                dlBtn = NoorButton(ctx, "Unduh Audio Surah Ini") {
-                    if (dlRunning) return@NoorButton
+                fun startDownload() {
+                    if (dlRunning) return
+                    if (dlCount() >= ayat.size) {
+                        root.snack("Audio ${surah.latin} lengkap, bisa offline")
+                        return
+                    }
                     dlRunning = true; dlStop = false
-                    dlStatus.visibility = View.VISIBLE
-                    dlStatus.reset("Menyiapkan audio ${surah.latin}…")
                     refreshDl()
                     lifecycleScope.launch {
                         var gagal = 0
@@ -658,46 +659,43 @@ class SurahFragment : Fragment() {
                                     }.isSuccess
                                 }
                                 if (!ok) gagal++
-                                val n = dlCount()
-                                dlStatus.showPercent(
-                                    n * 100f / ayat.size.coerceAtLeast(1),
-                                    "$n dari ${ayat.size} ayat",
-                                    "Mengunduh ayat ${a.nomor}" +
-                                        if (gagal > 0) " • $gagal gagal" else ""
-                                )
+                                refreshDl()
                             }
                             val n = dlCount()
-                            when {
-                                dlStop -> dlStatus.failure(
-                                    "Dihentikan • $n dari ${ayat.size} ayat. " +
-                                        "Ketuk Lanjut untuk meneruskan.")
-                                n >= ayat.size -> dlStatus.success(
-                                    "$n dari ${ayat.size} ayat",
-                                    "Audio ${surah.latin} lengkap • offline")
-                                else -> dlStatus.failure(
-                                    "$n dari ${ayat.size} ayat. " +
-                                        "Ketuk Lanjut untuk mencoba lagi.")
-                            }
+                            root.snack(when {
+                                dlStop -> "Unduhan dihentikan, $n dari ${ayat.size} ayat"
+                                n >= ayat.size -> "Audio ${surah.latin} lengkap, bisa offline"
+                                else -> "$n dari ${ayat.size} ayat terunduh, ketuk ikon untuk lanjut"
+                            })
                         } finally {
                             dlRunning = false
                             refreshDl()
                         }
                     }
-                }.apply {
-                    layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(52))
-                        .apply { topMargin = ctx.dp(16) }
                 }
-                dlCard.addView(dlBtn)
-                dlStopBtn = NoorButton(ctx, "Stop Unduh", NoorButtonStyle.TONAL) {
-                    dlStop = true
-                }.apply {
-                    visibility = View.GONE
-                    layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(48))
-                        .apply { topMargin = ctx.dp(12) }
+                fun showDownloadSheet() {
+                    val n = dlCount()
+                    val sheet = my.id.nurqalam.app.presentation.components.NoorSheet(
+                        ctx, "Audio ${surah.latin}",
+                        "$n dari ${ayat.size} ayat terunduh" +
+                            if (dlRunning) " • sedang mengunduh" else "")
+                    if (dlRunning) {
+                        sheet.primary("Stop Unduh") {
+                            dlStop = true
+                            root.snack("Menghentikan unduhan")
+                        }
+                    } else if (n < ayat.size) {
+                        sheet.primary(
+                            if (n > 0) "Lanjut Unduh" else "Unduh Audio"
+                        ) { startDownload() }
+                    }
+                    sheet.tonal("Tutup") {}.show()
                 }
-                dlCard.addView(dlStopBtn)
-                dlCard.riseIn()
-                headBox.addView(dlCard)
+                headerDownloadAction = {
+                    if (dlRunning || dlCount() in 1 until ayat.size) {
+                        showDownloadSheet()
+                    } else startDownload()
+                }
                 refreshDl()
 
                 // ── Sticky player: nempel bawah, selalu terjangkau jempol ──
@@ -816,32 +814,6 @@ class SurahFragment : Fragment() {
                         }
                         delay(250)
                     }
-                }
-
-                if (surah.deskripsi.isNotBlank()) {
-                    val about = ctx.card()
-                    about.addView(ctx.eyebrow("Tentang Surah"))
-                    val desc = TextView(ctx).apply {
-                        text = surah.deskripsi; textSize = 14f
-                        setLineSpacing(0f, 1.38f)
-                        setTextColor(ctx.color(R.color.muted))
-                        maxLines = 4
-                        ellipsize = android.text.TextUtils.TruncateAt.END
-                    }
-                    about.addView(desc)
-                    about.addView(TextView(ctx).apply {
-                        text = "Baca selengkapnya"; textSize = 13f
-                        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                        setTextColor(ctx.color(R.color.accent))
-                        setPadding(0, ctx.dp(8), 0, 0)
-                        isClickable = true; pressScale()
-                        setOnClickListener {
-                            val expand = desc.maxLines == 4
-                            desc.maxLines = if (expand) Int.MAX_VALUE else 4
-                            text = if (expand) "Tutup" else "Baca selengkapnya"
-                        }
-                    })
-                    headBox.addView(about)
                 }
 
                 // Render bertahap: 12 ayat pertama langsung, sisanya
@@ -1135,5 +1107,132 @@ class TafsirFragment : Fragment() {
         })
         root.addView(nav)
         return view
+    }
+}
+
+
+/** Tentang Surah: halaman baru shared-element dari ikon info. */
+class TentangSurahFragment : Fragment() {
+    companion object {
+        fun newInstance(nomor: Int) = TentangSurahFragment().apply {
+            arguments = Bundle().apply { putInt("nomor", nomor) }
+        }
+    }
+
+    override fun onCreateView(
+        inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
+    ): View {
+        val view = inflater.inflate(R.layout.fragment_surah, container, false)
+        val root = view.findViewById<LinearLayout>(R.id.root)
+        val ctx = requireContext()
+        val nomor = arguments?.getInt("nomor") ?: 1
+        root.addView(ctx.backBar("TENTANG SURAH",
+            { parentFragmentManager.popBackStack() }) {
+            ReadingSettings.showSheet(ctx, "Tentang Surah") {}
+        })
+        val box = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        box.addView(ctx.skeleton(170))
+        box.addView(ctx.skeleton(280))
+        root.addView(box)
+        lifecycleScope.launch {
+            try {
+                val (surah, _) = withContext(Dispatchers.IO) {
+                    Repository(ctx).ayatList(nomor)
+                }
+                if (!isAdded) return@launch
+                box.clear()
+                val hero = ctx.heroCard().apply {
+                    transitionName = "tentang_surah"
+                }
+                hero.addView(TextView(ctx).apply {
+                    text = surah.nama
+                    textSize = ReadingSettings.scaledArab(ctx, 40f)
+                    gravity = Gravity.CENTER
+                    typeface = ReadingSettings.typeface(ctx)
+                    setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
+                    setTextColor(ctx.color(R.color.text))
+                })
+                hero.addView(TextView(ctx).apply {
+                    text = surah.latin; textSize = 22f; gravity = Gravity.CENTER
+                    typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                    setTextColor(ctx.color(R.color.text))
+                })
+                hero.addView(TextView(ctx).apply {
+                    text = "${surah.arti} • ${surah.ayat} ayat • ${surah.turun}"
+                    textSize = 13.5f; gravity = Gravity.CENTER
+                    setTextColor(ctx.color(R.color.muted))
+                    layoutParams = LinearLayout.LayoutParams(-1, -2)
+                        .apply { topMargin = ctx.dp(5) }
+                })
+                box.addView(hero)
+                val card = ctx.card()
+                card.addView(ctx.eyebrow("Tentang Surah ${surah.latin}"))
+                card.addView(TextView(ctx).apply {
+                    text = surah.deskripsi.ifBlank {
+                        "Surah ke-${surah.nomor} dalam Al-Qur'an, " +
+                            "terdiri dari ${surah.ayat} ayat dan termasuk " +
+                            "golongan ${surah.turun}."
+                    }
+                    textSize = 15f
+                    setLineSpacing(0f, 1.45f)
+                    setTextColor(ctx.color(R.color.muted))
+                    layoutParams = LinearLayout.LayoutParams(-1, -2)
+                        .apply { topMargin = ctx.dp(8) }
+                })
+                box.addView(card)
+                val meta = ctx.card()
+                meta.addView(ctx.row("Nomor surah", "${surah.nomor}"))
+                meta.addView(ctx.hairline())
+                meta.addView(ctx.row("Nama latin", surah.latin))
+                meta.addView(ctx.hairline())
+                meta.addView(ctx.row("Arti", surah.arti))
+                meta.addView(ctx.hairline())
+                meta.addView(ctx.row("Jumlah ayat", "${surah.ayat} ayat"))
+                meta.addView(ctx.hairline())
+                meta.addView(ctx.row("Turun di", surah.turun))
+                box.addView(meta)
+                box.addView(View(ctx).apply {
+                    layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(110))
+                })
+            } catch (e: Exception) {
+                box.clear()
+                box.addView(ctx.sub("Tentang surah belum bisa dimuat. Coba lagi."))
+            }
+        }
+        return view
+    }
+}
+
+/** Ring progress unduhan mengelilingi ikon unduh di header surah. */
+private class DownloadRingView(context: android.content.Context) : View(context) {
+    var progress: Float = 0f
+        set(v) { field = v.coerceIn(0f, 1f); invalidate() }
+
+    private val track = android.graphics.Paint(
+        android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        style = android.graphics.Paint.Style.STROKE
+        strokeCap = android.graphics.Paint.Cap.ROUND
+    }
+    private val arc = android.graphics.Paint(
+        android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        style = android.graphics.Paint.Style.STROKE
+        strokeCap = android.graphics.Paint.Cap.ROUND
+    }
+
+    override fun onDraw(canvas: android.graphics.Canvas) {
+        super.onDraw(canvas)
+        val density = resources.displayMetrics.density
+        val inset = 2.2f * density
+        val rect = android.graphics.RectF(inset, inset, width - inset, height - inset)
+        track.strokeWidth = 2.4f * density
+        track.color = android.graphics.Color.argb(70, 214, 178, 94)
+        canvas.drawArc(rect, 0f, 360f, false, track)
+        if (progress > 0f) {
+            arc.strokeWidth = 2.8f * density
+            arc.color = if (progress >= 1f)
+                android.graphics.Color.rgb(61, 214, 140)
+            else android.graphics.Color.rgb(214, 178, 94)
+            canvas.drawArc(rect, -90f, 360f * progress, false, arc)
+        }
     }
 }

@@ -116,7 +116,7 @@ private fun Context.heroBig(text: String, size: Float = 30f) = TextView(this).ap
 
 private fun Context.heroSub(text: String) = TextView(this).apply {
     this.text = text; textSize = 13f; setLineSpacing(0f, 1.32f)
-    setTextColor(0xFFBFE3D2.toInt())
+    setTextColor(ctx.color(R.color.muted))
     layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) }
 }
 
@@ -172,7 +172,7 @@ class RamadhanFragment : Fragment() {
                     })
                     addView(TextView(ctx).apply {
                         text = label; textSize = 12.5f; maxLines = 1
-                        setTextColor(0xFFBFE3D2.toInt())
+                        setTextColor(ctx.color(R.color.muted))
                         layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
                             topMargin = ctx.dp(2)
                         }

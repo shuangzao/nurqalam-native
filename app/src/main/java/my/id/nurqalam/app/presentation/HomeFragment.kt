@@ -532,13 +532,13 @@ class HomeFragment : Fragment() {
                     hero.addView(TextView(ctx).apply {
                         text = "jam : menit : detik lagi"
                         textSize = 12f; gravity = Gravity.CENTER
-                        setTextColor(0xFFBFE3D2.toInt())
+                        setTextColor(ctx.color(R.color.muted))
                         layoutParams = LinearLayout.LayoutParams(-1, -2)
                             .apply { topMargin = ctx.dp(6) }
                     })
                     val statusBuka = TextView(ctx).apply {
                         textSize = 13.5f; gravity = Gravity.CENTER
-                        setTextColor(0xFFBFE3D2.toInt())
+                        setTextColor(ctx.color(R.color.muted))
                         layoutParams = LinearLayout.LayoutParams(-1, -2)
                             .apply { topMargin = ctx.dp(14) }
                     }
@@ -556,7 +556,7 @@ class HomeFragment : Fragment() {
                             addView(TextView(ctx).apply {
                                 text = "Imsak $imsak"; textSize = 12f
                                 fontFeatureSettings = "tnum"
-                                setTextColor(0xFFBFE3D2.toInt())
+                                setTextColor(ctx.color(R.color.muted))
                                 layoutParams = LinearLayout.LayoutParams(
                                     0, -2, 1f)
                             })
@@ -564,7 +564,7 @@ class HomeFragment : Fragment() {
                                 text = "Maghrib $maghrib"; textSize = 12f
                                 fontFeatureSettings = "tnum"
                                 gravity = Gravity.END
-                                setTextColor(0xFFBFE3D2.toInt())
+                                setTextColor(ctx.color(R.color.muted))
                                 layoutParams = LinearLayout.LayoutParams(
                                     0, -2, 1f)
                             })

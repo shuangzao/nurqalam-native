@@ -253,7 +253,7 @@ class HaditsFragment : Fragment() {
             text = "Ketuk untuk baca lengkap ›"; textSize = 12.5f
             gravity = Gravity.CENTER
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setTextColor(0xFFBFE3D2.toInt())
+            setTextColor(ctx.color(R.color.muted))
             layoutParams = LinearLayout.LayoutParams(-1, -2)
                 .apply { topMargin = ctx.dp(10) }
         })

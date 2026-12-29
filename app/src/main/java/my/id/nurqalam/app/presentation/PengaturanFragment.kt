@@ -235,7 +235,7 @@ class PengaturanFragment : Fragment() {
                 orientation = LinearLayout.VERTICAL
                 background = android.graphics.drawable.GradientDrawable(
                     android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
-                    intArrayOf(ctx.color(R.color.emerald_deep),
+                    intArrayOf(ctx.color(R.color.surface),
                         ctx.color(R.color.surface2))
                 ).apply {
                     cornerRadius = ctx.dp(16).toFloat()
@@ -359,7 +359,7 @@ class PengaturanFragment : Fragment() {
                 gravity = Gravity.CENTER_VERTICAL
                 // Artwork + equalizer overlay
                 addView(android.widget.FrameLayout(ctx).apply {
-                    background = ctx.noorBg(R.color.emerald, 12)
+                    background = ctx.noorBg(R.color.surface2, 12, R.color.hairline)
                     clipToOutline = true
                     outlineProvider = object : android.view.ViewOutlineProvider() {
                         override fun getOutline(v: View,

@@ -599,7 +599,7 @@ class TrackerFragment : Fragment() {
                 hero.addView(bigCount)
                 val heroSub = TextView(ctx).apply {
                     textSize = 13.5f; gravity = Gravity.CENTER
-                    setTextColor(0xFFBFE3D2.toInt())
+                    setTextColor(ctx.color(R.color.muted))
                     layoutParams = LinearLayout.LayoutParams(-1, -2)
                         .apply { bottomMargin = ctx.dp(14) }
                 }
@@ -709,7 +709,7 @@ class TrackerFragment : Fragment() {
                 hero.addView(sisaView)
                 hero.addView(TextView(ctx).apply {
                     text = "hari lagi"; textSize = 14f; gravity = Gravity.CENTER
-                    setTextColor(0xFFBFE3D2.toInt())
+                    setTextColor(ctx.color(R.color.muted))
                     layoutParams = LinearLayout.LayoutParams(-1, -2)
                         .apply { bottomMargin = ctx.dp(14) }
                 })
@@ -720,7 +720,7 @@ class TrackerFragment : Fragment() {
                 val persenView = TextView(ctx).apply {
                     textSize = 13f; gravity = Gravity.CENTER
                     fontFeatureSettings = "tnum"
-                    setTextColor(0xFFBFE3D2.toInt())
+                    setTextColor(ctx.color(R.color.muted))
                     layoutParams = LinearLayout.LayoutParams(-1, -2)
                         .apply { topMargin = ctx.dp(8) }
                 }
@@ -976,7 +976,7 @@ class KuisFragment : Fragment() {
                 text = "Skor $skor dari ${soalList.size} soal • +$xp XP"
                 textSize = 16f; gravity = Gravity.CENTER
                 fontFeatureSettings = "tnum"
-                setTextColor(0xFFBFE3D2.toInt())
+                setTextColor(ctx.color(R.color.muted))
                 layoutParams = LinearLayout.LayoutParams(-1, -2)
                     .apply { topMargin = ctx.dp(6) }
             })
@@ -1325,7 +1325,7 @@ class RadioFragment : Fragment() {
         val heroSub = TextView(ctx).apply {
             text = "Tetap memutar di latar • kontrol dari notifikasi kayak Spotify"
             textSize = 13f; gravity = Gravity.CENTER
-            setTextColor(0xFFBFE3D2.toInt())
+            setTextColor(ctx.color(R.color.muted))
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(4) }
         }
         hero.addView(heroSub)
@@ -1793,7 +1793,7 @@ class AsmaFragment : Fragment() {
             visibility = if (ReadingSettings.showArti(ctx))
                 View.VISIBLE else View.GONE
             setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
-            setTextColor(0xFFBFE3D2.toInt())
+            setTextColor(ctx.color(R.color.muted))
             layoutParams = LinearLayout.LayoutParams(-1, -2)
                 .apply { topMargin = ctx.dp(4) }
         }
@@ -2028,7 +2028,7 @@ class KalenderFragment : Fragment() {
         hero.addView(heroTanggal)
         val heroSub = TextView(ctx).apply {
             textSize = 14f; gravity = Gravity.CENTER
-            setTextColor(0xFFBFE3D2.toInt())
+            setTextColor(ctx.color(R.color.muted))
             layoutParams = LinearLayout.LayoutParams(-1, -2)
                 .apply { topMargin = ctx.dp(4) }
         }
@@ -2365,7 +2365,7 @@ class HajiChecklistFragment : Fragment() {
         val ringkasView = TextView(ctx).apply {
             textSize = 13f; gravity = Gravity.CENTER
             fontFeatureSettings = "tnum"
-            setTextColor(0xFFBFE3D2.toInt())
+            setTextColor(ctx.color(R.color.muted))
             layoutParams = LinearLayout.LayoutParams(-1, -2)
                 .apply { topMargin = ctx.dp(8) }
         }
@@ -2500,7 +2500,7 @@ class GuideDetailFragment : Fragment() {
         })
         hero.addView(TextView(ctx).apply {
             text = guide.desc; textSize = 14f; setLineSpacing(0f, 1.38f)
-            setTextColor(0xFFBFE3D2.toInt())
+            setTextColor(ctx.color(R.color.muted))
             layoutParams = LinearLayout.LayoutParams(-1, -2)
                 .apply { topMargin = ctx.dp(6) }
         })
