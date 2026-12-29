@@ -54,8 +54,11 @@ fun View.riseIn() {
 fun View.pressScale() {
     setOnTouchListener { v, e ->
         when (e.actionMasked) {
-            MotionEvent.ACTION_DOWN ->
-                v.animate().cancel(); v.animate().scaleX(0.965f).scaleY(0.965f).setDuration(90).withLayer().start()
+            MotionEvent.ACTION_DOWN -> {
+                v.animate().cancel()
+                v.animate().scaleX(0.965f).scaleY(0.965f)
+                    .setDuration(90).withLayer().start()
+            }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL ->
                 v.animate().scaleX(1f).scaleY(1f).setDuration(220)
                     .setInterpolator(android.view.animation.OvershootInterpolator(1.6f)).withLayer().start()
