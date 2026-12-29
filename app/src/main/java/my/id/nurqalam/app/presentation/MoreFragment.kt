@@ -40,7 +40,7 @@ private fun Fragment.moreScreen(
     val view = inflater.inflate(R.layout.fragment_more, container, false)
     val root = view.findViewById<LinearLayout>(R.id.root)
     val ctx = requireContext(); val act = requireActivity() as MainActivity
-    root.addView(ctx.backBar("Lainnya", { parentFragmentManager.popBackStack() }, onAa))
+    root.addView(ctx.backBar("Lainnya", { parentFragmentManager.popBackStack() }, onAa = onAa))
     root.addView(ctx.pageHeader(eyebrow, title, sub, icon))
     val box = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
     root.addView(box)
