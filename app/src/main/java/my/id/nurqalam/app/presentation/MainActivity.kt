@@ -151,21 +151,9 @@ class MainActivity : AppCompatActivity() {
                 com.microsoft.clarity.Clarity.maskView(binding.root)
             }
         }, 15000)
-        // Prewarm fragment tab saat idle: inflate berat tersebar setelah
-        // startup, klik bottom nav tinggal show (tidak lag/crash).
-        tabs.indices.filter { it != selected }.forEachIndexed { n, idx ->
-            binding.root.postDelayed({
-                runCatching {
-                    if (supportFragmentManager.isStateSaved) return@runCatching
-                    if (supportFragmentManager.backStackEntryCount > 0) return@runCatching
-                    if (tabCache[idx] != null) return@runCatching
-                    val frag = tabs[idx].make()
-                    tabCache[idx] = frag
-                    supportFragmentManager.beginTransaction()
-                        .add(R.id.container, frag).hide(frag).commitNow()
-                }.onFailure { runCatching { io.sentry.Sentry.captureException(it) } }
-            }, 6000L + n * 1500L)
-        }
+        // Fragment tab TIDAK di-prewarm dengan add+hide: di HP Dadan
+        // (v2.6.0) klik bottom nav tidak pindah halaman. Fragment tab
+        // dibuat saat pertama diklik, lalu di-cache hide/show.
         // Prewarm parse/index konten + Qur'an/hadits offline saat idle,
         // supaya buka fitur data besar tidak lag di main thread.
         binding.root.postDelayed({
@@ -174,6 +162,16 @@ class MainActivity : AppCompatActivity() {
                 repo.prewarmData()
             }
         }, 4000)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Cek pembaruan juga saat app kembali ke depan: versi baru yang
+        // rilis saat app di background harus memunculkan popup, bukan
+        // hanya saat cold start. Updater men-throttle + anti-duplikat.
+        if (::binding.isInitialized)
+            binding.root.postDelayed(
+                { runCatching { Updater.check(this, manual = false) } }, 800)
     }
 
     override fun onNewIntent(intent: android.content.Intent) {
@@ -218,18 +216,38 @@ class MainActivity : AppCompatActivity() {
         outState.putInt("tab", selected)
     }
 
+    private var pendingTab: Int? = null
+
     private fun selectTab(index: Int, force: Boolean = false) {
         // Klik bottom nav beruntun saat transisi/inflate fragment berat
         // membuat main thread menumpuk kerja -> lag lalu crash/ANR di HP
-        // low-end. Abaikan klik <400ms dari klik sebelumnya.
+        // low-end. Klik cepat TIDAK dibuang: klik terakhir diantre dan
+        // dijalankan setelah jeda, supaya tap pengguna tidak pernah hilang.
         val nowMs = android.os.SystemClock.uptimeMillis()
-        if (!force && nowMs - lastTabClickMs < 400) return
+        if (!force && nowMs - lastTabClickMs < 350) {
+            pendingTab = index
+            binding.root.postDelayed({
+                val p = pendingTab; pendingTab = null
+                if (p != null) selectTab(p, force = true)
+            }, 360)
+            return
+        }
+        pendingTab = null
         lastTabClickMs = nowMs
         try {
             selectTabInner(index, force)
         } catch (e: Throwable) {
             runCatching { io.sentry.Sentry.captureException(e) }
             runCatching { io.sentry.Sentry.flush(3000) }
+            // Transaksi gagal: buang cache tab tujuan dan coba sekali
+            // dengan instance fragment baru, jangan diam di halaman lama.
+            runCatching {
+                tabCache.remove(index); visitedTabs.remove(index)
+                selectTabInner(index, force = true)
+            }.onFailure {
+                runCatching { io.sentry.Sentry.captureException(it) }
+                paintNav(); moveIndicator(selected, animate = true)
+            }
         }
     }
 
@@ -239,8 +257,14 @@ class MainActivity : AppCompatActivity() {
         // hide/show fragment yang belum added (force close).
         supportFragmentManager.executePendingTransactions()
         if (currentFragment != null && currentFragment !in supportFragmentManager.fragments) currentFragment = null
-        if (!force && index == selected && currentFragment != null && supportFragmentManager.backStackEntryCount == 0) {
-            // Ketuk tab aktif: ikon memantul halus, layar tidak dibuat ulang.
+        val cachedNow = tabCache[index]
+        if (!force && index == selected && cachedNow != null &&
+            currentFragment === cachedNow && cachedNow.isVisible &&
+            supportFragmentManager.backStackEntryCount == 0) {
+            // Ketuk tab aktif yang benar-benar tampil: ikon memantul,
+            // layar tidak dibuat ulang. Bila tracking desync (selected
+            // sama tapi halaman lain yang tampil), lanjut perbaiki di
+            // bawah — jangan early-return.
             bounce(itemViews[index].navIcon)
             return
         }
@@ -248,27 +272,39 @@ class MainActivity : AppCompatActivity() {
         if (supportFragmentManager.backStackEntryCount > 0) {
             supportFragmentManager.popBackStackImmediate(
                 null, androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE)
-            currentFragment = tabCache[selected]
         }
-        selected = index
-        paintNav()
-        moveIndicator(index, animate = true)
-        bounce(itemViews[index].navIcon)
         val cached = tabCache[index]
         val target = if (cached == null ||
             (index in visitedTabs && cached !in supportFragmentManager.fragments))
             tabs[index].make().also { tabCache[index] = it } else cached
-        visitedTabs += index
         val tx = supportFragmentManager.beginTransaction()
             .setReorderingAllowed(true)
             .setCustomAnimations(
                 if (forward) R.anim.slide_in_right else R.anim.slide_in_left,
                 android.R.anim.fade_out)
-        currentFragment?.let { if (it !== target && it.isAdded) tx.hide(it) }
+        // Sembunyikan SEMUA fragment lain yang added, bukan hanya
+        // currentFragment: tracking bisa desync dan halaman lama yang
+        // masih terlihat menutupi tab tujuan (klik nav tidak berubah).
+        supportFragmentManager.fragments.forEach {
+            if (it !== target && it.isAdded && !it.isHidden) tx.hide(it)
+        }
         if (target.isAdded) tx.show(target)
         else { detachFragmentView(target); tx.add(R.id.container, target) }
         tx.commitNow()
+        // Verifikasi hasil: target harus benar-benar terlihat di depan.
+        target.view?.apply {
+            visibility = View.VISIBLE
+            if (alpha < 1f) alpha = 1f
+            bringToFront()
+        }
+        // selected hanya pindah setelah transaksi berhasil, supaya
+        // klik ulang tidak diabaikan bila transaksi sempat gagal.
+        selected = index
+        visitedTabs += index
         currentFragment = target
+        paintNav()
+        moveIndicator(index, animate = true)
+        bounce(itemViews[index].navIcon)
     }
 
 

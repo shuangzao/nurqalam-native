@@ -92,11 +92,26 @@ jobs:
             adb logcat -c
             adb shell am start -n my.id.nurqalam.app/.presentation.MainActivity >> /tmp/diag.txt 2>&1
             sleep 15
+            adb shell input keyevent 4; sleep 1
+            # Tap tiap tab bottom nav (4 tab) + dump hierarchy: halaman
+            # harus benar-benar pindah, bukan hanya proses hidup.
+            SIZE=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1)
+            W=${SIZE%x*}; H=${SIZE#*x}; Y=$((H-90))
+            for i in 1 2 3 0; do
+              X=$(( W*(2*i+1)/8 ))
+              adb shell input tap $X $Y
+              sleep 3
+              adb shell uiautomator dump /sdcard/win.xml > /dev/null 2>&1
+              adb pull /sdcard/win.xml /tmp/win-$i.xml > /dev/null 2>&1
+              echo "tab=$i x=$X y=$Y" >> /tmp/diag.txt
+              grep -o 'text="[^"]*"' /tmp/win-$i.xml | sort -u | head -25 >> /tmp/diag.txt
+            done
+            grep -q 'Pilih kategori' /tmp/win-3.xml && echo "nav_lainnya=OK" >> /tmp/diag.txt || echo "nav_lainnya=GAGAL" >> /tmp/diag.txt
             adb shell pidof my.id.nurqalam.app >> /tmp/diag.txt 2>&1; echo "pidof=$?" >> /tmp/diag.txt
             adb logcat -d > /tmp/logcat.txt
             grep -A 80 -E "FATAL EXCEPTION" /tmp/logcat.txt | head -100 >> /tmp/diag.txt
             cat /tmp/diag.txt
-            grep -q "pidof=0" /tmp/diag.txt
+            grep -q "pidof=0" /tmp/diag.txt && grep -q "nav_lainnya=OK" /tmp/diag.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -69,6 +69,9 @@ class NoorSheet(ctx: Context, title: String, body: String? = null) {
     }
 
     fun cancelable(v: Boolean): NoorSheet = apply { dialog.setCancelable(v) }
+    fun onDismiss(cb: () -> Unit): NoorSheet = apply {
+        dialog.setOnDismissListener { cb() }
+    }
     fun show(): NoorSheet = apply {
         // Konten panjang (mis. daftar suara adzan) harus bisa di-scroll:
         // tinggi maks 86% layar, sheet langsung expanded supaya drag
