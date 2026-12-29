@@ -609,7 +609,7 @@ class SurahFragment : Fragment() {
                 headBox.addView(hero)
                 headerPlayAction = { playAt(0) }
                 headerInfoAction = { infoBtn ->
-                    act.pushShared(TentangSurahFragment.newInstance(surah.nomor),
+                    act.pushShared(TentangSurahFragment.newInstance(surah),
                         infoBtn, "tentang_surah")
                 }
                 var dlStop = false
@@ -620,8 +620,16 @@ class SurahFragment : Fragment() {
                     val r = Repository(ctx)
                     return ayat.count { r.cachedAyahAudio(surah.nomor, it.nomor) != null }
                 }
+                var dlCached = -1
                 fun refreshDl() {
-                    val n = dlCount()
+                    if (dlCached < 0) {
+                        lifecycleScope.launch {
+                            dlCached = withContext(Dispatchers.IO) { dlCount() }
+                            if (isAdded) refreshDl()
+                        }
+                        return
+                    }
+                    val n = dlCached
                     val fraction = n.toFloat() / ayat.size.coerceAtLeast(1)
                     downloadRing.progress = fraction
                     val complete = n >= ayat.size
@@ -1115,12 +1123,19 @@ class TafsirFragment : Fragment() {
 }
 
 
-/** Tentang Surah: halaman baru shared-element dari ikon info. */
+/** Tentang Surah: metadata diteruskan langsung, render instan tanpa
+ * parse ayat/JSON di main thread; shared-element ringan. */
 class TentangSurahFragment : Fragment() {
     companion object {
-        fun newInstance(nomor: Int) = TentangSurahFragment().apply {
-            arguments = Bundle().apply { putInt("nomor", nomor) }
-        }
+        fun newInstance(surah: my.id.nurqalam.app.domain.Surah) =
+            TentangSurahFragment().apply {
+                arguments = Bundle().apply {
+                    putInt("nomor", surah.nomor); putString("nama", surah.nama)
+                    putString("latin", surah.latin); putString("arti", surah.arti)
+                    putInt("ayat", surah.ayat); putString("turun", surah.turun)
+                    putString("deskripsi", surah.deskripsi)
+                }
+            }
     }
 
     override fun onCreateView(
@@ -1130,78 +1145,65 @@ class TentangSurahFragment : Fragment() {
         val root = view.findViewById<LinearLayout>(R.id.root)
         val ctx = requireContext()
         val nomor = arguments?.getInt("nomor") ?: 1
+        val nama = arguments?.getString("nama") ?: ""
+        val latin = arguments?.getString("latin") ?: ""
+        val arti = arguments?.getString("arti") ?: ""
+        val ayat = arguments?.getInt("ayat") ?: 0
+        val turun = arguments?.getString("turun") ?: ""
+        val deskripsi = arguments?.getString("deskripsi") ?: ""
         root.addView(ctx.backBar("TENTANG SURAH",
             { parentFragmentManager.popBackStack() }) {
             ReadingSettings.showSheet(ctx, "Tentang Surah") {}
         })
+        val hero = ctx.heroCard().apply { transitionName = "tentang_surah" }
+        hero.addView(TextView(ctx).apply {
+            text = nama; textSize = ReadingSettings.scaledArab(ctx, 40f)
+            gravity = Gravity.CENTER; typeface = ReadingSettings.typeface(ctx)
+            setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
+            setTextColor(ctx.color(R.color.text))
+        })
+        hero.addView(TextView(ctx).apply {
+            text = latin; textSize = 22f; gravity = Gravity.CENTER
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(ctx.color(R.color.text))
+        })
+        hero.addView(TextView(ctx).apply {
+            text = "$arti • $ayat ayat • $turun"; textSize = 13.5f
+            gravity = Gravity.CENTER; setTextColor(ctx.color(R.color.muted))
+            layoutParams = LinearLayout.LayoutParams(-1, -2)
+                .apply { topMargin = ctx.dp(5) }
+        })
+        root.addView(hero)
+        // Isi panjang dibangun frame berikutnya agar transisi mulai dulu.
         val box = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
-        box.addView(ctx.skeleton(170))
-        box.addView(ctx.skeleton(280))
         root.addView(box)
-        lifecycleScope.launch {
-            try {
-                val (surah, _) = withContext(Dispatchers.IO) {
-                    Repository(ctx).ayatList(nomor)
+        box.post {
+            if (!isAdded) return@post
+            val card = ctx.card()
+            card.addView(ctx.eyebrow("Tentang Surah $latin"))
+            card.addView(TextView(ctx).apply {
+                text = deskripsi.ifBlank {
+                    "Surah ke-$nomor dalam Al-Qur'an, terdiri dari $ayat ayat " +
+                        "dan termasuk golongan $turun."
                 }
-                if (!isAdded) return@launch
-                box.clear()
-                val hero = ctx.heroCard().apply {
-                    transitionName = "tentang_surah"
-                }
-                hero.addView(TextView(ctx).apply {
-                    text = surah.nama
-                    textSize = ReadingSettings.scaledArab(ctx, 40f)
-                    gravity = Gravity.CENTER
-                    typeface = ReadingSettings.typeface(ctx)
-                    setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
-                    setTextColor(ctx.color(R.color.text))
-                })
-                hero.addView(TextView(ctx).apply {
-                    text = surah.latin; textSize = 22f; gravity = Gravity.CENTER
-                    typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                    setTextColor(ctx.color(R.color.text))
-                })
-                hero.addView(TextView(ctx).apply {
-                    text = "${surah.arti} • ${surah.ayat} ayat • ${surah.turun}"
-                    textSize = 13.5f; gravity = Gravity.CENTER
-                    setTextColor(ctx.color(R.color.muted))
-                    layoutParams = LinearLayout.LayoutParams(-1, -2)
-                        .apply { topMargin = ctx.dp(5) }
-                })
-                box.addView(hero)
-                val card = ctx.card()
-                card.addView(ctx.eyebrow("Tentang Surah ${surah.latin}"))
-                card.addView(TextView(ctx).apply {
-                    text = surah.deskripsi.ifBlank {
-                        "Surah ke-${surah.nomor} dalam Al-Qur'an, " +
-                            "terdiri dari ${surah.ayat} ayat dan termasuk " +
-                            "golongan ${surah.turun}."
-                    }
-                    textSize = 15f
-                    setLineSpacing(0f, 1.45f)
-                    setTextColor(ctx.color(R.color.muted))
-                    layoutParams = LinearLayout.LayoutParams(-1, -2)
-                        .apply { topMargin = ctx.dp(8) }
-                })
-                box.addView(card)
-                val meta = ctx.card()
-                meta.addView(ctx.row("Nomor surah", "${surah.nomor}"))
-                meta.addView(ctx.hairline())
-                meta.addView(ctx.row("Nama latin", surah.latin))
-                meta.addView(ctx.hairline())
-                meta.addView(ctx.row("Arti", surah.arti))
-                meta.addView(ctx.hairline())
-                meta.addView(ctx.row("Jumlah ayat", "${surah.ayat} ayat"))
-                meta.addView(ctx.hairline())
-                meta.addView(ctx.row("Turun di", surah.turun))
-                box.addView(meta)
-                box.addView(View(ctx).apply {
-                    layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(110))
-                })
-            } catch (e: Exception) {
-                box.clear()
-                box.addView(ctx.sub("Tentang surah belum bisa dimuat. Coba lagi."))
-            }
+                textSize = 15f; setLineSpacing(0f, 1.45f)
+                setTextColor(ctx.color(R.color.muted))
+                layoutParams = LinearLayout.LayoutParams(-1, -2)
+                    .apply { topMargin = ctx.dp(8) }
+            })
+            box.addView(card)
+            val meta = ctx.card()
+            meta.addView(ctx.row("Nomor surah", "$nomor")); meta.addView(ctx.hairline())
+            meta.addView(ctx.row("Nama latin", latin)); meta.addView(ctx.hairline())
+            meta.addView(ctx.row("Arti", arti)); meta.addView(ctx.hairline())
+            meta.addView(ctx.row("Jumlah ayat", "$ayat ayat")); meta.addView(ctx.hairline())
+            meta.addView(ctx.row("Turun di", turun))
+            box.addView(meta)
+            box.addView(View(ctx).apply {
+                layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(110))
+            })
+            box.alpha = 0f; box.translationY = ctx.dp(14).toFloat()
+            box.animate().alpha(1f).translationY(0f).setDuration(320).start()
         }
         return view
     }
