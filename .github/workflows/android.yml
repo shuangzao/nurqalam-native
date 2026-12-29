@@ -88,10 +88,7 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
-            set +e
-            APK=app/build/outputs/apk/release/app-release.apk
-            echo "APK=$APK" >> /tmp/diag.txt
-            adb install -r "$APK" >> /tmp/diag.txt 2>&1; echo "install=$?" >> /tmp/diag.txt
+            adb install -r app/build/outputs/apk/release/app-release.apk > /tmp/diag.txt 2>&1; echo "install=$?" >> /tmp/diag.txt
             adb logcat -c
             adb shell am start -n my.id.nurqalam.app/.presentation.MainActivity >> /tmp/diag.txt 2>&1
             sleep 15
