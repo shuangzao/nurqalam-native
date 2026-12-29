@@ -497,9 +497,9 @@ class HomePrayerArcView : View {
         // tidak kepotong tepi, dan garis ujung berhenti di atas timeline
         // (bukan menembus/menghilang di balik glass timeline).
         val cx = w / 2f
-        val cy = h - context.dp(98).toFloat()
+        val cy = h - context.dp(76).toFloat() // ujung arc tepat di tepi atas card jadwal
         val rx = (w / 2f - context.dp(30)).coerceAtLeast(context.dp(60).toFloat())
-        val ry = (cy - context.dp(60)).coerceAtLeast(context.dp(40).toFloat())
+        val ry = (cy - context.dp(64)).coerceAtLeast(context.dp(40).toFloat())
         val rect = RectF(cx - rx, cy - ry, cx + rx, cy + ry)
         canvas.drawArc(rect, 180f, 180f, false, glowPaint)
         canvas.drawArc(rect, 180f, 180f, false, midPaint)
