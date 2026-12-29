@@ -43,9 +43,14 @@ class MainActivityRobolectricTest {
                     activity.supportFragmentManager.executePendingTransactions()
                     val visible = activity.supportFragmentManager.fragments
                         .filter { it.isVisible }
+                    val diag = activity.supportFragmentManager.fragments.joinToString {
+                        "${it.javaClass.simpleName}(added=${it.isAdded}," +
+                            "hidden=${it.isHidden},visible=${it.isVisible}," +
+                            "viewVis=${it.view?.visibility},alpha=${it.view?.alpha})"
+                    }
+                    System.out.println("TABDIAG tab=$i $diag")
                     assertEquals(
-                        "tab $i: harus tepat 1 fragment terlihat, " +
-                            "dapat ${visible.map { it.javaClass.simpleName }}",
+                        "tab $i: harus tepat 1 fragment terlihat, dapat $diag",
                         1, visible.size)
                     seen += visible[0].javaClass.simpleName
                 }

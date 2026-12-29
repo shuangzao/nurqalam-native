@@ -25,7 +25,7 @@ jobs:
           code=$?
           tail -60 build.log
           if [ $code -ne 0 ]; then
-            grep -E "^e: |error:|FAILED|What went wrong|Error:" -A2 build.log app/build/reports/lint-results-release.txt 2>/dev/null | head -120 | while IFS= read -r line; do echo "::error::$line"; done
+            grep -E "^e: |error:|FAILED|What went wrong|Error:|TABDIAG|AssertionError|tab [0-9]+:" -A2 build.log app/build/reports/lint-results-release.txt 2>/dev/null | head -120 | while IFS= read -r line; do echo "::error::$line"; done
           fi
           exit $code
         env:
@@ -111,7 +111,7 @@ jobs:
             adb logcat -d > /tmp/logcat.txt
             grep -A 80 -E "FATAL EXCEPTION" /tmp/logcat.txt | head -100 >> /tmp/diag.txt
             cat /tmp/diag.txt
-            grep -q "pidof=0" /tmp/diag.txt && grep -q "nav_lainnya=OK" /tmp/diag.txt
+            cat /tmp/diag.txt; grep -q "pidof=0" /tmp/diag.txt && grep -q "nav_lainnya=OK" /tmp/diag.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
