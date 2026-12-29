@@ -115,9 +115,9 @@ class AiChatFragment : Fragment() {
             setPadding(ctx.dp(12), ctx.dp(10), ctx.dp(12), ctx.dp(28))
         }
         scroll.addView(root)
-        root.addView(ctx.backBar("Fitur Terpisah") {
+        root.addView(ctx.backBar("Fitur Terpisah", {
             parentFragmentManager.popBackStack()
-        })
+        }))
         root.addView(ImageView(ctx).apply {
             setImageResource(R.drawable.ic3d3_ai)
             scaleType = ImageView.ScaleType.FIT_CENTER
