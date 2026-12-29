@@ -215,7 +215,38 @@ fun Context.pageHeader(eyebrowText: String, titleText: String, subText: String? 
     }
 
 // Circular back button bar for pushed screens.
-fun Context.backBar(label: String, onBack: () -> Unit): LinearLayout =
+fun Context.aaButton(onAa: () -> Unit): FrameLayout =
+    FrameLayout(this).apply {
+        setBackgroundResource(R.drawable.bg_circle)
+        isClickable = true; isFocusable = true; pressScale()
+        contentDescription = "Pengaturan visual Arab"
+        setOnClickListener { onAa() }
+        layoutParams = LinearLayout.LayoutParams(dp(44), dp(44))
+        addView(TextView(context).apply {
+            text = "Aa"; textSize = 16f; gravity = Gravity.CENTER
+            includeFontPadding = false
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(color(R.color.accent))
+            layoutParams = FrameLayout.LayoutParams(-1, -1, Gravity.CENTER)
+        })
+    }
+
+/** Baris Aa pojok kanan atas untuk halaman tab tanpa tombol kembali. */
+fun Context.aaHeaderRow(onAa: () -> Unit): LinearLayout =
+    LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL or Gravity.END
+        layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(10)
+        }
+        addView(aaButton(onAa))
+    }
+
+fun Context.backBar(
+    label: String,
+    onBack: () -> Unit,
+    onAa: (() -> Unit)? = null
+): LinearLayout =
     LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(18) }
@@ -236,8 +267,10 @@ fun Context.backBar(label: String, onBack: () -> Unit): LinearLayout =
             maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             setTextColor(color(R.color.muted))
-            layoutParams = LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(14) }
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+                .apply { leftMargin = dp(14) }
         })
+        if (onAa != null) addView(aaButton(onAa))
     }
 
 // ── Cards ─────────────────────────────────────────────────────────────────
