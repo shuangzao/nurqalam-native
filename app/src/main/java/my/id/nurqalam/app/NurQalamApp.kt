@@ -32,6 +32,8 @@ class NurQalamApp : Application() {
                 options.isAttachScreenshot = false
                 options.isAttachViewHierarchy = false
                 options.flushTimeoutMillis = 5000
+                options.isAnrEnabled = true
+                options.anrTimeoutIntervalMillis = 4000
                 options.environment = "production"
                 options.release = "my.id.nurqalam.app@" +
                     runCatching {
