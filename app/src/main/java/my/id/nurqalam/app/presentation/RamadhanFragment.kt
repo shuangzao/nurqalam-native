@@ -93,9 +93,17 @@ private fun Fragment.ramadhanScreen(
 private fun Context.heroBand(build: LinearLayout.() -> Unit): LinearLayout =
     LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        setBackgroundResource(R.drawable.bg_hero_ornament)
-        setPadding(dp(16), dp(16), dp(16), dp(16))
-        layoutParams = LinearLayout.LayoutParams(-1, -2)
+        background = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(0xD9143A2B.toInt(), 0xB30A2018.toInt(), 0xCC06170F.toInt())
+        ).apply {
+            cornerRadius = dp(24).toFloat()
+            setStroke(dp(1), 0x4DE8C476)
+        }
+        setPadding(dp(18), dp(16), dp(18), dp(16))
+        layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+            leftMargin = dp(12); rightMargin = dp(12); bottomMargin = dp(14)
+        }
         build()
         riseIn()
     }
@@ -136,18 +144,11 @@ class RamadhanFragment : Fragment() {
             return view
         }
 
-        val headBox = ctx.sectionBox(topDp = 14, bottomDp = 20)
-        headBox.addView(android.widget.ImageView(ctx).apply {
-            setImageResource(R.drawable.hero_isya); scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
-            alpha = 0.85f
-            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(170)).apply { bottomMargin = ctx.dp(14) }
-        })
-        headBox.addView(ctx.pageHeader(
-            "Bulan Suci", "Ramadhan",
+        root.addView(ctx.sceneHeader(
+            R.drawable.scene_mosque, "Bulan Suci", "Ramadhan",
             "Puasa, tarawih, khatam, sedekah & amal — tersimpan di HP kamu",
-            R.drawable.ic3d2_puasa
+            bleedDp = 0, topBleedDp = 0, heightDp = 300
         ))
-        root.addView(headBox)
 
         val puasa = repo.countDays("puasa")
         val tarawih = repo.countDays("tarawih")
@@ -166,26 +167,46 @@ class RamadhanFragment : Fragment() {
                 layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
                     topMargin = ctx.dp(10)
                 }
-                fun kolom(nilai: String, label: String) = LinearLayout(ctx).apply {
-                    orientation = LinearLayout.VERTICAL
+                fun kolom(icon: Int, nilai: String, label: String) = LinearLayout(ctx).apply {
+                    orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
                     layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+                    addView(android.widget.FrameLayout(ctx).apply {
+                        setBackgroundResource(R.drawable.bg_glass_circle)
+                        layoutParams = LinearLayout.LayoutParams(ctx.dp(52), ctx.dp(52)).apply {
+                            gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = ctx.dp(8)
+                        }
+                        addView(android.widget.ImageView(ctx).apply {
+                            setImageResource(icon)
+                            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+                            layoutParams = android.widget.FrameLayout.LayoutParams(
+                                ctx.dp(34), ctx.dp(34), Gravity.CENTER)
+                        })
+                    })
                     addView(TextView(ctx).apply {
-                        text = nilai; textSize = 30f; fontFeatureSettings = "tnum"
+                        text = nilai; textSize = 27f; gravity = Gravity.CENTER; fontFeatureSettings = "tnum"
                         letterSpacing = -0.02f; maxLines = 1
                         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                         setTextColor(ctx.color(R.color.text))
                     })
                     addView(TextView(ctx).apply {
-                        text = label; textSize = 12.5f; maxLines = 1
+                        text = label; textSize = 12f; maxLines = 1; gravity = Gravity.CENTER
                         setTextColor(ctx.color(R.color.muted))
                         layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
                             topMargin = ctx.dp(2)
                         }
                     })
                 }
-                addView(kolom("$puasa/30", "Hari puasa"))
-                addView(kolom("$tarawih/30", "Malam tarawih"))
-                addView(kolom("$juz/30", "Juz khatam"))
+                addView(kolom(R.drawable.ic3d2_puasa, "$puasa/30", "Hari puasa"))
+                addView(View(ctx).apply {
+                    setBackgroundColor(0x33E8C476)
+                    layoutParams = LinearLayout.LayoutParams(maxOf(1, ctx.dp(1) / 2), -1)
+                })
+                addView(kolom(R.drawable.ic3d2_masjid, "$tarawih/30", "Malam tarawih"))
+                addView(View(ctx).apply {
+                    setBackgroundColor(0x33E8C476)
+                    layoutParams = LinearLayout.LayoutParams(maxOf(1, ctx.dp(1) / 2), -1)
+                })
+                addView(kolom(R.drawable.ic3d2_quran, "$juz/30", "Juz khatam"))
             })
             addView(NoorProgress(ctx, max = 60).apply {
                 progress = puasa + tarawih
@@ -208,6 +229,18 @@ class RamadhanFragment : Fragment() {
         val lockCard = ctx.card()
         lockCard.addView(LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            addView(android.widget.FrameLayout(ctx).apply {
+                setBackgroundResource(R.drawable.bg_glass_circle)
+                layoutParams = LinearLayout.LayoutParams(ctx.dp(56), ctx.dp(56)).apply {
+                    rightMargin = ctx.dp(14)
+                }
+                addView(android.widget.ImageView(ctx).apply {
+                    setImageResource(R.drawable.ic3d2_masjid)
+                    scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+                    layoutParams = android.widget.FrameLayout.LayoutParams(
+                        ctx.dp(36), ctx.dp(36), Gravity.CENTER)
+                })
+            })
             addView(LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL
                 layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
@@ -237,7 +270,7 @@ class RamadhanFragment : Fragment() {
 
         // Menu 5 layar
         val menuBox = ctx.sectionBox(bottomDp = 8)
-        menuBox.addView(ctx.sectionHeader("Menu Ramadhan", "Tiap fitur layarnya sendiri"))
+        menuBox.addView(ctx.sectionHeader("Menu Ramadhan", "Fitur Islami pilihan untukmu"))
         data class MenuItem(
             val icon: Int, val title: String, val desc: String,
             val open: () -> Unit
@@ -262,10 +295,40 @@ class RamadhanFragment : Fragment() {
                 "Hari ini $amalHariIni dari ${AMAL_ITEMS.size} amal"
             ) { act.push(AmalFragment()) }
         )
-        menu.forEachIndexed { i, item ->
-            if (i > 0) menuBox.addView(ctx.hairline())
-            menuBox.addView(ctx.listRow(item.icon, item.title, item.desc, onClick = item.open))
+        val menuCard = ctx.card()
+        menuCard.orientation = LinearLayout.HORIZONTAL
+        menuCard.gravity = Gravity.CENTER_VERTICAL
+        menu.forEach { item ->
+            menuCard.addView(LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
+                isClickable = true; isFocusable = true; pressScale()
+                contentDescription = item.title
+                setOnClickListener { item.open() }
+                layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+                addView(android.widget.FrameLayout(ctx).apply {
+                    setBackgroundResource(R.drawable.bg_glass_circle)
+                    layoutParams = LinearLayout.LayoutParams(ctx.dp(52), ctx.dp(52)).apply {
+                        gravity = Gravity.CENTER_HORIZONTAL
+                    }
+                    addView(android.widget.ImageView(ctx).apply {
+                        setImageResource(item.icon)
+                        scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+                        layoutParams = android.widget.FrameLayout.LayoutParams(
+                            ctx.dp(34), ctx.dp(34), Gravity.CENTER)
+                    })
+                })
+                addView(TextView(ctx).apply {
+                    text = item.title.substringBefore(" "); textSize = 11.5f
+                    gravity = Gravity.CENTER; maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                    setTextColor(ctx.color(R.color.text))
+                    layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                        topMargin = ctx.dp(7)
+                    }
+                })
+            })
         }
+        menuBox.addView(menuCard)
         root.addView(menuBox)
 
         val footBox = ctx.sectionBox(bottomDp = 56)
