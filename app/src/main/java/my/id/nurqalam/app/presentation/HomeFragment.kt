@@ -67,16 +67,10 @@ class HomeFragment : Fragment() {
         val ctx = requireContext()
         val act = requireActivity() as MainActivity
         val repo = Repository(ctx)
-        val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-        val salam = when (hour) {
-            in 4..10 -> "Selamat pagi"
-            in 11..14 -> "Selamat siang"
-            in 15..17 -> "Selamat sore"
-            else -> "Selamat malam"
-        }
 
-        view.findViewById<TextView>(R.id.home_app_bar_title).text =
-            "NurQalam • $salam"
+        // Header persis referensi: NurQalam + tagline, salam di teks atas.
+        view.findViewById<TextView>(R.id.home_app_bar_sub).text =
+            "Teman ibadah terbaikmu ♥"
         view.findViewById<View>(R.id.home_btn_nura).bindClick {
             act.push(AiChatFragment())
         }
@@ -134,39 +128,29 @@ class HomeFragment : Fragment() {
         bindHomeSectionHeader(
             view.findViewById(R.id.home_quick_header), "Akses Cepat")
         val features = buildList {
-            add(Triple(R.drawable.ic3d2_quran, "Al-Qur'an") {
+            add(Triple(R.drawable.ic_ref_quran, "Al-Qur'an") {
                 act.push(QuranFragment())
             })
-            add(Triple(R.drawable.ic3d2_kiblat, "Kiblat") {
+            add(Triple(R.drawable.ic_ref_kiblat, "Kiblat") {
                 act.push(QiblaFragment())
             })
-            add(Triple(R.drawable.ic3d2_dzikir, "Dzikir") {
+            add(Triple(R.drawable.ic_ref_dzikir, "Dzikir") {
                 act.push(DzikirFragment())
             })
-            if (repo.ramadhanVisible())
-                add(Triple(R.drawable.ic3d2_puasa, "Ramadhan") {
-                    act.push(RamadhanFragment())
-                })
-            else
-                add(Triple(R.drawable.ic3d2_sholat, "Tracker") {
-                    act.push(TrackerFragment.newInstance("sholat"))
-                })
-            add(Triple(R.drawable.ic3d2_doa, "Doa") { act.push(DoaFragment()) })
-            add(Triple(R.drawable.ic3d2_zakat, "Zakat") {
-                act.push(ZakatFragment())
+            add(Triple(R.drawable.ic_ref_ramadhan, "Ramadhan") {
+                act.push(RamadhanFragment())
             })
-            add(Triple(R.drawable.ic3d2_radio, "Radio") {
-                act.push(RadioFragment())
-            })
-            add(Triple(R.drawable.ic3d2_buku, "Semua Fitur") {
-                act.push(LibraryFragment())
-            })
+            add(Triple(R.drawable.ic_ref_doa, "Doa") { act.push(DoaFragment()) })
         }
         val tileIds = listOf(
             R.id.home_quick_0, R.id.home_quick_1, R.id.home_quick_2,
-            R.id.home_quick_3, R.id.home_quick_4, R.id.home_quick_5,
-            R.id.home_quick_6, R.id.home_quick_7
+            R.id.home_quick_3, R.id.home_quick_4
         )
+        view.findViewById<View>(R.id.home_quick_header)
+            .findViewById<View>(R.id.home_section_action).apply {
+                visibility = View.VISIBLE
+                bindClick { act.push(LibraryFragment()) }
+            }
         features.forEachIndexed { i, (icon, label, onClick) ->
             val tile = view.findViewById<View>(tileIds[i])
             tile.contentDescription = label
@@ -290,37 +274,49 @@ class HomeFragment : Fragment() {
                 }
             }
             hero.findViewById<TextView>(R.id.home_hero_place).text = place
-            hero.findViewById<HomeMoonPhaseView>(R.id.home_hero_moon)
-                .hijriDay = day.hijri.filter { it.isDigit() }
-                    .take(2).toIntOrNull() ?: 15
             hero.findViewById<TextView>(R.id.home_hero_hijri).text = day.hijri
+            hero.findViewById<TextView>(R.id.home_hero_date).text =
+                SimpleDateFormat("EEEE, d MMMM yyyy", Locale("id", "ID"))
+                    .format(Date())
             hero.findViewById<TextView>(R.id.home_hero_label).text =
-                if (next != null)
-                    "SHOLAT BERIKUTNYA • ${next.first.uppercase()}"
-                else "JADWAL HARI INI SELESAI"
-            // Jadwal selesai: sembunyikan jam besar. Teks "—" pada 52sp
-            // terlihat seperti garis putih melayang di tengah hero.
-            hero.findViewById<TextView>(R.id.home_hero_time).apply {
-                if (next != null) text = next.second
-                else visibility = View.GONE
-            }
-            val countdown = hero.findViewById<TextView>(
-                R.id.home_hero_countdown)
-            if (next != null) viewLifecycleOwner.lifecycleScope.launch {
-                while (isAdded) {
-                    val target = Calendar.getInstance().apply {
-                        set(Calendar.HOUR_OF_DAY,
-                            next.second.split(":")[0].toInt())
-                        set(Calendar.MINUTE, next.second.split(":")[1].toInt())
-                        set(Calendar.SECOND, 0)
-                    }.timeInMillis
-                    val diff = (target - System.currentTimeMillis()) / 1000
-                    if (diff < 0) break
-                    countdown.text = "dalam %d jam %02d menit %02d detik"
-                        .format(diff / 3600, diff % 3600 / 60, diff % 60)
-                    delay(1000)
+                "Jadwal Hari Ini"
+            // Kartu countdown di bawah hero, persis referensi.
+            val cdLabel = view.findViewById<TextView>(
+                R.id.home_countdown_label)
+            val cdTime = view.findViewById<TextView>(
+                R.id.home_countdown_time)
+            view.findViewById<View>(R.id.home_countdown_detail)
+                .bindClick {
+                    val scroll = view.findViewById<android.widget.ScrollView>(
+                        R.id.home_scroll)
+                    scroll.post {
+                        scroll.smoothScrollTo(0, detailBox.top)
+                    }
                 }
-            } else countdown.text = day.gregorian
+            if (next != null) {
+                cdLabel.text = "Menuju ${next.first} dalam"
+                viewLifecycleOwner.lifecycleScope.launch {
+                    while (isAdded) {
+                        val target = Calendar.getInstance().apply {
+                            set(Calendar.HOUR_OF_DAY,
+                                next.second.split(":")[0].toInt())
+                            set(Calendar.MINUTE,
+                                next.second.split(":")[1].toInt())
+                            set(Calendar.SECOND, 0)
+                        }.timeInMillis
+                        val diff = (target -
+                            System.currentTimeMillis()) / 1000
+                        if (diff < 0) break
+                        cdTime.text = "%02d:%02d:%02d".format(
+                            diff / 3600, diff % 3600 / 60, diff % 60)
+                        delay(1000)
+                    }
+                }
+            } else {
+                cdLabel.text = "Jadwal hari ini selesai"
+                cdTime.text = day.gregorian
+                cdTime.textSize = 20f
+            }
 
             val timeline = hero.findViewById<LinearLayout>(
                 R.id.home_hero_timeline)
@@ -330,15 +326,17 @@ class HomeFragment : Fragment() {
                 val item = inflater.inflate(
                     R.layout.home_timeline_item, timeline, false)
                 val dot = item.findViewById<View>(R.id.home_timeline_dot)
-                dot.setBackgroundResource(when {
-                    active -> R.drawable.bg_circle_accent
-                    lewat -> R.drawable.bg_widget_dot_done
-                    else -> R.drawable.bg_widget_dot
-                })
-                val dotSize = ctx.dp(if (active) 8 else 6)
-                dot.layoutParams = dot.layoutParams.apply {
-                    width = dotSize; height = dotSize
-                }
+                dot.setBackgroundResource(R.drawable.bg_pill_gold)
+                dot.alpha = if (lewat || active) 1f else 0.55f
+                item.findViewById<ImageView>(R.id.home_timeline_icon)
+                    .setImageResource(when (name) {
+                        "Subuh" -> R.drawable.ic_prayer_sunrise
+                        "Maghrib" -> R.drawable.ic_prayer_sunset
+                        "Isya" -> R.drawable.ic_prayer_moon
+                        else -> R.drawable.ic_prayer_sun
+                    })
+                item.findViewById<View>(R.id.home_timeline_soon)
+                    .visibility = if (active) View.VISIBLE else View.GONE
                 if (active) {
                     dot.scaleX = 0.4f; dot.scaleY = 0.4f
                     dot.animate().scaleX(1f).scaleY(1f).setDuration(450)
@@ -350,13 +348,12 @@ class HomeFragment : Fragment() {
                         if (active) "sans-serif-medium" else "sans-serif",
                         Typeface.NORMAL)
                     setTextColor(if (active) ctx.color(R.color.accent)
-                        else 0xCCF7F3EA.toInt())
+                        else 0xFFFFFFFF.toInt())
                 }
                 item.findViewById<TextView>(R.id.home_timeline_time).apply {
                     text = hm
-                    textSize = if (active) 14.5f else 13.5f
-                    setTextColor(if (active) 0xFFFFFFFF.toInt()
-                        else 0xE6F7F3EA.toInt())
+                    textSize = 15f
+                    setTextColor(0xFFFFFFFF.toInt())
                 }
                 timeline.addView(item)
             }
@@ -485,17 +482,17 @@ class HomeFragment : Fragment() {
             card.riseIn()
         }
         mini(
-            R.id.home_tracker_sholat, R.drawable.ic3d2_sholat, "SHOLAT",
+            R.id.home_tracker_sholat, R.drawable.ic_ref_sholat, "Sholat",
             "$sholatDone/5",
             if (sholatDone == 5) "Lengkap hari ini" else "Sudah tercatat",
             sholatDone / 5f
         ) { act.push(TrackerFragment.newInstance("sholat")) }
         mini(
-            R.id.home_tracker_tilawah, R.drawable.ic3d3_khatam, "TILAWAH",
+            R.id.home_tracker_tilawah, R.drawable.ic_ref_tilawah, "Tilawah",
             "$ayat", "Ayat • target 10", ayat / 10f
         ) { act.push(QuranFragment()) }
         mini(
-            R.id.home_tracker_dzikir, R.drawable.ic3d2_dzikir, "DZIKIR",
+            R.id.home_tracker_dzikir, R.drawable.ic_ref_dzikir, "Dzikir",
             "$dzikir", "Dari target $dzikirTarget",
             dzikir.toFloat() / dzikirTarget
         ) { act.push(DzikirFragment()) }

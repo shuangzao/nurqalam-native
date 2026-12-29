@@ -74,7 +74,7 @@ class HomeHeroVeilView : View {
         paint.shader = LinearGradient(
             0f, 0f, 0f, h.toFloat(),
             intArrayOf(
-                0xB3000000.toInt(), 0x73000000, 0xCC000000.toInt()),
+                0x6605080F, 0x1A05080F, 0xF205080F.toInt()),
             null, Shader.TileMode.CLAMP
         )
     }
@@ -431,26 +431,23 @@ class HomePrayerArcView : View {
     private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
-        strokeWidth = context.dp(7).toFloat()
-        color = 0xFFFFD98A.toInt()
-        alpha = 90
+        strokeWidth = context.dp(5).toFloat()
+        color = 0xFFE3B95C.toInt()
+        alpha = 70
     }
     private val midPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
-        strokeWidth = context.dp(3).toFloat()
-        color = 0xFFFFD98A.toInt()
-        alpha = 140
+        strokeWidth = context.dp(2).toFloat()
+        color = 0xFFE3B95C.toInt()
+        alpha = 160
     }
     private val corePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
         strokeWidth = context.dp(1).toFloat() * 1.35f
-        color = 0xFFF7F3EA.toInt()
-        alpha = 235
-        pathEffect = android.graphics.DashPathEffect(
-            floatArrayOf(
-                context.dp(5).toFloat(), context.dp(5).toFloat()), 0f)
+        color = 0xFFF2DFA7.toInt()
+        alpha = 255
     }
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
@@ -492,14 +489,16 @@ class HomePrayerArcView : View {
             }
         }
 
-        // Arc di area langit hero, di bawah layer teks. Ujung arc diberi
-        // inset 30dp dari tepi kartu agar titik Subuh/Isya + halo penanda
-        // tidak kepotong tepi, dan garis ujung berhenti di atas timeline
-        // (bukan menembus/menghilang di balik glass timeline).
+        // Arc emas tipis persis referensi: puncak di lingkaran masjid
+        // tengah, ujung turun ke titik Subuh/Isya di kolom timeline.
         val cx = w / 2f
-        val cy = h - context.dp(72).toFloat() // ujung arc tepat di tepi atas card jadwal
-        val rx = (w / 2f - context.dp(30)).coerceAtLeast(context.dp(60).toFloat())
-        val ry = (cy - context.dp(92)).coerceAtLeast(context.dp(40).toFloat()) // puncak arc turun di bawah label
+        val pad = context.dp(16).toFloat()
+        val colW = (w - pad * 2) / 5f
+        val firstX = pad + colW / 2f
+        val cy = h - context.dp(112).toFloat()
+        val rx = (cx - firstX).coerceAtLeast(context.dp(60).toFloat())
+        val peakY = context.dp(86).toFloat()
+        val ry = (cy - peakY).coerceAtLeast(context.dp(40).toFloat())
         val rect = RectF(cx - rx, cy - ry, cx + rx, cy + ry)
         canvas.drawArc(rect, 180f, 180f, false, glowPaint)
         canvas.drawArc(rect, 180f, 180f, false, midPaint)
@@ -510,23 +509,19 @@ class HomePrayerArcView : View {
             return (cx + rx * cos(a)).toFloat() to
                 (cy - ry * sin(a)).toFloat()
         }
-        fun fracOf(minute: Int): Float =
-            (minute - subuh).toFloat() / maxOf(1, isya - subuh)
-
-        // Titik lima waktu sholat: halo lembut + inti terang + ring gelap.
-        listOf("Subuh", "Dzuhur", "Ashar", "Maghrib", "Isya").forEach { name ->
-            val m = min(name, subuh)
-            val (x, y) = pointAt(fracOf(m))
-            val lewat = m <= nowMin
-            fill.color = if (lewat) 0xFFD6B25E.toInt()
-                else 0xFFF7F3EA.toInt()
-            fill.alpha = if (lewat) 150 else 110
-            canvas.drawCircle(x, y, context.dp(7).toFloat(), fill)
+        // Titik emas kecil di arc, sejajar kolom tiap waktu sholat.
+        for (i in 0 until 5) {
+            val x = pad + colW * (i + 0.5f)
+            val t = ((x - cx) / rx).coerceIn(-1f, 1f)
+            val y = cy - ry * kotlin.math.sqrt(1f - t * t)
+            fill.color = 0xFFE3B95C.toInt(); fill.alpha = 90
+            canvas.drawCircle(x, y, context.dp(6).toFloat(), fill)
             fill.alpha = 255
             canvas.drawCircle(x, y, context.dp(3).toFloat(), fill)
-            canvas.drawCircle(
-                x, y, context.dp(3).toFloat() + 1.5f, ringPaint)
         }
+
+        fun fracOf(minute: Int): Float =
+            (minute - subuh).toFloat() / maxOf(1, isya - subuh)
 
         // Penanda bergerak: siang Subuh->Isya, malam Isya->Subuh berikutnya.
         val markerFrac = if (nowMin in subuh.toFloat()..isya.toFloat()) {
@@ -540,9 +535,9 @@ class HomePrayerArcView : View {
         val (mx, my) = pointAt(markerFrac)
         if (phase.nightAlpha > 0.55f) {
             fill.color = 0xFFF2DFA7.toInt(); fill.alpha = 110
-            canvas.drawCircle(mx, my, context.dp(10).toFloat(), fill)
+            canvas.drawCircle(mx, my, context.dp(8).toFloat(), fill)
             fill.alpha = 255
-            canvas.drawCircle(mx, my, context.dp(6).toFloat(), fill)
+            canvas.drawCircle(mx, my, context.dp(5).toFloat(), fill)
             fill.color = 0xCC0A1426.toInt()
             canvas.drawCircle(
                 mx + context.dp(3).toFloat(), my - context.dp(2).toFloat(),

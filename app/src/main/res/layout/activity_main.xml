@@ -11,8 +11,9 @@
     <!-- Bottom bar Threads: flat full-bleed, hairline atas, garis emas tipis meluncur -->
     <FrameLayout android:id="@+id/bottom_bar" android:layout_width="match_parent"
         android:layout_height="74dp" android:background="@drawable/bg_bottom_bar">
-        <View android:id="@+id/nav_indicator" android:layout_width="28dp" android:layout_height="3dp"
-            android:layout_gravity="top|start"
+        <View android:id="@+id/nav_indicator" android:layout_width="44dp" android:layout_height="3dp"
+            android:layout_gravity="bottom|start"
+            android:layout_marginBottom="4dp"
             android:background="@drawable/bg_nav_indicator"/>
         <LinearLayout android:id="@+id/bottom_nav_items" android:layout_width="match_parent"
             android:layout_height="match_parent" android:orientation="horizontal"

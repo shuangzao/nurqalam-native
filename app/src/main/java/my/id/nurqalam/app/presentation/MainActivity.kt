@@ -46,7 +46,7 @@ class MainActivity : AppCompatActivity() {
             add(Tab(R.drawable.ic_lucide_book_open, "Qur'an") { QuranFragment() })
             if (repo.ramadhanVisible())
                 add(Tab(R.drawable.ic_lucide_moon_star, "Ramadhan") { RamadhanFragment() })
-            add(Tab(R.drawable.ic_lucide_circle_dot, "Dzikir") { DzikirFragment() })
+            add(Tab(R.drawable.ic_lucide_clock, "Dzikir") { DzikirFragment() })
             add(Tab(R.drawable.ic_lucide_layout_grid, "Lainnya") { MoreFragment() })
         }
     }
@@ -241,7 +241,7 @@ class MainActivity : AppCompatActivity() {
             (item.getChildAt(0) as ImageView).setColorFilter(
                 color(if (active) R.color.accent else R.color.muted))
             (item.getChildAt(1) as TextView).apply {
-                setTextColor(color(if (active) R.color.text else R.color.muted))
+                setTextColor(color(if (active) R.color.accent else R.color.muted))
                 typeface = Typeface.create(
                     if (active) "sans-serif-medium" else "sans-serif", Typeface.NORMAL)
                 alpha = if (active) 1f else 0.85f
