@@ -248,8 +248,8 @@ fun Context.aaHeaderRow(onAa: () -> Unit): LinearLayout =
 fun Context.backBar(
     label: String,
     onBack: () -> Unit,
-    onAa: (() -> Unit)? = null,
-    extraActions: List<View> = emptyList()
+    extraActions: List<View> = emptyList(),
+    onAa: (() -> Unit)? = null
 ): LinearLayout =
     LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
