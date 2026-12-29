@@ -75,7 +75,12 @@ class PengaturanFragment : Fragment() {
         val ctx = requireContext(); val act = requireActivity() as MainActivity
         val repo = Repository(ctx)
 
-        root.addView(ctx.backBar("Lainnya") { parentFragmentManager.popBackStack() })
+        root.addView(ctx.backBar("Lainnya",
+            { parentFragmentManager.popBackStack() }) {
+            ReadingSettings.showSheet(ctx, "semua fitur") {
+                root.snack("Pengaturan visual Arab diterapkan global")
+            }
+        })
         root.addView(ctx.pageHeader(
             "NurQalam", "Pengaturan",
             null,
@@ -120,14 +125,6 @@ class PengaturanFragment : Fragment() {
         visualCard.addView(ctx.sub(
             "Satu pengaturan untuk Qur'an, doa, hadits, dzikir, panduan, " +
                 "Asmaul Husna, hijaiyah, tafsir, dan bookmark."))
-        visualCard.addView(ctx.tonalButton("Aa  Pengaturan Visual Arab") {
-            ReadingSettings.showSheet(ctx, "semua fitur") {
-                root.snack("Pengaturan visual Arab diterapkan global")
-            }
-        }.apply {
-            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(50))
-                .apply { topMargin = ctx.dp(12) }
-        })
         root.addView(visualCard)
 
         // ── Ramadhan otomatis ────────────────────────────────────────────
