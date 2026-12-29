@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/bg_widget">
- <ImageView android:layout_width="150dp" android:layout_height="150dp" android:layout_gravity="top|end" android:layout_marginTop="34dp" android:layout_marginEnd="8dp" android:src="@drawable/ic_lucide_moon_star" android:tint="#D6B25E" android:alpha="0.16" android:contentDescription="@null"/>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools" android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/bg_widget">
+ <ImageView android:layout_width="150dp" android:layout_height="150dp" android:layout_gravity="top|end" android:layout_marginTop="34dp" android:layout_marginEnd="8dp" android:src="@drawable/ic_lucide_moon_star" android:tint="#D6B25E" tools:ignore="UseAppTint" android:alpha="0.16" android:contentDescription="@null"/>
  <LinearLayout android:orientation="vertical" android:layout_width="match_parent" android:layout_height="match_parent" android:padding="16dp">
   <LinearLayout android:orientation="horizontal" android:gravity="center_vertical" android:layout_width="match_parent" android:layout_height="wrap_content">
-   <ImageView android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/ic_lucide_map_pin" android:tint="#8BF0BE" android:contentDescription="@null"/>
+   <ImageView android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/ic_lucide_map_pin" android:tint="#8BF0BE" tools:ignore="UseAppTint" android:contentDescription="@null"/>
    <TextView android:id="@+id/widget_location" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:text="Sumedang" android:textColor="#FFFFFF" android:textSize="15sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end"/>
    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="NurQalam" android:textColor="#D6B25E" android:textSize="11sp" android:textStyle="bold"/>
   </LinearLayout>
