@@ -237,9 +237,8 @@ class GuideFragment : Fragment() {
         root.addView(ctx.backBar("KEMBALI",
             { parentFragmentManager.popBackStack() }) {
             ReadingSettings.showSheet(ctx, "panduan") {
-                parentFragmentManager.beginTransaction()
-                    .replace(R.id.container, GuideFragment.newInstance(guide.id))
-                    .commit()
+                (activity as? MainActivity)?.refreshFragment(
+                    this@GuideFragment, GuideFragment.newInstance(guide.id))
             }
         })
         root.addView(ctx.pageHeader(guide.kategori, guide.judul, guide.desc, guideIcon(guide)))
@@ -991,8 +990,8 @@ class KuisFragment : Fragment() {
             aksiBtn.text = "Main Lagi"
             aksiBtn.isEnabled = true
             aksiBtn.setOnClickListener {
-                parentFragmentManager.beginTransaction()
-                    .replace(id, KuisFragment()).commit()
+                (activity as? MainActivity)?.refreshFragment(
+                    this@KuisFragment, KuisFragment())
             }
         }
 
@@ -1212,8 +1211,8 @@ class HijaiyahFragment : Fragment() {
         }
                 root.addView(row)
         rerenderHijaiyah = {
-            parentFragmentManager.beginTransaction()
-                .replace(R.id.container, HijaiyahFragment()).commit()
+            (activity as? MainActivity)?.refreshFragment(
+                this@HijaiyahFragment, HijaiyahFragment())
         }
         return view
     }
@@ -2627,10 +2626,9 @@ class GuideDetailFragment : Fragment() {
         root.addView(ctx.backBar("KEMBALI",
             { parentFragmentManager.popBackStack() }) {
             ReadingSettings.showSheet(ctx, "panduan") {
-                parentFragmentManager.beginTransaction()
-                    .replace(R.id.container,
-                        GuideDetailFragment.newInstance(guide.id, i))
-                    .commit()
+                (activity as? MainActivity)?.refreshFragment(
+                    this@GuideDetailFragment,
+                    GuideDetailFragment.newInstance(guide.id, i))
             }
         })
         val hero = ctx.heroCard()

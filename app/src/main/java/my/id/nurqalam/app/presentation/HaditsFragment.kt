@@ -688,10 +688,9 @@ class HaditsDetailFragment : Fragment() {
         root.addView(ctx.backBar("KEMBALI",
             { parentFragmentManager.popBackStack() }) {
             ReadingSettings.showSheet(ctx, "hadits", arab, "", arti) {
-                parentFragmentManager.beginTransaction()
-                    .replace(R.id.container, newInstance(
+                (activity as? MainActivity)?.refreshFragment(
+                    this@HaditsDetailFragment, newInstance(
                         Repository.HadithItem(kitab, nomor, arab, arti)))
-                    .commit()
             }
         })
         val hero = ctx.heroCard()

@@ -49,7 +49,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
     private val itemViews = mutableListOf<LinearLayout>()
-    private var selected = 0
+    private var selected = -1
     private var currentFragment: Fragment? = null
     private val tabCache = mutableMapOf<Int, Fragment>()
 
@@ -60,15 +60,39 @@ class MainActivity : AppCompatActivity() {
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
             ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
-        selected = savedInstanceState?.getInt("tab", 0)?.coerceIn(0, tabs.lastIndex) ?: 0
+        // Safety net "child already has a parent": view fragment yang
+        // masih menempel di parent lain dilepas sebelum FragmentManager
+        // menambahkannya ke container.
+        supportFragmentManager.registerFragmentLifecycleCallbacks(
+            object : androidx.fragment.app.FragmentManager
+                .FragmentLifecycleCallbacks() {
+                override fun onFragmentViewCreated(
+                    fm: androidx.fragment.app.FragmentManager,
+                    f: Fragment, v: View, state: Bundle?
+                ) {
+                    val parent = v.parent as? android.view.ViewGroup
+                    if (parent != null && parent.id != R.id.container)
+                        parent.removeView(v)
+                }
+            }, true)
+        buildBottomNav()
+        if (savedInstanceState == null) {
+            selectTab(0)
+            binding.root.post { handleWidgetIntent(intent) }
+        } else {
+            // Fragment dipulihkan FragmentManager; sambungkan lagi state
+            // navigasi supaya push/back tidak menumpuk halaman.
+            selected = savedInstanceState.getInt("tab", 0)
+                .coerceIn(0, tabs.lastIndex)
+            currentFragment = supportFragmentManager.fragments
+                .lastOrNull { it.isVisible }
+            if (supportFragmentManager.backStackEntryCount == 0)
+                currentFragment?.let { tabCache[selected] = it }
+            paintNav()
+        }
         supportFragmentManager.addOnBackStackChangedListener {
             currentFragment = supportFragmentManager.fragments
                 .lastOrNull { it.isVisible } ?: currentFragment
-        }
-        buildBottomNav()
-        if (savedInstanceState == null) {
-            selectTab(selected)
-            binding.root.post { handleWidgetIntent(intent) }
         }
         onBackPressedDispatcher.addCallback(this,
             object : androidx.activity.OnBackPressedCallback(true) {
@@ -82,8 +106,29 @@ class MainActivity : AppCompatActivity() {
                 }
             })
         binding.bottomBar.post { moveIndicator(selected, animate = false) }
-        Updater.check(this, manual = false)
-        binding.root.postDelayed({ maybeShowAssetsPopup() }, 900)
+        binding.root.postDelayed(
+            { runCatching { Updater.check(this, manual = false) } }, 2500)
+        binding.root.postDelayed({ runCatching { maybeShowAssetsPopup() } }, 3500)
+        binding.root.postDelayed(
+            { runCatching { my.id.nurqalam.app.NurQalamApp.checkCrash(this) } },
+            1200)
+        // Ping diagnostik sekali per versi (release saja, bukan test/CI):
+        // membuktikan jalur Sentry hidup dari HP pengguna.
+        binding.root.postDelayed({
+            runCatching {
+                if (!my.id.nurqalam.app.BuildConfig.DEBUG) {
+                    val prefs = getSharedPreferences("nurqalam", MODE_PRIVATE)
+                    val info = packageManager.getPackageInfo(packageName, 0)
+                    val vc = info.versionCode.toLong()
+                    if (prefs.getLong("sentry_ping_vc", 0L) != vc) {
+                        prefs.edit().putLong("sentry_ping_vc", vc).apply()
+                        io.sentry.Sentry.captureMessage(
+                            "NurQalam startup OK v" + info.versionName,
+                            io.sentry.SentryLevel.INFO)
+                    }
+                }
+            }
+        }, 2000)
         // Prewarm parse/index konten + Qur'an/hadits offline saat idle,
         // supaya buka fitur data besar tidak lag di main thread.
         binding.root.postDelayed({
@@ -91,7 +136,14 @@ class MainActivity : AppCompatActivity() {
                 my.id.nurqalam.app.domain.Content.prewarm(this@MainActivity)
                 repo.prewarmData()
             }
-        }, 1600)
+        }, 4000)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::binding.isInitialized)
+            binding.root.postDelayed(
+                { runCatching { Updater.check(this, manual = false) } }, 800)
     }
 
     override fun onNewIntent(intent: android.content.Intent) {
@@ -141,16 +193,17 @@ class MainActivity : AppCompatActivity() {
             itemViews += item
             binding.bottomNavItems.addView(item)
         }
-        paintNav()
+        if (selected >= 0) paintNav()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putInt("tab", selected)
+        outState.putInt("tab", selected.coerceAtLeast(0))
     }
 
     private fun selectTab(index: Int) {
-        if (index == selected && supportFragmentManager.backStackEntryCount == 0) {
+        if (index == selected && currentFragment != null &&
+            supportFragmentManager.backStackEntryCount == 0) {
             // Ketuk tab aktif: ikon memantul halus, layar tidak dibuat ulang.
             bounce(itemViews[index].getChildAt(0))
             return
@@ -172,7 +225,10 @@ class MainActivity : AppCompatActivity() {
                 android.R.anim.fade_out)
         currentFragment?.let { if (it !== target) tx.hide(it) }
         if (target.isAdded) tx.show(target) else tx.add(R.id.container, target)
-        tx.commit()
+        // Sinkron: klik tab beruntun tidak boleh mengantre transaksi
+        // yang saling menimpa state currentFragment.
+        runCatching { tx.commitNow() }
+            .onFailure { runCatching { tx.commitAllowingStateLoss() } }
         currentFragment = target
     }
 
@@ -227,6 +283,35 @@ class MainActivity : AppCompatActivity() {
                 icon.animate().scaleX(1f).scaleY(1f).setDuration(180)
                     .setInterpolator(OvershootInterpolator(2f)).start()
             }.start()
+    }
+
+    /**
+     * Ganti halaman aktif dengan instance baru (mis. setelah ubah
+     * pengaturan Aa) TANPA replace(container): replace menghapus semua
+     * fragment lain di container (tab tersembunyi + back stack) dan
+     * membuat navigasi desync/crash.
+     */
+    fun refreshFragment(old: Fragment, new: Fragment) {
+        if (supportFragmentManager.isStateSaved) return
+        if (old === currentFragment &&
+            supportFragmentManager.backStackEntryCount > 0) {
+            supportFragmentManager.popBackStackImmediate()
+            currentFragment = supportFragmentManager.fragments
+                .lastOrNull { it.isVisible }
+            push(new)
+            return
+        }
+        if (!old.isAdded) { push(new); return }
+        val tx = supportFragmentManager.beginTransaction()
+        supportFragmentManager.fragments.forEach {
+            if (it !== old && it.isAdded && !it.isHidden) tx.hide(it)
+        }
+        tx.remove(old).add(R.id.container, new)
+        runCatching { tx.commitNow() }
+            .onFailure { runCatching { tx.commitAllowingStateLoss() } }
+        tabCache.entries.firstOrNull { it.value === old }
+            ?.let { tabCache[it.key] = new }
+        currentFragment = new
     }
 
     fun show(f: Fragment) {

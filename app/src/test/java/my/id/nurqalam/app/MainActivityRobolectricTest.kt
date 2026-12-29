@@ -1,0 +1,172 @@
+package my.id.nurqalam.app
+
+import android.view.View
+import android.view.ViewGroup
+import androidx.fragment.app.Fragment
+import androidx.test.core.app.ActivityScenario
+import my.id.nurqalam.app.presentation.HaditsFragment
+import my.id.nurqalam.app.presentation.HomeFragment
+import my.id.nurqalam.app.presentation.MainActivity
+import my.id.nurqalam.app.presentation.PengaturanFragment
+import my.id.nurqalam.app.presentation.QiblaFragment
+import my.id.nurqalam.app.presentation.QuranFragment
+import my.id.nurqalam.app.presentation.RamadhanFragment
+import my.id.nurqalam.app.presentation.components.NoorSheet
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowLooper
+
+/**
+ * Regresi rollback v2.6.2 (basis pre-XML v2.5.6 + home XML + Sentry):
+ * - Beranda harus langsung tampil saat cold start (bukan blank).
+ * - Klik semua bottom nav berpindah, tepat satu fragment terlihat.
+ * - Push halaman yang dulu crash "child already has a parent" aman.
+ * - Sheet popup pembaruan bisa tampil.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class MainActivityRobolectricTest {
+
+    private fun visibleFragments(activity: MainActivity): List<Fragment> =
+        activity.supportFragmentManager.fragments.filter { it.isVisible }
+
+    @Test
+    fun launch_homeVisible_containerNotEmpty() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            ShadowLooper.idleMainLooper()
+            scenario.onActivity { activity ->
+                activity.supportFragmentManager.executePendingTransactions()
+                val container =
+                    activity.findViewById<ViewGroup>(R.id.container)
+                assertTrue("container kosong (blank)", container.childCount > 0)
+                val visible = visibleFragments(activity)
+                assertEquals("tepat satu fragment terlihat", 1, visible.size)
+                assertTrue(
+                    "beranda harus tampil, bukan ${visible.firstOrNull()}",
+                    visible.first() is HomeFragment)
+            }
+        }
+    }
+
+    @Test
+    fun bottomNav_clickEachTab_visibleFragmentChanges() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            ShadowLooper.idleMainLooper()
+            scenario.onActivity { activity ->
+                activity.supportFragmentManager.executePendingTransactions()
+                val nav = activity.binding.bottomNavItems
+                assertTrue("bottom nav minimal 4 tab", nav.childCount >= 4)
+                val seen = mutableSetOf<String>()
+                for (i in 0 until nav.childCount) {
+                    nav.getChildAt(i).performClick()
+                    ShadowLooper.idleMainLooper()
+                    activity.supportFragmentManager
+                        .executePendingTransactions()
+                    val visible = visibleFragments(activity)
+                    assertEquals(
+                        "tab $i: tepat satu fragment terlihat: $visible",
+                        1, visible.size)
+                    assertEquals(
+                        "tab $i: view harus VISIBLE",
+                        View.VISIBLE, visible.first().view?.visibility)
+                    seen += visible.first().javaClass.simpleName
+                }
+                assertEquals(
+                    "semua tab harus halaman berbeda: $seen",
+                    nav.childCount, seen.size)
+            }
+        }
+    }
+
+    @Test
+    fun push_pages_noChildParentCrash() {
+        val fragments: List<() -> Fragment> = listOf(
+            { QiblaFragment() },
+            { PengaturanFragment() },
+            { HaditsFragment() },
+            { RamadhanFragment() }
+        )
+        for (make in fragments) {
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                ShadowLooper.idleMainLooper()
+                scenario.onActivity { activity ->
+                    activity.supportFragmentManager
+                        .executePendingTransactions()
+                    val f = make()
+                    activity.push(f)
+                    ShadowLooper.idleMainLooper()
+                    activity.supportFragmentManager
+                        .executePendingTransactions()
+                    val container =
+                        activity.findViewById<ViewGroup>(R.id.container)
+                    assertTrue("${f.javaClass.simpleName} tidak added", f.isAdded)
+                    assertEquals(
+                        "${f.javaClass.simpleName} parent bukan container",
+                        container, f.view?.parent)
+                    assertEquals(
+                        "${f.javaClass.simpleName} harus satu-satunya terlihat",
+                        listOf(f), visibleFragments(activity))
+                }
+            }
+        }
+    }
+
+    @Test
+    fun noorSheet_show_noCrash() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            ShadowLooper.idleMainLooper()
+            scenario.onActivity { activity ->
+                val sheet = NoorSheet(activity, "Pembaruan 2.6.2", "catatan")
+                    .primary("Unduh & Pasang") {}
+                    .tonal("Nanti") {}
+                    .show()
+                ShadowLooper.idleMainLooper()
+                assertTrue("sheet update harus tampil", sheet.isShowing)
+                sheet.dismiss()
+                ShadowLooper.idleMainLooper()
+                assertTrue("sheet harus tertutup", !sheet.isShowing)
+            }
+        }
+    }
+
+    @Test
+    fun refreshFragment_tabAndPushed_noDesync() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            ShadowLooper.idleMainLooper()
+            scenario.onActivity { activity ->
+                activity.supportFragmentManager.executePendingTransactions()
+                // Refresh tab Qur'an (jalur Aa) setelah pindah tab.
+                activity.binding.bottomNavItems.getChildAt(1).performClick()
+                ShadowLooper.idleMainLooper()
+                activity.supportFragmentManager.executePendingTransactions()
+                val quran = visibleFragments(activity).first()
+                assertTrue(quran is QuranFragment)
+                activity.refreshFragment(quran, QuranFragment())
+                ShadowLooper.idleMainLooper()
+                activity.supportFragmentManager.executePendingTransactions()
+                assertEquals(1, visibleFragments(activity).size)
+                assertTrue(visibleFragments(activity).first() is QuranFragment)
+                // Push lalu refresh halaman push, back harus kembali.
+                val qibla = QiblaFragment()
+                activity.push(qibla)
+                ShadowLooper.idleMainLooper()
+                activity.supportFragmentManager.executePendingTransactions()
+                activity.refreshFragment(qibla, QiblaFragment())
+                ShadowLooper.idleMainLooper()
+                activity.supportFragmentManager.executePendingTransactions()
+                assertEquals(1, visibleFragments(activity).size)
+                assertTrue(visibleFragments(activity).first() is QiblaFragment)
+                activity.supportFragmentManager.popBackStackImmediate()
+                ShadowLooper.idleMainLooper()
+                assertEquals(1, visibleFragments(activity).size)
+                assertTrue(visibleFragments(activity).first() is QuranFragment)
+                shadowOf(activity.mainLooper).idle()
+            }
+        }
+    }
+}

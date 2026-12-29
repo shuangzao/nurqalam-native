@@ -27,33 +27,106 @@ object Updater {
     private const val VERSION_URL =
         "https://raw.githubusercontent.com/shuangzao/nurqalam-releases/main/version.json"
 
+    private var lastAutoCheckMs = 0L
+    private var sheetShowing = false
+    private var sheetRef: NoorSheet? = null
+
     fun check(activity: Activity, manual: Boolean) {
+        // Cek otomatis di-throttle 60 detik (dipanggil dari onCreate +
+        // onResume); cek manual selalu jalan. Popup tidak boleh dobel.
+        val now = android.os.SystemClock.uptimeMillis()
+        if (!manual && now - lastAutoCheckMs < 60_000) return
+        // sheetShowing bisa nyangkut true bila activity recreate /
+        // sheet gagal tampil: popup update hilang selamanya dalam
+        // proses ini. Verifikasi sheet benar-benar masih tampil.
+        if (sheetShowing && sheetRef?.isShowing != true) {
+            sheetShowing = false; sheetRef = null
+        }
+        if (sheetShowing) return
+        lastAutoCheckMs = now
         CoroutineScope(Dispatchers.Main).launch {
-            try {
-                val raw = withContext(Dispatchers.IO) {
-                    val c = URL(VERSION_URL).openConnection() as HttpURLConnection
-                    c.connectTimeout = 10000; c.readTimeout = 10000
-                    c.inputStream.bufferedReader().use { it.readText() }
+            var lastError: Exception? = null
+            // Retry: kegagalan jaringan sesaat tidak boleh membuat
+            // popup update hilang selamanya (cek lama sekali + senyap).
+            for (attempt in 1..3) {
+                try {
+                    val raw = withContext(Dispatchers.IO) {
+                        // Cache-busting: CDN raw.githubusercontent bisa
+                        // menyajikan version.json lama beberapa menit.
+                        val url = "$VERSION_URL?t=${System.currentTimeMillis()}"
+                        val c = URL(url).openConnection() as HttpURLConnection
+                        c.connectTimeout = 10000; c.readTimeout = 10000
+                        c.useCaches = false
+                        c.setRequestProperty("Cache-Control", "no-cache")
+                        check(c.responseCode in 200..299) {
+                            "Server menjawab ${c.responseCode}"
+                        }
+                        c.inputStream.bufferedReader().use { it.readText() }
+                    }
+                    val o = JSONObject(raw)
+                    val code = o.getInt("versionCode")
+                    if (code > BuildConfig.VERSION_CODE) {
+                        // "Nanti" untuk versi ini: jangan nag tiap resume,
+                        // tampilkan lagi setelah 12 jam / versi lebih baru.
+                        val prefs = activity.getSharedPreferences(
+                            "nurqalam", Activity.MODE_PRIVATE)
+                        val dismissedCode = prefs.getInt("update_dismissed_code", 0)
+                        val dismissedAt = prefs.getLong("update_dismissed_at", 0L)
+                        val snoozed = !manual && dismissedCode >= code &&
+                            System.currentTimeMillis() - dismissedAt < 12 * 3600_000L
+                        if (!snoozed && !activity.isFinishing && !sheetShowing) {
+                            sheetShowing = true
+                            try {
+                            sheetRef = NoorSheet(
+                                activity,
+                                "Pembaruan ${o.optString("versionName")}",
+                                o.optString("notes", "Versi baru NurQalam tersedia.")
+                            ).primary("Unduh & Pasang") {
+                                sheetShowing = false
+                                download(activity, o.getString("apkUrl"))
+                            }.tonal("Nanti") {
+                                sheetShowing = false
+                                prefs.edit()
+                                    .putInt("update_dismissed_code", code)
+                                    .putLong("update_dismissed_at",
+                                        System.currentTimeMillis())
+                                    .apply()
+                            }.onDismiss {
+                                sheetShowing = false; sheetRef = null
+                            }.show()
+                            } catch (e: Exception) {
+                                sheetShowing = false; sheetRef = null
+                                runCatching {
+                                    io.sentry.Sentry.captureException(e)
+                                }
+                                if (manual) Toast.makeText(
+                                    activity,
+                                    "Gagal menampilkan pembaruan: ${e.message}",
+                                    Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    } else if (manual) Toast.makeText(
+                        activity, "Sudah versi terbaru (${BuildConfig.VERSION_NAME})",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    return@launch
+                } catch (e: Exception) {
+                    lastError = e
+                    if (attempt < 3)
+                        kotlinx.coroutines.delay(attempt * 4000L)
                 }
-                val o = JSONObject(raw)
-                val code = o.getInt("versionCode")
-                if (code > BuildConfig.VERSION_CODE) {
-                    NoorSheet(
-                        activity,
-                        "Pembaruan ${o.optString("versionName")}",
-                        o.optString("notes", "Versi baru NurQalam tersedia.")
-                    ).primary("Unduh & Pasang") {
-                        download(activity, o.getString("apkUrl"))
-                    }.tonal("Nanti").show()
-                } else if (manual) Toast.makeText(
-                    activity, "Sudah versi terbaru (${BuildConfig.VERSION_NAME})",
-                    Toast.LENGTH_SHORT
-                ).show()
-            } catch (e: Exception) {
-                if (manual) Toast.makeText(
-                    activity, "Gagal cek pembaruan: ${e.message}", Toast.LENGTH_LONG
-                ).show()
             }
+            // Gagal total tidak senyap: catat ke Sentry, dan reset
+            // throttle supaya resume berikutnya mencoba lagi.
+            lastAutoCheckMs = 0L
+            runCatching {
+                io.sentry.Sentry.captureException(
+                    lastError ?: Exception("cek pembaruan gagal"))
+            }
+            if (manual) Toast.makeText(
+                activity, "Gagal cek pembaruan: ${lastError?.message}",
+                Toast.LENGTH_LONG
+            ).show()
         }
     }
 

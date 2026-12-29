@@ -8,7 +8,7 @@ android {
     compileSdk = 35
     defaultConfig {
         applicationId = "my.id.nurqalam.app"
-        minSdk = 26; targetSdk = 35; versionCode = 42; versionName = "2.5.6"
+        minSdk = 26; targetSdk = 35; versionCode = 48; versionName = "2.6.2"
         ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
     }
     signingConfigs {
@@ -29,6 +29,8 @@ android {
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { viewBinding = true; buildConfig = true }
+    testOptions { unitTests { isIncludeAndroidResources = true
+        all { it.testLogging { showStandardStreams = true } } } }
     splits { abi { isEnable = false } }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
 }
@@ -42,5 +44,8 @@ dependencies {
     implementation(libs.retrofit); implementation(libs.retrofit.gson); implementation(libs.coil)
     implementation(libs.okhttp)
     implementation(libs.androidx.media)
+    implementation(libs.sentry.android.core)
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
 }

@@ -34,8 +34,8 @@ class DzikirFragment : Fragment() {
 
         root.addView(ctx.aaHeaderRow {
             ReadingSettings.showSheet(ctx, "dzikir") {
-                parentFragmentManager.beginTransaction()
-                    .replace(R.id.container, DzikirFragment()).commit()
+                (activity as? MainActivity)?.refreshFragment(
+                    this@DzikirFragment, DzikirFragment())
             }
         })
         root.addView(ctx.pageHeader(

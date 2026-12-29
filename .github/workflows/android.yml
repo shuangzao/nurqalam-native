@@ -25,7 +25,7 @@ jobs:
           code=$?
           tail -60 build.log
           if [ $code -ne 0 ]; then
-            grep -E "^e: |error:|FAILED|What went wrong" -A3 build.log | head -40 | while IFS= read -r line; do echo "::error::$line"; done
+            grep -E "^e: |error:|FAILED|What went wrong|AssertionError|IllegalState|Caused by" -A3 build.log | head -80 | while IFS= read -r line; do echo "::error::$line"; done
           fi
           exit $code
         env:

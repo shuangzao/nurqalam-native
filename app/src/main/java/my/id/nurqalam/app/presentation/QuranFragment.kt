@@ -42,8 +42,8 @@ class QuranFragment : Fragment() {
 
         root.addView(ctx.aaHeaderRow {
             ReadingSettings.showSheet(ctx, "Al-Qur'an") {
-                parentFragmentManager.beginTransaction()
-                    .replace(R.id.container, QuranFragment()).commit()
+                (activity as? MainActivity)?.refreshFragment(
+                    this@QuranFragment, QuranFragment())
             }
         })
         root.addView(ctx.pageHeader(
@@ -384,10 +384,9 @@ class SurahFragment : Fragment() {
             { parentFragmentManager.popBackStack() },
             onAa = {
                 ReadingSettings.showSheet(ctx, "Al-Qur'an") {
-                    parentFragmentManager.beginTransaction()
-                        .replace(R.id.container,
-                            SurahFragment.newInstance(nomor, startAyat))
-                        .commit()
+                    (activity as? MainActivity)?.refreshFragment(
+                        this@SurahFragment,
+                        SurahFragment.newInstance(nomor, startAyat))
                 }
             },
             extraActions = listOf(headerPlay, headerDownload, headerInfo)))
@@ -1001,10 +1000,9 @@ class TafsirFragment : Fragment() {
         root.addView(ctx.backBar("KEMBALI",
             { parentFragmentManager.popBackStack() }) {
             ReadingSettings.showSheet(ctx, "tafsir", arab, latinTeks, arti) {
-                parentFragmentManager.beginTransaction()
-                    .replace(R.id.container, newInstance(
+                (activity as? MainActivity)?.refreshFragment(
+                    this@TafsirFragment, newInstance(
                         surah, ayat, total, latin, arab, latinTeks, arti))
-                    .commit()
             }
         })
         val hero = ctx.heroCard()

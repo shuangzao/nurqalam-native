@@ -46,7 +46,16 @@ class NoorSheet(ctx: Context, title: String, body: String? = null) {
         })
     }
 
-    fun add(view: View): NoorSheet = apply { content.addView(view) }
+    val isShowing: Boolean get() = dialog.isShowing
+
+    fun onDismiss(action: () -> Unit): NoorSheet = apply {
+        dialog.setOnDismissListener { action() }
+    }
+
+    fun add(view: View): NoorSheet = apply {
+        (view.parent as? android.view.ViewGroup)?.removeView(view)
+        content.addView(view)
+    }
 
     fun primary(label: String, onClick: () -> Unit): NoorSheet = apply {
         content.addView(NoorButton(content.context, label) {
