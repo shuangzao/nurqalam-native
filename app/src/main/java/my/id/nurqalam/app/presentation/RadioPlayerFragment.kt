@@ -134,6 +134,9 @@ class RadioPlayerFragment : Fragment() {
                 .tonal("Mode Ulang: ${repeatLabel(RadioState.repeatMode)}") {
                     RadioService.send(ctx, RadioService.ACTION_REPEAT)
                 }
+                .tonal("Download Murottal Full") {
+                    act.push(RadioFragment())
+                }
                 .tonal("Berhenti") {
                     RadioService.send(ctx, RadioService.ACTION_STOP)
                 }
@@ -195,7 +198,7 @@ class RadioPlayerFragment : Fragment() {
 
         // Qari, lalu equalizer di area sendiri (tidak overlap apa pun)
         content.addView(TextView(ctx).apply {
-            text = "Mishary Rashid Al-Afasi"; textSize = 14f; gravity = Gravity.CENTER
+            text = my.id.nurqalam.app.data.Murottal.selected(ctx).qari; textSize = 14f; gravity = Gravity.CENTER
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             setTextColor(ctx.color(R.color.text))
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(14) }
@@ -233,7 +236,7 @@ class RadioPlayerFragment : Fragment() {
             max = 1000
             progressDrawable?.setTint(ctx.color(R.color.accent))
             thumb?.setTint(ctx.color(R.color.accent))
-            contentDescription = "Geser posisi audio ayat"
+            contentDescription = "Geser posisi audio surah"
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
                 topMargin = ctx.dp(6)
             }
@@ -312,7 +315,7 @@ class RadioPlayerFragment : Fragment() {
         val (repeatCol, repeatLabelView) = controlColumn(repeatBtn, "Ulang mati")
         controls.addView(repeatCol)
         controls.addView(controlColumn(
-            circleBtn(R.drawable.ic_lucide_skip_back, "Ayat sebelumnya", 56) {
+            circleBtn(R.drawable.ic_lucide_skip_back, "Surah sebelumnya", 56) {
                 RadioService.send(ctx, RadioService.ACTION_PREV)
             }, "Sebelumnya").first)
         lateinit var playBtn: FrameLayout
@@ -324,7 +327,7 @@ class RadioPlayerFragment : Fragment() {
         val (playCol, playLabelView) = controlColumn(playBtn, "Putar")
         controls.addView(playCol)
         controls.addView(controlColumn(
-            circleBtn(R.drawable.ic_lucide_skip_forward, "Ayat berikutnya", 56) {
+            circleBtn(R.drawable.ic_lucide_skip_forward, "Surah berikutnya", 56) {
                 RadioService.send(ctx, RadioService.ACTION_NEXT)
             }, "Berikutnya").first)
         controls.addView(controlColumn(
@@ -364,8 +367,8 @@ class RadioPlayerFragment : Fragment() {
                     .filter { it.isNotBlank() }.joinToString("  •  ")
                 ayatStatus.text = when {
                     st.error != null -> st.error!!
-                    st.loading -> "Memuat audio ayat ${st.ayat.coerceAtLeast(1)}"
-                    st.active -> "Ayat ${st.ayat} dari $shownTotal"
+                    st.loading -> "Memuat surah utuh…"
+                    st.active -> "Surah utuh • $shownTotal ayat"
                     else -> "Ketuk putar untuk mulai"
                 }
                 val duration = st.durationMs.coerceAtLeast(0)
@@ -413,11 +416,8 @@ class RadioPlayerFragment : Fragment() {
         super.onDestroyView()
     }
 
-    private fun repeatLabel(mode: Int): String = when (mode) {
-        1 -> "Ulang ayat"
-        2 -> "Ulang surah"
-        else -> "Ulang mati"
-    }
+    private fun repeatLabel(mode: Int): String =
+        if (mode == 1) "Ulang surah" else "Ulang mati"
 
     private fun formatTime(ms: Int): String {
         val total = (ms / 1000).coerceAtLeast(0)
