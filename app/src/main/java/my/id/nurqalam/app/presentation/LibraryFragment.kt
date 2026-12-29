@@ -197,10 +197,14 @@ class LibraryFragment : Fragment() {
                         Feature(iconFor(guide), guide.judul) { if (guide.id == "hadits") act.push(HaditsFragment()) else act.push(GuideFragment.newInstance(guide.id)) }
                     })) else shown.forEachIndexed { i, guide ->
                         if (i > 0) box.addView(ctx.hairline())
-                        box.addView(ctx.listRow(iconFor(guide), guide.judul, guide.desc) {
+                        lateinit var guideRow: View
+                        guideRow = ctx.listRow(iconFor(guide), guide.judul, guide.desc) {
                             if (guide.id == "hadits") act.push(HaditsFragment())
-                            else act.push(GuideFragment.newInstance(guide.id))
-                        })
+                            else act.pushShared(
+                                GuideFragment.newInstance(guide.id),
+                                guideRow, "guide_detail")
+                        }
+                        box.addView(guideRow)
                     }
                 }
             }
@@ -229,6 +233,7 @@ class GuideFragment : Fragment() {
         val repo = Repository(ctx)
         val guides = Content.guides(ctx)
         val guide = guides.firstOrNull { it.id == arguments?.getString("id") } ?: guides.first()
+        root.transitionName = "guide_detail"
         root.addView(ctx.backBar("KEMBALI",
             { parentFragmentManager.popBackStack() }) {
             ReadingSettings.showSheet(ctx, "panduan") {
@@ -1253,6 +1258,17 @@ class NamaBayiFragment : Fragment() {
                         box.clear()
                         val cards = hasil.take(tampil).map { nama ->
                             ctx.card().apply {
+                                isClickable = true; pressScale()
+                                setOnClickListener {
+                                    act.pushShared(
+                                        ContentDetailFragment.newInstance(
+                                            nama, "",
+                                            "Nama islami pilihan untuk buah hati. " +
+                                                "Pilih nama dengan arti baik dan " +
+                                                "mudah diucapkan.",
+                                            "Nama Bayi Islami"),
+                                        this, "content_detail")
+                                }
                                 addView(TextView(ctx).apply {
                                     text = nama; textSize = 16f
                                     gravity = if (gridMode) Gravity.CENTER
@@ -1720,7 +1736,7 @@ class BookmarkFragment : Fragment() {
                     val card = ctx.card().apply {
                         isClickable = true; pressScale()
                         setOnClickListener {
-                            act.push(SurahFragment.newInstance(surahNo, ayatNo))
+                            act.pushShared(SurahFragment.newInstance(surahNo, ayatNo), card, "content_detail")
                         }
                     }
                     card.addView(LinearLayout(ctx).apply {
@@ -1975,7 +1991,13 @@ class AsmaFragment : Fragment() {
                             strokeWidth = ctx.dp(2)
                         }
                         setOnClickListener {
-                            setTerpilih(asma); renderGrid(query)
+                            // Partial update: hanya hero + sel ini yang berubah.
+                            setTerpilih(asma)
+                            act.pushShared(
+                                ContentDetailFragment.newInstance(
+                                    "${asma.nomor}. ${asma.latin}",
+                                    asma.arab, asma.arti, "Asmaul Husna"),
+                                this, "content_detail")
                         }
                         setOnLongClickListener {
                             repo.trackerSet("asma_${asma.nomor}", !hafal)
@@ -1983,7 +2005,12 @@ class AsmaFragment : Fragment() {
                                 if (!hafal) "${asma.latin} ditandai hafal"
                                 else "Tanda hafal ${asma.latin} dilepas")
                             setTerpilih(asma, animate = false)
-                            renderGrid(query)
+                            // Hanya sel ini yang beranimasi, grid tidak reload.
+                            animate().scaleX(1.06f).scaleY(1.06f)
+                                .setDuration(140).withEndAction {
+                                    animate().scaleX(1f).scaleY(1f)
+                                        .setDuration(180).start()
+                                }.start()
                             true
                         }
                     }
