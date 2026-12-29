@@ -32,15 +32,15 @@ class DzikirFragment : Fragment() {
         val root = view.findViewById<LinearLayout>(R.id.root)
         val ctx = requireContext(); val repo = Repository(ctx)
 
-        root.addView(ctx.aaHeaderRow {
-            ReadingSettings.showSheet(ctx, "dzikir") {
-                (activity as? MainActivity)?.refreshFragment(
-                    this@DzikirFragment, DzikirFragment())
+        root.addView(ctx.sceneHeader(
+            R.drawable.scene_mosque, "Tasbih Digital", "Dzikir",
+            "Ketuk lingkaran untuk menghitung", heightDp = 252,
+            topBar = ctx.aaHeaderRow {
+                ReadingSettings.showSheet(ctx, "dzikir") {
+                    (activity as? MainActivity)?.refreshFragment(
+                        this@DzikirFragment, DzikirFragment())
+                }
             }
-        })
-        root.addView(ctx.pageHeader(
-            "Tasbih Digital", "Dzikir",
-            "Ketuk lingkaran untuk menghitung", R.drawable.ic3d2_dzikir
         ))
 
         var index = repo.intGet("dzikir_index").coerceIn(0, bacaan.lastIndex)
