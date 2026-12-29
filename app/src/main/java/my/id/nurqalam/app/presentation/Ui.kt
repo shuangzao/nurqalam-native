@@ -11,7 +11,8 @@ import android.text.TextPaint
 import android.text.style.MetricAffectingSpan
 import android.text.style.RelativeSizeSpan
 import android.text.style.StyleSpan
-import android.view.Gravity
+import android.util.AttributeSet
+import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
@@ -22,7 +23,6 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import com.google.android.material.card.MaterialCardView
-import com.google.android.material.snackbar.Snackbar
 import my.id.nurqalam.app.R
 import my.id.nurqalam.app.presentation.components.noorBg
 import my.id.nurqalam.app.presentation.components.NoorButton
@@ -33,11 +33,18 @@ import my.id.nurqalam.app.presentation.components.NoorSheet
 import my.id.nurqalam.app.presentation.components.NoorTextField
 
 // ── NurQalam design system v2 "Noor" ─────────────────────────────────────
-// Threads-dark canvas, emerald hero, gold accent. No stock Material look:
-// every component below is customised (shape, type, spacing, motion).
+// Threads-dark canvas, emerald hero, gold accent. No stock Material look.
+// Struktur visual semua helper di res/layout/ui_*.xml; Kotlin di sini
+// hanya inflate, binding, state, dan animasi. API publik helper tetap
+// persis agar file pemanggil tidak berubah.
 
 fun Context.dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 fun Context.color(id: Int) = ContextCompat.getColor(this, id)
+
+/** Inflate layout helper tanpa parent; layoutParams root dipasang ulang
+ *  oleh pemanggil karena inflate tanpa parent membuangnya. */
+private fun Context.inflateUi(res: Int): View =
+    LayoutInflater.from(this).inflate(res, null, false)
 
 private var stagger = 0
 fun View.riseIn() {
@@ -68,30 +75,28 @@ fun View.pressScale() {
 }
 
 // ── Typography ────────────────────────────────────────────────────────────
-fun Context.eyebrow(text: String): TextView = TextView(this).apply {
-    this.text = text.uppercase(); textSize = 11f; letterSpacing = 0.18f
-    typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-    setTextColor(color(R.color.accent))
-    layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6) }
-}
+fun Context.eyebrow(text: String): TextView =
+    (inflateUi(R.layout.ui_eyebrow) as TextView).apply {
+        this.text = text.uppercase()
+        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6) }
+    }
 
-fun Context.title(text: String, size: Float = 30f): TextView = TextView(this).apply {
-    this.text = text; textSize = size; letterSpacing = -0.02f
-    typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-    setTextColor(color(R.color.text)); setLineSpacing(0f, 1.12f)
-    layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(4) }
-}
+fun Context.title(text: String, size: Float = 30f): TextView =
+    (inflateUi(R.layout.ui_title) as TextView).apply {
+        this.text = text; textSize = size
+        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(4) }
+    }
 
-fun Context.sub(text: String): TextView = TextView(this).apply {
-    this.text = text; textSize = 14f; setLineSpacing(0f, 1.35f)
-    setTextColor(color(R.color.muted))
-    layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(16) }
-}
+fun Context.sub(text: String): TextView =
+    (inflateUi(R.layout.ui_sub) as TextView).apply {
+        this.text = text
+        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(16) }
+    }
 
-fun Context.bodyText(text: String, size: Float = 15f): TextView = TextView(this).apply {
-    this.text = text; textSize = size; setLineSpacing(0f, 1.38f)
-    setTextColor(color(R.color.text))
-}
+fun Context.bodyText(text: String, size: Float = 15f): TextView =
+    (inflateUi(R.layout.ui_body_text) as TextView).apply {
+        this.text = text; textSize = size
+    }
 
 /** Span font Arab untuk potongan Arab/salawat di tengah teks Latin. */
 private class ContentArabicSpan(private val face: Typeface) : MetricAffectingSpan() {
@@ -157,11 +162,9 @@ fun Context.contentText(raw: String, size: Float = 15.5f): TextView {
         styled.setSpan(StyleSpan(Typeface.BOLD), m.range.first,
             m.range.last + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
     }
-    return TextView(this).apply {
+    return (inflateUi(R.layout.ui_content_text) as TextView).apply {
         text = styled; textSize = size
         setLineSpacing(0f, ReadingSettings.lineHeight(this@contentText))
-        includeFontPadding = true
-        setTextColor(color(R.color.text))
     }
 }
 
@@ -180,68 +183,50 @@ fun cleanGlyphs(s: String): String = s
 
 fun Context.arabText(text: String, size: Float = 28f): TextView {
     val ctx = this
-    return TextView(ctx).apply {
-    this.text = if (ReadingSettings.tajwid(ctx))
-        ReadingSettings.tajwidColorize(ctx, text) else text
-    textSize = ReadingSettings.scaledArab(ctx, size); gravity = Gravity.END
-    typeface = ReadingSettings.typeface(ctx)
-    includeFontPadding = true
-    setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
-    setTextColor(color(R.color.text))
-    layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
-        topMargin = dp(6); bottomMargin = dp(6)
-    }
+    return (inflateUi(R.layout.ui_arab_text) as TextView).apply {
+        this.text = if (ReadingSettings.tajwid(ctx))
+            ReadingSettings.tajwidColorize(ctx, text) else text
+        textSize = ReadingSettings.scaledArab(ctx, size)
+        typeface = ReadingSettings.typeface(ctx)
+        setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
+        layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+            topMargin = dp(6); bottomMargin = dp(6)
+        }
     }
 }
 
 // ── Page header: eyebrow + big title + 3D icon in gold circle ────────────
-fun Context.pageHeader(eyebrowText: String, titleText: String, subText: String? = null, icon: Int? = null): LinearLayout =
-    LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(16) }
-        addView(LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-            addView(eyebrow(eyebrowText))
-            addView(title(titleText, 32f).apply {
-                maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END
-                layoutParams = LinearLayout.LayoutParams(-1, -2)
-            })
-            if (subText != null) addView(TextView(context).apply {
-                text = subText; textSize = 14f; setTextColor(color(R.color.muted))
-                setLineSpacing(0f, 1.32f)
-                layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) }
-            })
-        })
-        if (icon != null) addView(ImageView(context).apply {
-            setImageResource(icon); scaleType = ImageView.ScaleType.FIT_CENTER
-            layoutParams = LinearLayout.LayoutParams(dp(58), dp(58)).apply { leftMargin = dp(10) }
-        })
-        riseIn()
+fun Context.pageHeader(eyebrowText: String, titleText: String, subText: String? = null, icon: Int? = null): LinearLayout {
+    val root = inflateUi(R.layout.ui_page_header) as LinearLayout
+    root.layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(16) }
+    root.findViewById<TextView>(R.id.ui_page_header_eyebrow).text =
+        eyebrowText.uppercase()
+    root.findViewById<TextView>(R.id.ui_page_header_title).text = titleText
+    if (subText != null) {
+        root.findViewById<TextView>(R.id.ui_page_header_sub).apply {
+            text = subText; visibility = View.VISIBLE
+        }
     }
+    if (icon != null) {
+        root.findViewById<ImageView>(R.id.ui_page_header_icon).apply {
+            setImageResource(icon); visibility = View.VISIBLE
+        }
+    }
+    root.riseIn()
+    return root
+}
 
 // Circular back button bar for pushed screens.
 fun Context.aaButton(onAa: () -> Unit): FrameLayout =
-    FrameLayout(this).apply {
-        setBackgroundResource(R.drawable.bg_circle)
-        isClickable = true; isFocusable = true; pressScale()
-        contentDescription = "Pengaturan visual Arab"
+    (inflateUi(R.layout.ui_aa_button) as FrameLayout).apply {
+        pressScale()
         setOnClickListener { onAa() }
         layoutParams = LinearLayout.LayoutParams(dp(44), dp(44))
-        addView(TextView(context).apply {
-            text = "Aa"; textSize = 16f; gravity = Gravity.CENTER
-            includeFontPadding = false
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setTextColor(color(R.color.accent))
-            layoutParams = FrameLayout.LayoutParams(-1, -1, Gravity.CENTER)
-        })
     }
 
 /** Baris Aa pojok kanan atas untuk halaman tab tanpa tombol kembali. */
 fun Context.aaHeaderRow(onAa: () -> Unit): LinearLayout =
-    LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL or Gravity.END
+    (inflateUi(R.layout.ui_aa_header_row) as LinearLayout).apply {
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
             bottomMargin = dp(10)
         }
@@ -253,44 +238,29 @@ fun Context.backBar(
     onBack: () -> Unit,
     extraActions: List<View> = emptyList(),
     onAa: (() -> Unit)? = null
-): LinearLayout =
-    LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(18) }
-        addView(FrameLayout(context).apply {
-            setBackgroundResource(R.drawable.bg_circle)
-            isClickable = true; isFocusable = true; pressScale()
-            contentDescription = "Kembali"
-            setOnClickListener { onBack() }
-            layoutParams = LinearLayout.LayoutParams(dp(44), dp(44))
-            addView(ImageView(context).apply {
-                setImageResource(R.drawable.ic_lucide_chevron_left)
-                setColorFilter(color(R.color.text))
-                layoutParams = FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER)
-            })
-        })
-        addView(TextView(context).apply {
-            text = label.uppercase(); textSize = 12f; letterSpacing = 0.14f
-            maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setTextColor(color(R.color.muted))
-            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-                .apply { leftMargin = dp(14) }
-        })
-        extraActions.forEach { action ->
-            addView(action.apply {
-                (layoutParams as? LinearLayout.LayoutParams)?.rightMargin = dp(8)
-            })
-        }
-        if (onAa != null) addView(aaButton(onAa))
+): LinearLayout {
+    val root = inflateUi(R.layout.ui_back_bar) as LinearLayout
+    root.layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(18) }
+    root.findViewById<View>(R.id.ui_back_bar_button).apply {
+        pressScale()
+        setOnClickListener { onBack() }
     }
+    root.findViewById<TextView>(R.id.ui_back_bar_label).text = label.uppercase()
+    extraActions.forEach { action ->
+        root.addView(action.apply {
+            (layoutParams as? LinearLayout.LayoutParams)?.rightMargin = dp(8)
+        })
+    }
+    if (onAa != null) root.addView(aaButton(onAa))
+    return root
+}
 
 // ── Cards ─────────────────────────────────────────────────────────────────
-class M3Card(ctx: Context) : MaterialCardView(ctx) {
-    val inner = LinearLayout(ctx).apply {
-        orientation = LinearLayout.VERTICAL
-        setPadding(ctx.dp(18), ctx.dp(16), ctx.dp(18), ctx.dp(16))
-    }
+class M3Card @JvmOverloads constructor(
+    ctx: Context, attrs: AttributeSet? = null
+) : MaterialCardView(ctx, attrs) {
+    val inner: LinearLayout = LayoutInflater.from(ctx)
+        .inflate(R.layout.ui_m3_card_inner, this, false) as LinearLayout
     var orientation: Int
         get() = inner.orientation
         set(v) { inner.orientation = v }
@@ -299,12 +269,15 @@ class M3Card(ctx: Context) : MaterialCardView(ctx) {
         set(v) { inner.gravity = v }
 
     init {
-        radius = ctx.dp(24).toFloat()
-        cardElevation = 0f
-        strokeWidth = ctx.dp(1)
-        strokeColor = ctx.color(R.color.hairline)
-        setCardBackgroundColor(ctx.color(R.color.surface))
-        rippleColor = android.content.res.ColorStateList.valueOf(ctx.color(R.color.surface2))
+        if (attrs == null) {
+            // Jalur konstruktor langsung: visual sama dengan ui_m3_card.xml.
+            radius = ctx.dp(24).toFloat()
+            cardElevation = 0f
+            strokeWidth = ctx.dp(1)
+            strokeColor = ctx.color(R.color.hairline)
+            setCardBackgroundColor(ctx.color(R.color.surface))
+            rippleColor = android.content.res.ColorStateList.valueOf(ctx.color(R.color.surface2))
+        }
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ctx.dp(14) }
         super.addView(inner, FrameLayout.LayoutParams(-1, -2))
         riseIn()
@@ -318,10 +291,10 @@ class M3Card(ctx: Context) : MaterialCardView(ctx) {
     override fun addView(child: View, params: ViewGroup.LayoutParams) { inner.addView(child, params) }
 }
 
-fun Context.card(): M3Card = M3Card(this)
+fun Context.card(): M3Card = inflateUi(R.layout.ui_m3_card) as M3Card
 
 // Hero card netral Threads dark; aksen hanya teks/ikon/progress.
-fun Context.heroCard(): M3Card = M3Card(this).apply {
+fun Context.heroCard(): M3Card = card().apply {
     setCardBackgroundColor(android.graphics.Color.TRANSPARENT)
     strokeColor = color(R.color.hairline)
     inner.background = ContextCompat.getDrawable(context, R.drawable.bg_hero)
@@ -329,132 +302,89 @@ fun Context.heroCard(): M3Card = M3Card(this).apply {
 }
 
 // ── Section header with gold rule ─────────────────────────────────────────
-fun Context.sectionHeader(text: String, desc: String? = null): LinearLayout =
-    LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
-            topMargin = dp(20); bottomMargin = dp(10)
-        }
-        addView(LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            addView(RosetteView(context).apply {
-                layoutParams = LinearLayout.LayoutParams(dp(20), dp(20)).apply { rightMargin = dp(9) }
-            })
-            addView(TextView(context).apply {
-                this.text = text; textSize = 19f; letterSpacing = -0.01f
-                maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
-                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                setTextColor(color(R.color.text))
-            })
-            addView(View(context).apply {
-                setBackgroundColor(color(R.color.hairline))
-                layoutParams = LinearLayout.LayoutParams(0, maxOf(1, dp(1) / 2), 1f).apply {
-                    leftMargin = dp(12)
-                }
-            })
-            addView(TextView(context).apply {
-                this.text = "۞"; textSize = 13f; setTextColor(color(R.color.accent))
-                layoutParams = LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(8) }
-            })
-        })
-        if (desc != null) addView(TextView(context).apply {
-            this.text = desc; textSize = 13f; setTextColor(color(R.color.muted))
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) }
-        })
-        riseIn()
+fun Context.sectionHeader(text: String, desc: String? = null): LinearLayout {
+    val root = inflateUi(R.layout.ui_section_header) as LinearLayout
+    root.layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+        topMargin = dp(20); bottomMargin = dp(10)
     }
+    root.findViewById<TextView>(R.id.ui_section_header_title).text = text
+    root.findViewById<View>(R.id.ui_section_header_line).layoutParams =
+        LinearLayout.LayoutParams(0, maxOf(1, dp(1) / 2), 1f).apply {
+            leftMargin = dp(12)
+        }
+    if (desc != null) {
+        root.findViewById<TextView>(R.id.ui_section_header_desc).apply {
+            this.text = desc; visibility = View.VISIBLE
+        }
+    }
+    root.riseIn()
+    return root
+}
 
 // ── Feature grid: borderless, 3D icon in soft circle ─────────────────────
 data class Feature(val icon: Int, val label: String, val onClick: () -> Unit)
 
-fun Context.featureGrid(features: List<Feature>): LinearLayout =
-    LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        features.chunked(4).forEach { chunk ->
-            addView(LinearLayout(context).apply {
-                orientation = LinearLayout.HORIZONTAL
-                layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(18) }
-                chunk.forEach { f ->
-                    addView(LinearLayout(context).apply {
-                        orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
-                        isClickable = true; isFocusable = true; pressScale()
-                        setOnClickListener { f.onClick() }
-                        layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-                        minimumHeight = dp(96)
-                        contentDescription = f.label
-                        addView(ImageView(context).apply {
-                            setImageResource(f.icon)
-                            scaleType = ImageView.ScaleType.FIT_CENTER
-                            layoutParams = LinearLayout.LayoutParams(dp(56), dp(56))
-                        })
-                        addView(TextView(context).apply {
-                            text = f.label; textSize = 12f; gravity = Gravity.CENTER
-                            minLines = 2; maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END
-                            setLineSpacing(0f, 1.15f)
-                            setTextColor(color(R.color.text))
-                            layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
-                                topMargin = dp(8); leftMargin = dp(2); rightMargin = dp(2)
-                            }
-                        })
-                    })
-                }
-                repeat(4 - chunk.size) {
-                    addView(View(context).apply {
-                        layoutParams = LinearLayout.LayoutParams(0, maxOf(1, dp(1) / 2), 1f)
-                    })
-                }
+fun Context.featureGrid(features: List<Feature>): LinearLayout {
+    val root = inflateUi(R.layout.ui_feature_grid) as LinearLayout
+    val inflater = LayoutInflater.from(this)
+    features.chunked(4).forEach { chunk ->
+        val row = inflater.inflate(R.layout.ui_feature_row, root, false) as LinearLayout
+        chunk.forEach { f ->
+            val item = inflater.inflate(
+                R.layout.ui_feature_item, row, false) as LinearLayout
+            item.contentDescription = f.label
+            item.pressScale()
+            item.setOnClickListener { f.onClick() }
+            item.findViewById<ImageView>(R.id.ui_feature_item_icon)
+                .setImageResource(f.icon)
+            item.findViewById<TextView>(R.id.ui_feature_item_label).text = f.label
+            row.addView(item)
+        }
+        repeat(4 - chunk.size) {
+            row.addView(inflater.inflate(
+                R.layout.ui_feature_spacer, row, false).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    0, maxOf(1, dp(1) / 2), 1f)
             })
         }
-        riseIn()
+        root.addView(row)
     }
+    root.riseIn()
+    return root
+}
 
 // ── List row (Threads hairline style) ─────────────────────────────────────
-fun Context.listRow(icon: Int?, judul: String, desc: String?, selected: Boolean = false, onClick: (() -> Unit)? = null): LinearLayout =
-    LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(2), dp(13), dp(2), dp(13))
-        minimumHeight = dp(64)
-        if (onClick != null) {
-            isClickable = true; isFocusable = true; pressScale()
-            foreground = ContextCompat.getDrawable(context, R.drawable.bg_nav_ripple)
-            setOnClickListener { onClick() }
-        }
-        if (icon != null) addView(ImageView(context).apply {
-            setImageResource(icon); scaleType = ImageView.ScaleType.FIT_CENTER
-            layoutParams = LinearLayout.LayoutParams(dp(48), dp(48)).apply { rightMargin = dp(12) }
-        })
-        addView(LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-            addView(TextView(context).apply {
-                text = judul; textSize = 16f; maxLines = 2
-                ellipsize = android.text.TextUtils.TruncateAt.END
-                setLineSpacing(0f, 1.20f)
-                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                setTextColor(color(R.color.text))
-            })
-            if (desc != null) addView(TextView(context).apply {
-                text = desc; textSize = 13f; setTextColor(color(R.color.muted))
-                maxLines = 3; ellipsize = android.text.TextUtils.TruncateAt.END
-                setLineSpacing(0f, 1.30f)
-                layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(2) }
-            })
-        })
-        if (selected) addView(ImageView(context).apply {
-            // Checklist terpilih: icon Lucide check dalam lingkaran emas,
-            // bukan teks centang.
-            setImageResource(R.drawable.ic_lucide_check)
-            setColorFilter(color(R.color.on_accent))
-            background = noorBg(R.color.accent, 999)
-            setPadding(dp(6), dp(6), dp(6), dp(6))
-            contentDescription = "Terpilih"
-            layoutParams = LinearLayout.LayoutParams(dp(28), dp(28))
-        }) else if (onClick != null) addView(ImageView(context).apply {
-            setImageResource(R.drawable.ic_lucide_chevron_right)
-            setColorFilter(color(R.color.muted))
-            layoutParams = LinearLayout.LayoutParams(dp(20), dp(20))
-        })
+fun Context.listRow(icon: Int?, judul: String, desc: String?, selected: Boolean = false, onClick: (() -> Unit)? = null): LinearLayout {
+    val root = inflateUi(R.layout.ui_list_row) as LinearLayout
+    if (onClick != null) {
+        root.isClickable = true; root.isFocusable = true; root.pressScale()
+        root.foreground = ContextCompat.getDrawable(this, R.drawable.bg_nav_ripple)
+        root.setOnClickListener { onClick() }
     }
+    if (icon != null) {
+        root.findViewById<ImageView>(R.id.ui_list_row_icon).apply {
+            setImageResource(icon); visibility = View.VISIBLE
+        }
+    }
+    root.findViewById<TextView>(R.id.ui_list_row_title).text = judul
+    if (desc != null) {
+        root.findViewById<TextView>(R.id.ui_list_row_desc).apply {
+            text = desc; visibility = View.VISIBLE
+        }
+    }
+    if (selected) {
+        // Checklist terpilih: icon Lucide check dalam lingkaran emas,
+        // bukan teks centang.
+        root.findViewById<ImageView>(R.id.ui_list_row_check).apply {
+            background = noorBg(R.color.accent, 999)
+            visibility = View.VISIBLE
+        }
+    } else if (onClick != null) {
+        root.findViewById<ImageView>(R.id.ui_list_row_chevron).visibility =
+            View.VISIBLE
+    }
+    return root
+}
 
 // ── Buttons / inputs / chips ──────────────────────────────────────────────
 // Semua delegasi ke komponen custom terpisah di presentation/components.
@@ -481,69 +411,65 @@ fun Context.chipRow(labels: List<String>, selected: Int = 0, onPick: (Int) -> Un
 fun Context.searchBar(hint: String): NoorSearchField = NoorSearchField(this, hint)
 
 // ── Rows, dividers, ornament ──────────────────────────────────────────────
-fun Context.row(left: String, right: String, bold: Boolean = false): LinearLayout =
-    LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-        setPadding(0, dp(11), 0, dp(11))
-        addView(TextView(context).apply {
-            text = left; textSize = 15f
-            setTextColor(color(if (bold) R.color.accent else R.color.text))
-            if (bold) typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-        })
-        addView(TextView(context).apply {
-            text = right; textSize = 15f; gravity = Gravity.END
-            fontFeatureSettings = "tnum"
-            setTextColor(color(if (bold) R.color.accent else R.color.muted))
-            if (bold) typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        })
+fun Context.row(left: String, right: String, bold: Boolean = false): LinearLayout {
+    val root = inflateUi(R.layout.ui_row) as LinearLayout
+    root.findViewById<TextView>(R.id.ui_row_left).apply {
+        text = left
+        if (bold) {
+            setTextColor(color(R.color.accent))
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        }
     }
+    root.findViewById<TextView>(R.id.ui_row_right).apply {
+        text = right
+        if (bold) {
+            setTextColor(color(R.color.accent))
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        }
+    }
+    return root
+}
 
-fun Context.hairline(): View = View(this).apply {
-    setBackgroundColor(color(R.color.hairline))
+fun Context.hairline(): View = inflateUi(R.layout.ui_hairline).apply {
     layoutParams = LinearLayout.LayoutParams(-1, maxOf(1, dp(1) / 2))
 }
 
 // Gold ornament divider: line — ۞ — line
-fun Context.ornament(): LinearLayout = LinearLayout(this).apply {
-    orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-    layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+fun Context.ornament(): LinearLayout {
+    val root = inflateUi(R.layout.ui_ornament) as LinearLayout
+    root.layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
         topMargin = dp(6); bottomMargin = dp(6)
     }
     // Garis gradien emas memudar menyatu background kartu
-    fun garis(kiri: Boolean) = View(context).apply {
-        background = android.graphics.drawable.GradientDrawable(
+    fun garis(view: View, kiri: Boolean) {
+        view.background = android.graphics.drawable.GradientDrawable(
             if (kiri) android.graphics.drawable.GradientDrawable
                 .Orientation.LEFT_RIGHT
             else android.graphics.drawable.GradientDrawable
                 .Orientation.RIGHT_LEFT,
             intArrayOf(0x00000000, 0x66D6B25E)
         )
-        layoutParams = LinearLayout.LayoutParams(0, maxOf(1, dp(1)), 1f)
+        view.layoutParams = LinearLayout.LayoutParams(0, maxOf(1, dp(1)), 1f)
     }
-    addView(garis(kiri = true))
-    addView(TextView(context).apply {
-        text = "۞"; textSize = 15f; setTextColor(color(R.color.accent))
-        layoutParams = LinearLayout.LayoutParams(-2, -2).apply {
-            leftMargin = dp(12); rightMargin = dp(12)
-        }
-    })
-    addView(garis(kiri = false))
+    garis(root.findViewById(R.id.ui_ornament_line_left), kiri = true)
+    garis(root.findViewById(R.id.ui_ornament_line_right), kiri = false)
+    return root
 }
 
-fun Context.skeleton(heightDp: Int = 76): View = View(this).apply {
-    setBackgroundResource(R.drawable.bg_skeleton)
-    layoutParams = LinearLayout.LayoutParams(-1, dp(heightDp)).apply { bottomMargin = dp(12) }
-    alpha = 0.45f
-    fun pulse() {
-        if (!isAttachedToWindow) return
-        animate().alpha(0.95f).setDuration(750).withEndAction {
-            if (isAttachedToWindow) animate().alpha(0.45f).setDuration(750)
-                .withEndAction { pulse() }.start()
-        }.start()
+fun Context.skeleton(heightDp: Int = 76): View =
+    inflateUi(R.layout.ui_skeleton).apply {
+        layoutParams = LinearLayout.LayoutParams(-1, dp(heightDp)).apply {
+            bottomMargin = dp(12)
+        }
+        fun pulse() {
+            if (!isAttachedToWindow) return
+            animate().alpha(0.95f).setDuration(750).withEndAction {
+                if (isAttachedToWindow) animate().alpha(0.45f).setDuration(750)
+                    .withEndAction { pulse() }.start()
+            }.start()
+        }
+        post { pulse() }
     }
-    post { pulse() }
-}
 
 // Toast gaya Threads: pill gelap melayang di atas bottom nav,
 // rosette emas + teks, animasi naik + fade, hilang halus.
@@ -552,29 +478,12 @@ fun View.snack(text: String) {
     val decor = (ctx as? android.app.Activity)?.window?.decorView as? ViewGroup
         ?: return
     decor.findViewWithTag<View>("noor_toast")?.let { decor.removeView(it) }
-    val pill = LinearLayout(ctx).apply {
-        tag = "noor_toast"
-        orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-        setBackgroundResource(R.drawable.bg_toast_pill)
-        setPadding(ctx.dp(14), ctx.dp(11), ctx.dp(18), ctx.dp(11))
-        elevation = ctx.dp(8).toFloat()
-        addView(RosetteView(ctx).apply {
-            layoutParams = LinearLayout.LayoutParams(ctx.dp(20), ctx.dp(20)).apply {
-                rightMargin = ctx.dp(10)
-            }
-        })
-        addView(TextView(ctx).apply {
-            this.text = text; textSize = 14f; maxLines = 2
-            ellipsize = android.text.TextUtils.TruncateAt.END
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setTextColor(ctx.color(R.color.text))
-        })
-        layoutParams = FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
-            .apply {
-                bottomMargin = ctx.dp(92); leftMargin = ctx.dp(20); rightMargin = ctx.dp(20)
-            }
-        alpha = 0f; translationY = ctx.dp(24).toFloat(); scaleX = 0.94f; scaleY = 0.94f
-    }
+    val pill = LayoutInflater.from(ctx)
+        .inflate(R.layout.ui_snack, decor, false) as LinearLayout
+    pill.tag = "noor_toast"
+    pill.findViewById<TextView>(R.id.ui_snack_text).text = text
+    pill.alpha = 0f; pill.translationY = ctx.dp(24).toFloat()
+    pill.scaleX = 0.94f; pill.scaleY = 0.94f
     decor.addView(pill)
     pill.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f)
         .setDuration(320)
@@ -596,8 +505,7 @@ fun Context.bottomSheet(sheetTitle: String, body: String) {
 
 // Section wrapper: spacing diatur di dalam section, bukan wrapper global.
 fun Context.sectionBox(topDp: Int = 0, bottomDp: Int = 0): LinearLayout =
-    LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
+    (inflateUi(R.layout.ui_section_box) as LinearLayout).apply {
         setPadding(dp(12), dp(topDp), dp(12), dp(bottomDp))
         layoutParams = LinearLayout.LayoutParams(-1, -2)
     }
@@ -640,14 +548,20 @@ fun ViewGroup.flipRemove(child: View, onDone: () -> Unit = {}) {
 }
 fun rupiah(v: Long): String = "Rp" + "%,d".format(v).replace(',', '.')
 
-fun Context.heroIcon(resId: Int, sizeDp: Int = 62): View = ImageView(this).apply {
-    setImageResource(resId); scaleType = ImageView.ScaleType.FIT_CENTER
-    layoutParams = LinearLayout.LayoutParams(dp(sizeDp), dp(sizeDp)).apply { bottomMargin = dp(12) }
-    riseIn()
-}
+fun Context.heroIcon(resId: Int, sizeDp: Int = 62): View =
+    (inflateUi(R.layout.ui_hero_icon) as ImageView).apply {
+        setImageResource(resId)
+        layoutParams = LinearLayout.LayoutParams(dp(sizeDp), dp(sizeDp)).apply {
+            bottomMargin = dp(12)
+        }
+        riseIn()
+    }
 
 // ── Progress ring (dzikir / khatam) ───────────────────────────────────────
+// Custom canvas: digambar manual, tidak ada struktur layout XML.
 class RingView(ctx: Context) : View(ctx) {
+    constructor(ctx: Context, attrs: AttributeSet?) : this(ctx)
+
     var progress: Float = 0f
         set(v) {
             val target = v.coerceIn(0f, 1f)
@@ -712,7 +626,10 @@ class RingView(ctx: Context) : View(ctx) {
 }
 
 // ── Rosette bintang delapan (ornamen nomor surah) ────────────────────────
+// Custom canvas: digambar manual, dideklarasikan sebagai tag di XML.
 class RosetteView(ctx: Context) : View(ctx) {
+    constructor(ctx: Context, attrs: AttributeSet?) : this(ctx)
+
     private val gold = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE; strokeWidth = ctx.dp(1).toFloat() * 1.4f
         color = ctx.color(R.color.accent)

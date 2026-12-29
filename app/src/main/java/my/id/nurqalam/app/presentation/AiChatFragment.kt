@@ -1,8 +1,6 @@
 package my.id.nurqalam.app.presentation
 
-import android.graphics.Typeface
 import android.os.Bundle
-import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -26,7 +24,6 @@ import my.id.nurqalam.app.data.AiHarness
 import my.id.nurqalam.app.data.AiModule
 import my.id.nurqalam.app.data.Repository
 import my.id.nurqalam.app.presentation.components.NoorButton
-import my.id.nurqalam.app.presentation.components.NoorButtonStyle
 import my.id.nurqalam.app.presentation.components.NoorDownloadStatus
 import my.id.nurqalam.app.presentation.components.NoorSheet
 import my.id.nurqalam.app.presentation.components.formatBytes
@@ -41,6 +38,9 @@ import org.json.JSONObject
  * AI terhubung harness: aplikasi mencari konten NurQalam (Qur'an,
  * hadits, panduan, doa), AI menjawab dengan sitasi + tag aksi yang
  * diubah jadi kartu referensi & tombol navigasi di chat.
+ *
+ * Struktur visual di res/layout/chat_*.xml; Kotlin hanya inflate,
+ * binding, state, dan animasi.
  */
 class AiChatFragment : Fragment() {
 
@@ -58,6 +58,9 @@ class AiChatFragment : Fragment() {
     private val harnessCache = mutableMapOf<String, AiHarness.Result>()
     private var sugBar: android.widget.HorizontalScrollView? = null
     private var sugRow: LinearLayout? = null
+
+    private fun inflateChat(res: Int, parent: ViewGroup? = null): View =
+        LayoutInflater.from(requireContext()).inflate(res, parent, false)
 
     /** Satu bar saran saja (tidak dobel): isi diganti saran pendalaman. */
     private fun updateSuggestions(items: List<String>) {
@@ -105,33 +108,12 @@ class AiChatFragment : Fragment() {
     // ── Halaman unduh fitur (modul belum terinstal) ─────────────────────
     private fun downloadView(): View {
         val ctx = requireContext()
-        val scroll = ScrollView(ctx).apply {
-            setBackgroundColor(ctx.color(R.color.bg))
-            isFillViewport = true; isVerticalScrollBarEnabled = false
-            overScrollMode = View.OVER_SCROLL_NEVER
-        }
-        val root = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(ctx.dp(12), ctx.dp(10), ctx.dp(12), ctx.dp(28))
-        }
-        scroll.addView(root)
-        root.addView(ctx.backBar("Fitur Terpisah", {
-            parentFragmentManager.popBackStack()
-        }))
-        root.addView(ImageView(ctx).apply {
-            setImageResource(R.drawable.ic3d3_ai)
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            layoutParams = LinearLayout.LayoutParams(ctx.dp(104), ctx.dp(104)).apply {
-                gravity = Gravity.CENTER_HORIZONTAL
-                topMargin = ctx.dp(10); bottomMargin = ctx.dp(14)
-            }
-            riseIn()
-        })
-        root.addView(ctx.title("Tanya Nura", 32f).apply { gravity = Gravity.CENTER })
-        root.addView(ctx.sub(
-            "Nura, asisten AI NurQalam, membaca konten aplikasi. " +
-                "Fitur terpisah — unduh sekali, sesudah itu langsung pakai."
-        ).apply { gravity = Gravity.CENTER })
+        val root = inflateChat(R.layout.chat_download) as ScrollView
+        root.findViewById<LinearLayout>(R.id.chat_download_back_slot)
+            .addView(ctx.backBar("Fitur Terpisah", {
+                parentFragmentManager.popBackStack()
+            }))
+        root.findViewById<ImageView>(R.id.chat_download_icon).riseIn()
         val fitur = listOf(
             "Berdalil dari konten aplikasi" to
                 "Jawaban memakai ayat, hadits, panduan & doa dari NurQalam, lengkap dengan sitasinya",
@@ -147,10 +129,12 @@ class AiChatFragment : Fragment() {
             if (i > 0) card.addView(ctx.hairline())
             card.addView(ctx.listRow(null, judul, desc))
         }
-        root.addView(card)
+        root.findViewById<LinearLayout>(R.id.chat_download_card_slot)
+            .addView(card)
         val status = NoorDownloadStatus(ctx)
         status.reset("Ukuran modul ±2 KB • chat butuh internet")
-        root.addView(status)
+        root.findViewById<LinearLayout>(R.id.chat_download_status_slot)
+            .addView(status)
         lateinit var btn: NoorButton
         btn = NoorButton(ctx, "Unduh Fitur AI") {
             btn.isEnabled = false
@@ -176,16 +160,9 @@ class AiChatFragment : Fragment() {
                 }
             }
         }
-        root.addView(btn)
-        root.addView(TextView(ctx).apply {
-            text = "Modul bisa dihapus kapan saja dari menu di halaman chat. " +
-                "Token AI tidak ada di aplikasi."
-            textSize = 12.5f; gravity = Gravity.CENTER
-            setTextColor(ctx.color(R.color.muted))
-            setLineSpacing(0f, 1.35f)
-            setPadding(ctx.dp(12), ctx.dp(6), ctx.dp(12), 0)
-        })
-        return scroll
+        root.findViewById<LinearLayout>(R.id.chat_download_button_slot)
+            .addView(btn)
+        return root
     }
 
     // ── Halaman chat khusus (tanpa bottom nav) ──────────────────────────
@@ -198,107 +175,59 @@ class AiChatFragment : Fragment() {
     private fun chatView(): View {
         val ctx = requireContext()
         val pack = AiModule.pack(ctx)
-        val root = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(ctx.color(R.color.bg))
-        }
+        val root = inflateChat(R.layout.chat_main) as LinearLayout
         // Header: kembali • ikon + judul + status • menu
-        val header = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            setPadding(ctx.dp(10), ctx.dp(10), ctx.dp(10), ctx.dp(8))
-        }
-        header.addView(circleBtn(R.drawable.ic_lucide_chevron_left, "Kembali") {
-            parentFragmentManager.popBackStack()
-        })
-        header.addView(nuraAvatar(42, "idle").apply {
-            (layoutParams as LinearLayout.LayoutParams).leftMargin = ctx.dp(12)
-        })
-        header.addView(LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply {
-                leftMargin = ctx.dp(10)
-            }
-            addView(TextView(ctx).apply {
-                text = "Tanya Nura"; textSize = 18f
-                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                setTextColor(ctx.color(R.color.text))
+        root.findViewById<LinearLayout>(R.id.chat_back_slot)
+            .addView(circleBtn(R.drawable.ic_lucide_chevron_left, "Kembali") {
+                parentFragmentManager.popBackStack()
             })
-            addView(LinearLayout(ctx).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                addView(View(ctx).apply {
-                    background = ctx.noorBg(R.color.green, 999)
-                    layoutParams = LinearLayout.LayoutParams(ctx.dp(7), ctx.dp(7))
-                    statusDot = this
-                })
-                addView(TextView(ctx).apply {
-                    text = if (isOnline()) "Asisten AI NurQalam • siap membantu"
-                    else "Offline • sambungkan internet"
-                    statusView = this
-                    textSize = 12f; setTextColor(ctx.color(R.color.muted))
-                    maxLines = 1
-                    ellipsize = android.text.TextUtils.TruncateAt.END
-                    layoutParams = LinearLayout.LayoutParams(-2, -2).apply {
-                        leftMargin = ctx.dp(6)
-                    }
-                })
-            })
-        })
-        header.addView(circleBtn(R.drawable.ic_lucide_ellipsis, "Menu") { showMenu() })
-        root.addView(header)
-        root.addView(ctx.hairline())
-
-        scroll = ScrollView(ctx).apply {
-            isFillViewport = true; isVerticalScrollBarEnabled = false
-            overScrollMode = View.OVER_SCROLL_NEVER
-            layoutParams = LinearLayout.LayoutParams(-1, 0, 1f)
+        setupAvatar(root.findViewById(R.id.chat_header_avatar), "idle")
+        statusDot = root.findViewById<View>(R.id.chat_status_dot).apply {
+            background = ctx.noorBg(R.color.green, 999)
         }
-        messagesBox = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(ctx.dp(8), ctx.dp(6), ctx.dp(8), ctx.dp(6))
+        statusView = root.findViewById<TextView>(R.id.chat_status_text).apply {
+            text = if (isOnline()) "Asisten AI NurQalam • siap membantu"
+            else "Offline • sambungkan internet"
         }
-        scroll.addView(messagesBox)
-        root.addView(scroll)
+        root.findViewById<LinearLayout>(R.id.chat_menu_slot)
+            .addView(circleBtn(R.drawable.ic_lucide_ellipsis, "Menu") { showMenu() })
+        val hairlineH = maxOf(1, ctx.dp(1) / 2)
+        root.findViewById<View>(R.id.chat_hairline_top).layoutParams =
+            LinearLayout.LayoutParams(-1, hairlineH)
+        root.findViewById<View>(R.id.chat_hairline_bottom).layoutParams =
+            LinearLayout.LayoutParams(-1, hairlineH)
 
-        // Empty state: sambutan + saran pertanyaan dari modul
-        emptyBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
-        emptyBox.addView(nuraAvatar(96, "idle").apply {
-            (layoutParams as LinearLayout.LayoutParams).apply {
-                gravity = Gravity.CENTER_HORIZONTAL
-                topMargin = ctx.dp(14); bottomMargin = ctx.dp(10)
-            }
-        })
-        emptyBox.addView(ctx.title("Assalamu'alaikum", 26f).apply {
-            gravity = Gravity.CENTER
-        })
-        emptyBox.addView(ctx.sub(
+        scroll = root.findViewById(R.id.chat_scroll)
+        messagesBox = root.findViewById(R.id.chat_messages)
+        emptyBox = root.findViewById(R.id.chat_empty)
+        setupAvatar(root.findViewById(R.id.chat_empty_avatar), "idle")
+        root.findViewById<TextView>(R.id.chat_empty_greeting).text =
             pack?.greeting?.ifBlank { null }
                 ?: "Tanya apa saja seputar Islam, saya carikan dalilnya."
-        ).apply { gravity = Gravity.CENTER })
         val suggestions = pack?.suggestions?.ifEmpty { null } ?: listOf(
             "Apa dalil tentang sabar?", "Jelaskan QS Al-Baqarah ayat 255",
             "Doa sebelum tidur apa?", "Hadits tentang niat"
         )
+        val suggestionsBox =
+            root.findViewById<LinearLayout>(R.id.chat_empty_suggestions)
         suggestions.chunked(2).forEach { pair ->
-            val row = LinearLayout(ctx).apply {
-                orientation = LinearLayout.HORIZONTAL
-                layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
-                    bottomMargin = ctx.dp(10)
-                }
-            }
+            val row = inflateChat(
+                R.layout.chat_suggestion_row, suggestionsBox) as LinearLayout
             pair.forEachIndexed { i, s ->
-                row.addView(suggestionCard(s).apply {
-                    layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply {
-                        if (i == 0) rightMargin = ctx.dp(10)
-                    }
-                })
+                val card = suggestionCard(s, row)
+                if (i == 0) {
+                    (card.layoutParams as LinearLayout.LayoutParams)
+                        .rightMargin = ctx.dp(10)
+                }
+                // Sisip sebelum spacer bawaan XML.
+                row.addView(card, i)
             }
-            if (pair.size == 1) row.addView(View(ctx).apply {
-                layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
-            })
-            emptyBox.addView(row)
+            if (pair.size == 1) {
+                row.findViewById<View>(R.id.chat_suggestion_spacer)
+                    .visibility = View.VISIBLE
+            }
+            suggestionsBox.addView(row)
         }
-        messagesBox.addView(emptyBox)
 
         // Pulihkan riwayat
         history.clear(); saved.clear()
@@ -319,76 +248,42 @@ class AiChatFragment : Fragment() {
 
         // Satu bar saran di atas input; sembunyi saat kartu awal tampil
         // (agar tidak dobel), muncul setelah chat berjalan.
-        val sugBar = android.widget.HorizontalScrollView(ctx).apply {
+        val sugBar = root.findViewById<android.widget.HorizontalScrollView>(
+            R.id.chat_suggestion_bar).apply {
             visibility = if (history.isEmpty()) View.GONE else View.VISIBLE
-            isHorizontalScrollBarEnabled = false
-            overScrollMode = View.OVER_SCROLL_NEVER
-            isHorizontalFadingEdgeEnabled = true
-            setFadingEdgeLength(ctx.dp(28))
-            clipToPadding = false
-            setPadding(ctx.dp(10), ctx.dp(4), ctx.dp(10), ctx.dp(0))
         }
-        val sugRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
+        val sugRow = root.findViewById<LinearLayout>(R.id.chat_suggestion_row)
         (pack?.suggestions?.ifEmpty { null } ?: suggestions).forEach { s ->
             sugRow.addView(sparkleChip(s) { send(s) }.apply {
                 (layoutParams as LinearLayout.LayoutParams).rightMargin = ctx.dp(8)
             })
         }
-        sugBar.addView(sugRow)
         this.sugBar = sugBar; this.sugRow = sugRow
-        root.addView(sugBar)
+
         // Input pill + tombol kirim lingkaran emas
-        root.addView(ctx.hairline())
-        val inputRow = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.BOTTOM
-            setPadding(ctx.dp(10), ctx.dp(6), ctx.dp(10), ctx.dp(10))
-        }
-        input = EditText(ctx).apply {
-            hint = "Tanya seputar Islam…"
-            textSize = 15f
-            setTextColor(ctx.color(R.color.text))
-            setHintTextColor(ctx.color(R.color.muted))
+        input = root.findViewById<EditText>(R.id.chat_input).apply {
             background = ctx.noorBg(R.color.surface2, 26, R.color.hairline)
-            setPadding(ctx.dp(18), ctx.dp(13), ctx.dp(18), ctx.dp(13))
-            maxLines = 4
-            imeOptions = EditorInfo.IME_ACTION_SEND
             setOnEditorActionListener { _, action, _ ->
                 if (action == EditorInfo.IME_ACTION_SEND) { send(); true } else false
             }
-            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
         }
-        inputRow.addView(input)
-        sendBtn = FrameLayout(ctx).apply {
+        sendBtn = root.findViewById<FrameLayout>(R.id.chat_send_button).apply {
             background = ctx.noorBg(R.color.accent, 999)
-            isClickable = true; isFocusable = true; pressScale()
-            contentDescription = "Kirim"
-            layoutParams = LinearLayout.LayoutParams(ctx.dp(48), ctx.dp(48)).apply {
-                leftMargin = ctx.dp(10)
-            }
-            addView(ImageView(ctx).apply {
-                setImageResource(R.drawable.ic_lucide_send)
-                setColorFilter(ctx.color(R.color.on_accent))
-                layoutParams = FrameLayout.LayoutParams(ctx.dp(21), ctx.dp(21), Gravity.CENTER)
-            })
+            pressScale()
             setOnClickListener { send() }
         }
-        inputRow.addView(sendBtn)
-        root.addView(inputRow)
         return root
     }
 
     /** Avatar Nura GIF per state: idle | thinking | confused | happy.
      *  AnimatedImageDrawable (API 28+), fallback gambar statis. */
     @android.annotation.SuppressLint("NewApi")
-    private fun nuraAvatar(sizeDp: Int, state: String = "idle"): ImageView {
+    private fun setupAvatar(view: ImageView, state: String = "idle") {
         val ctx = requireContext()
-        return ImageView(ctx).apply {
-            scaleType = ImageView.ScaleType.CENTER_CROP
+        view.apply {
             outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
             background = ctx.noorBg(R.color.surface2, 999)
             clipToOutline = true
-            contentDescription = "Nura"
-            layoutParams = LinearLayout.LayoutParams(ctx.dp(sizeDp), ctx.dp(sizeDp))
             val gif = if (android.os.Build.VERSION.SDK_INT >= 28) runCatching {
                 val source = android.graphics.ImageDecoder.createSource(
                     ctx.assets, "nura/$state.gif")
@@ -405,46 +300,27 @@ class AiChatFragment : Fragment() {
 
     private fun circleBtn(icon: Int, desc: String, onClick: () -> Unit): FrameLayout {
         val ctx = requireContext()
-        return FrameLayout(ctx).apply {
-            setBackgroundResource(R.drawable.bg_circle)
-            isClickable = true; isFocusable = true; pressScale()
-            contentDescription = desc
-            layoutParams = LinearLayout.LayoutParams(ctx.dp(42), ctx.dp(42))
-            addView(ImageView(ctx).apply {
-                setImageResource(icon)
-                setColorFilter(ctx.color(R.color.text))
-                layoutParams = FrameLayout.LayoutParams(ctx.dp(21), ctx.dp(21), Gravity.CENTER)
-            })
-            setOnClickListener { onClick() }
-        }
+        val root = inflateChat(R.layout.chat_circle_button) as FrameLayout
+        root.contentDescription = desc
+        root.layoutParams = LinearLayout.LayoutParams(ctx.dp(42), ctx.dp(42))
+        root.findViewById<ImageView>(R.id.chat_circle_button_icon)
+            .setImageResource(icon)
+        root.pressScale()
+        root.setOnClickListener { onClick() }
+        return root
     }
 
-    private fun suggestionCard(text: String): LinearLayout {
+    private fun suggestionCard(text: String, parent: ViewGroup): LinearLayout {
         val ctx = requireContext()
-        return LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            background = ctx.noorBg(R.color.surface, 24, R.color.hairline)
-            setPadding(ctx.dp(16), ctx.dp(16), ctx.dp(16), ctx.dp(16))
-            minimumHeight = ctx.dp(118)
-            isClickable = true; isFocusable = true; pressScale()
-            addView(FrameLayout(ctx).apply {
-                background = ctx.noorBg(R.color.surface2, 999, R.color.hairline)
-                layoutParams = LinearLayout.LayoutParams(ctx.dp(38), ctx.dp(38)).apply {
-                    bottomMargin = ctx.dp(12)
-                }
-                addView(ImageView(ctx).apply {
-                    setImageResource(R.drawable.ic_lucide_sparkles)
-                    setColorFilter(ctx.color(R.color.accent))
-                    layoutParams = FrameLayout.LayoutParams(ctx.dp(19), ctx.dp(19), Gravity.CENTER)
-                })
-            })
-            addView(TextView(ctx).apply {
-                this.text = text; textSize = 13.5f
-                setLineSpacing(0f, 1.35f)
-                setTextColor(ctx.color(R.color.text))
-            })
-            setOnClickListener { send(text) }
-        }
+        val root = inflateChat(
+            R.layout.chat_suggestion_card, parent) as LinearLayout
+        root.background = ctx.noorBg(R.color.surface, 24, R.color.hairline)
+        root.findViewById<View>(R.id.chat_suggestion_card_badge).background =
+            ctx.noorBg(R.color.surface2, 999, R.color.hairline)
+        root.findViewById<TextView>(R.id.chat_suggestion_card_text).text = text
+        root.pressScale()
+        root.setOnClickListener { send(text) }
+        return root
     }
 
     private fun showMenu() {
@@ -519,23 +395,16 @@ class AiChatFragment : Fragment() {
             .show()
     }
 
+
     // ── Bubble & kartu ──────────────────────────────────────────────────
     private fun addUserBubble(text: String, animate: Boolean = true) {
         val ctx = requireContext()
-        val row = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.END
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
-                bottomMargin = ctx.dp(8); leftMargin = ctx.dp(48)
-            }
-        }
-        row.addView(TextView(ctx).apply {
-            this.text = text; textSize = 15f
-            setLineSpacing(0f, 1.32f)
-            setTextColor(ctx.color(R.color.on_pill))
+        val row = inflateChat(
+            R.layout.chat_user_bubble, messagesBox) as LinearLayout
+        row.findViewById<TextView>(R.id.chat_user_bubble_text).apply {
+            this.text = text
             background = ctx.noorBg(R.color.pill, 22)
-            setPadding(ctx.dp(16), ctx.dp(11), ctx.dp(16), ctx.dp(11))
-        })
+        }
         messagesBox.addView(row)
         if (animate) row.riseIn()
     }
@@ -543,28 +412,11 @@ class AiChatFragment : Fragment() {
     /** Bubble AI dari JSON tersimpan: teks + refs + actions + suggestions. */
     private fun addAiBubble(o: JSONObject, animate: Boolean = true): TextView {
         val ctx = requireContext()
-        val wrap = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
-                bottomMargin = ctx.dp(10)
-            }
-        }
-        val head = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
-                bottomMargin = ctx.dp(6)
-            }
-            addView(nuraAvatar(30, if (animate) "happy" else "idle"))
-            addView(TextView(ctx).apply {
-                text = "Nura"; textSize = 13f
-                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                setTextColor(ctx.color(R.color.accent))
-                layoutParams = LinearLayout.LayoutParams(-2, -2).apply {
-                    leftMargin = ctx.dp(8)
-                }
-            })
-        }
-        wrap.addView(head)
+        val wrap = inflateChat(
+            R.layout.chat_ai_bubble, messagesBox) as LinearLayout
+        setupAvatar(
+            wrap.findViewById(R.id.chat_ai_bubble_avatar),
+            if (animate) "happy" else "idle")
         // Tombol menu dari tag [[buka:...]] inline sebaris teks jawaban,
         // bukan tombol blok di bawah (seperti sitasi QS/HR).
         val actionsJson = o.optJSONArray("actions") ?: JSONArray()
@@ -574,7 +426,7 @@ class AiChatFragment : Fragment() {
                 label to { if (isAdded) openAction(key) }
             }
         }
-        val body = TextView(ctx).apply {
+        val body = wrap.findViewById<TextView>(R.id.chat_ai_bubble_body).apply {
             text = ctx.noorMarkdown(o.optString("text"),
                 onAyat = { sn, an ->
                     if (isAdded) (requireActivity() as MainActivity)
@@ -586,18 +438,11 @@ class AiChatFragment : Fragment() {
             highlightColor = android.graphics.Color.TRANSPARENT
             textSize = when (aiPrefs().getString("ukuran", "Sedang")) {
                 "Kecil" -> 13.5f; "Besar" -> 17f; else -> 15f
-            }; setLineSpacing(0f, 1.32f)
-            setTextColor(ctx.color(R.color.text))
-            setPadding(0, 0, 0, 0)
+            }
         }
-        wrap.addView(body)
-        wrap.addView(actionRow(o.optString("text")))
-
-        val extra = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(0, 0, 0, 0)
-        }
-        wrap.addView(extra)
+        wrap.findViewById<LinearLayout>(R.id.chat_ai_bubble_actions)
+            .addView(actionRow(o.optString("text")))
+        val extra = wrap.findViewById<LinearLayout>(R.id.chat_ai_bubble_extra)
         // Kartu referensi ayat/hadits/panduan/doa
         val refs = o.optJSONArray("refs") ?: JSONArray()
         for (i in 0 until refs.length()) {
@@ -622,108 +467,79 @@ class AiChatFragment : Fragment() {
     private var tts: android.speech.tts.TextToSpeech? = null
     private fun actionRow(text: String): LinearLayout {
         val ctx = requireContext()
-        return LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(0, ctx.dp(6), 0, 0)
-            fun iconBtn(icon: Int, desc: String, onClick: (ImageView) -> Unit) {
-                addView(ImageView(ctx).apply {
-                    setImageResource(icon)
-                    setColorFilter(ctx.color(R.color.muted))
-                    contentDescription = desc
-                    setPadding(ctx.dp(7), ctx.dp(7), ctx.dp(7), ctx.dp(7))
-                    layoutParams = LinearLayout.LayoutParams(ctx.dp(34), ctx.dp(34)).apply {
-                        rightMargin = ctx.dp(4)
-                    }
-                    isClickable = true; isFocusable = true; pressScale()
-                    setOnClickListener { onClick(this) }
-                })
-            }
-            iconBtn(R.drawable.ic_lucide_copy, "Salin") {
-                val cm = ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE)
-                    as android.content.ClipboardManager
-                cm.setPrimaryClip(android.content.ClipData.newPlainText("NurQalam AI", text))
-                view?.snack("Jawaban disalin")
-            }
-            iconBtn(R.drawable.ic_lucide_bookmark, "Simpan") { iv ->
-                val prefs = ctx.getSharedPreferences("ai_bookmarks", android.content.Context.MODE_PRIVATE)
-                val set = prefs.getStringSet("items", emptySet())!!.toMutableSet()
-                if (set.contains(text)) { set.remove(text); iv.setColorFilter(ctx.color(R.color.muted)); view?.snack("Bookmark dihapus") }
-                else { set.add(text); iv.setColorFilter(ctx.color(R.color.accent)); view?.snack("Jawaban disimpan") }
-                prefs.edit().putStringSet("items", set).apply()
-            }
-            iconBtn(R.drawable.ic_lucide_volume_2, "Dengarkan") {
-                if (tts == null) {
-                    tts = android.speech.tts.TextToSpeech(ctx) { status ->
-                        if (status == android.speech.tts.TextToSpeech.SUCCESS) {
-                            tts?.language = java.util.Locale("id", "ID")
-                            tts?.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "ai")
-                        }
-                    }
-                } else if (tts?.isSpeaking == true) tts?.stop()
-                else tts?.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "ai")
-            }
-            iconBtn(R.drawable.ic_lucide_rotate_ccw, "Buat ulang") {
-                val q = history.lastOrNull { it.first == "user" }?.second
-                if (q != null && !sending) send(q, reuseUserBubble = true, bypassCache = true)
-            }
-            iconBtn(R.drawable.ic_lucide_ellipsis, "Lainnya") {
-                NoorSheet(ctx, "Jawaban AI", null)
-                    .tonal("Bagikan") {
-                        startActivity(android.content.Intent.createChooser(
-                            android.content.Intent(android.content.Intent.ACTION_SEND).apply {
-                                type = "text/plain"; putExtra(android.content.Intent.EXTRA_TEXT, text)
-                            }, "Bagikan jawaban"))
-                    }
-                    .primary("Tutup") {}
-                    .show()
+        val row = inflateChat(R.layout.chat_action_row) as LinearLayout
+        fun iconBtn(id: Int, onClick: (ImageView) -> Unit) {
+            row.findViewById<ImageView>(id).apply {
+                pressScale()
+                setOnClickListener { onClick(this) }
             }
         }
+        iconBtn(R.id.chat_action_copy) {
+            val cm = ctx.getSystemService(android.content.Context.CLIPBOARD_SERVICE)
+                as android.content.ClipboardManager
+            cm.setPrimaryClip(android.content.ClipData.newPlainText("NurQalam AI", text))
+            view?.snack("Jawaban disalin")
+        }
+        iconBtn(R.id.chat_action_bookmark) { iv ->
+            val prefs = ctx.getSharedPreferences("ai_bookmarks", android.content.Context.MODE_PRIVATE)
+            val set = prefs.getStringSet("items", emptySet())!!.toMutableSet()
+            if (set.contains(text)) { set.remove(text); iv.setColorFilter(ctx.color(R.color.muted)); view?.snack("Bookmark dihapus") }
+            else { set.add(text); iv.setColorFilter(ctx.color(R.color.accent)); view?.snack("Jawaban disimpan") }
+            prefs.edit().putStringSet("items", set).apply()
+        }
+        iconBtn(R.id.chat_action_listen) {
+            if (tts == null) {
+                tts = android.speech.tts.TextToSpeech(ctx) { status ->
+                    if (status == android.speech.tts.TextToSpeech.SUCCESS) {
+                        tts?.language = java.util.Locale("id", "ID")
+                        tts?.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "ai")
+                    }
+                }
+            } else if (tts?.isSpeaking == true) tts?.stop()
+            else tts?.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "ai")
+        }
+        iconBtn(R.id.chat_action_retry) {
+            val q = history.lastOrNull { it.first == "user" }?.second
+            if (q != null && !sending) send(q, reuseUserBubble = true, bypassCache = true)
+        }
+        iconBtn(R.id.chat_action_more) {
+            NoorSheet(ctx, "Jawaban AI", null)
+                .tonal("Bagikan") {
+                    startActivity(android.content.Intent.createChooser(
+                        android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                            type = "text/plain"; putExtra(android.content.Intent.EXTRA_TEXT, text)
+                        }, "Bagikan jawaban"))
+                }
+                .primary("Tutup") {}
+                .show()
+        }
+        return row
     }
 
     private fun sparkleChip(label: String, onClick: () -> Unit): LinearLayout {
         val ctx = requireContext()
-        return LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            background = ctx.noorBg(R.color.bg, 999, R.color.hairline)
-            setPadding(ctx.dp(12), ctx.dp(8), ctx.dp(14), ctx.dp(8))
-            isClickable = true; isFocusable = true; pressScale()
-            layoutParams = LinearLayout.LayoutParams(-2, -2)
-            addView(ImageView(ctx).apply {
-                setImageResource(R.drawable.ic_lucide_sparkles)
-                setColorFilter(ctx.color(R.color.accent))
-                layoutParams = LinearLayout.LayoutParams(ctx.dp(16), ctx.dp(16)).apply {
-                    rightMargin = ctx.dp(8)
-                }
-            })
-            addView(TextView(ctx).apply {
-                text = label; textSize = 13.5f; maxLines = 1; isSingleLine = true
-                includeFontPadding = false
-                setTextColor(ctx.color(R.color.text))
-            })
-            setOnClickListener { onClick() }
-        }
+        val root = inflateChat(R.layout.chat_sparkle_chip) as LinearLayout
+        root.background = ctx.noorBg(R.color.bg, 999, R.color.hairline)
+        root.layoutParams = LinearLayout.LayoutParams(-2, -2)
+        root.findViewById<TextView>(R.id.chat_sparkle_chip_text).text = label
+        root.pressScale()
+        root.setOnClickListener { onClick() }
+        return root
     }
 
     private fun pillBtn(label: String, gold: Boolean, onClick: () -> Unit): TextView {
         val ctx = requireContext()
-        return TextView(ctx).apply {
-            text = label; textSize = 13.5f
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            gravity = Gravity.CENTER
-            includeFontPadding = false
-            maxLines = 1
-            isSingleLine = true
-            setTextColor(ctx.color(if (gold) R.color.on_accent else R.color.text))
-            background = ctx.noorBg(
-                if (gold) R.color.accent else R.color.surface2, 999,
-                if (gold) null else R.color.hairline
-            )
-            setPadding(ctx.dp(16), ctx.dp(10), ctx.dp(16), ctx.dp(10))
-            isClickable = true; isFocusable = true; pressScale()
-            layoutParams = LinearLayout.LayoutParams(-2, -2)
-            setOnClickListener { onClick() }
-        }
+        val root = inflateChat(R.layout.chat_pill_button) as TextView
+        root.text = label
+        root.setTextColor(ctx.color(if (gold) R.color.on_accent else R.color.text))
+        root.background = ctx.noorBg(
+            if (gold) R.color.accent else R.color.surface2, 999,
+            if (gold) null else R.color.hairline
+        )
+        root.layoutParams = LinearLayout.LayoutParams(-2, -2)
+        root.pressScale()
+        root.setOnClickListener { onClick() }
+        return root
     }
 
     /** Kartu referensi ringkas collapsible: header saja, ketuk untuk
@@ -748,117 +564,53 @@ class AiChatFragment : Fragment() {
                 "doa" -> act.push(DoaFragment())
             }
         }
-        val chevron = ImageView(ctx).apply {
-            setImageResource(R.drawable.ic_lucide_chevron_right)
-            setColorFilter(ctx.color(R.color.muted))
-            rotation = 90f
-            layoutParams = LinearLayout.LayoutParams(ctx.dp(18), ctx.dp(18)).apply {
-                leftMargin = ctx.dp(6)
-            }
+        val root = inflateChat(R.layout.chat_ref_card) as LinearLayout
+        // Dark netral matching bg chat: semua jenis kartu sama,
+        // tanpa hijau emerald / border coklat yang tidak nyambung.
+        root.background = ctx.noorBg(R.color.surface, 18, R.color.hairline)
+        root.layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+            topMargin = ctx.dp(6)
         }
-        val body = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            visibility = View.GONE
-            setPadding(ctx.dp(56), 0, ctx.dp(4), ctx.dp(2))
-            addView(TextView(ctx).apply {
-                text = o.optString("snippet"); textSize = 13f
-                setLineSpacing(0f, 1.32f)
-                setTextColor(ctx.color(R.color.muted))
-            })
-            addView(TextView(ctx).apply {
-                text = openLabel; textSize = 12.5f; gravity = Gravity.CENTER
-                setCompoundDrawablesWithIntrinsicBounds(0, 0, R.drawable.ic_lucide_chevron_right, 0)
-                compoundDrawablePadding = ctx.dp(4)
-                compoundDrawableTintList = android.content.res.ColorStateList.valueOf(ctx.color(R.color.on_pill))
-                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                setTextColor(ctx.color(R.color.on_pill))
-                background = ctx.noorBg(R.color.pill, 999)
-                setPadding(ctx.dp(14), ctx.dp(7), ctx.dp(14), ctx.dp(7))
-                isClickable = true; isFocusable = true; pressScale()
-                layoutParams = LinearLayout.LayoutParams(-2, -2).apply {
-                    topMargin = ctx.dp(8)
-                }
-                setOnClickListener { open() }
-            })
+        root.findViewById<View>(R.id.chat_ref_card_badge).background =
+            ctx.noorBg(R.color.surface2, 999, R.color.hairline)
+        root.findViewById<ImageView>(R.id.chat_ref_card_icon)
+            .setImageResource(icon)
+        root.findViewById<TextView>(R.id.chat_ref_card_label).apply {
+            text = "۞ " + o.optString("label").trim('[', ']')
+            background = ctx.noorBg(R.color.surface2, 999, R.color.hairline)
         }
+        root.findViewById<TextView>(R.id.chat_ref_card_kind).text = kindLabel
+        root.findViewById<TextView>(R.id.chat_ref_card_title).text =
+            o.optString("title")
+        root.findViewById<TextView>(R.id.chat_ref_card_snippet).text =
+            o.optString("snippet")
+        root.findViewById<TextView>(R.id.chat_ref_card_open).apply {
+            text = openLabel
+            background = ctx.noorBg(R.color.pill, 999)
+            pressScale()
+            setOnClickListener { open() }
+        }
+        val chevron = root.findViewById<ImageView>(R.id.chat_ref_card_chevron)
+        val body = root.findViewById<LinearLayout>(R.id.chat_ref_card_body)
         var expanded = false
-        return LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            // Dark netral matching bg chat: semua jenis kartu sama,
-            // tanpa hijau emerald / border coklat yang tidak nyambung.
-            background = ctx.noorBg(R.color.surface, 18, R.color.hairline)
-            setPadding(ctx.dp(10), ctx.dp(9), ctx.dp(10), ctx.dp(9))
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
-                topMargin = ctx.dp(6)
-            }
-            addView(LinearLayout(ctx).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                isClickable = true; isFocusable = true; pressScale()
-                contentDescription = o.optString("title")
-                addView(FrameLayout(ctx).apply {
-                    background = ctx.noorBg(R.color.surface2, 999, R.color.hairline)
-                    layoutParams = LinearLayout.LayoutParams(ctx.dp(38), ctx.dp(38)).apply {
-                        rightMargin = ctx.dp(10)
-                    }
-                    addView(ImageView(ctx).apply {
-                        setImageResource(icon)
-                        setColorFilter(ctx.color(R.color.text))
-                        layoutParams = FrameLayout.LayoutParams(
-                            ctx.dp(18), ctx.dp(18), Gravity.CENTER)
-                    })
-                })
-                addView(LinearLayout(ctx).apply {
-                    orientation = LinearLayout.VERTICAL
-                    layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-                    addView(LinearLayout(ctx).apply {
-                        orientation = LinearLayout.HORIZONTAL
-                        gravity = Gravity.CENTER_VERTICAL
-                        addView(TextView(ctx).apply {
-                            text = "۞ " + o.optString("label").trim('[', ']')
-                            textSize = 10.5f; letterSpacing = 0.04f
-                            includeFontPadding = false
-                            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                            setTextColor(ctx.color(R.color.text))
-                            background = ctx.noorBg(R.color.surface2, 999, R.color.hairline)
-                            setPadding(ctx.dp(8), ctx.dp(3), ctx.dp(8), ctx.dp(3))
-                        })
-                        addView(TextView(ctx).apply {
-                            text = kindLabel; textSize = 11f
-                            setTextColor(ctx.color(R.color.muted))
-                            layoutParams = LinearLayout.LayoutParams(-2, -2).apply {
-                                leftMargin = ctx.dp(8)
-                            }
-                        })
-                    })
-                    addView(TextView(ctx).apply {
-                        text = o.optString("title"); textSize = 14.5f
-                        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                        setTextColor(ctx.color(R.color.text))
-                        maxLines = 1
-                        ellipsize = android.text.TextUtils.TruncateAt.END
-                        layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
-                            topMargin = ctx.dp(4)
-                        }
-                    })
-                })
-                addView(chevron)
-                setOnClickListener {
-                    expanded = !expanded
-                    chevron.animate().rotation(if (expanded) 270f else 90f)
-                        .setDuration(220).start()
-                    if (expanded) {
-                        body.visibility = View.VISIBLE
-                        body.alpha = 0f; body.translationY = -ctx.dp(6).toFloat()
-                        body.animate().alpha(1f).translationY(0f).setDuration(240).start()
-                    } else {
-                        body.animate().alpha(0f).setDuration(150)
-                            .withEndAction { body.visibility = View.GONE }.start()
-                    }
+        root.findViewById<LinearLayout>(R.id.chat_ref_card_header).apply {
+            contentDescription = o.optString("title")
+            pressScale()
+            setOnClickListener {
+                expanded = !expanded
+                chevron.animate().rotation(if (expanded) 270f else 90f)
+                    .setDuration(220).start()
+                if (expanded) {
+                    body.visibility = View.VISIBLE
+                    body.alpha = 0f; body.translationY = -ctx.dp(6).toFloat()
+                    body.animate().alpha(1f).translationY(0f).setDuration(240).start()
+                } else {
+                    body.animate().alpha(0f).setDuration(150)
+                        .withEndAction { body.visibility = View.GONE }.start()
                 }
-            })
-            addView(body)
+            }
         }
+        return root
     }
 
     /** HR langsung ke detail hadits ter-highlight, bukan daftar. */
@@ -1105,34 +857,15 @@ class AiChatFragment : Fragment() {
 
     private fun addTyping(): LinearLayout {
         val ctx = requireContext()
-        val row = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, ctx.dp(4), 0, ctx.dp(4))
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
-                bottomMargin = ctx.dp(14)
-            }
-        }
+        val row = inflateChat(R.layout.chat_typing, messagesBox) as LinearLayout
+        setupAvatar(row.findViewById(R.id.chat_typing_avatar), "thinking")
         // Spinner ring premium mengelilingi avatar — bukan dots.
-        val avatarWrap = FrameLayout(ctx).apply {
-            contentDescription = "Nura sedang menjawab"
-            layoutParams = LinearLayout.LayoutParams(ctx.dp(54), ctx.dp(54)).apply {
-                rightMargin = ctx.dp(12)
-            }
-            addView(nuraAvatar(42, "thinking").apply {
-                layoutParams = FrameLayout.LayoutParams(ctx.dp(42), ctx.dp(42), Gravity.CENTER)
-            })
-            addView(NuraRingSpinner(ctx).apply {
+        // Custom canvas, ditambahkan ke slot XML-nya.
+        row.findViewById<FrameLayout>(R.id.chat_typing_avatar_wrap)
+            .addView(NuraRingSpinner(ctx).apply {
                 layoutParams = FrameLayout.LayoutParams(-1, -1)
             })
-        }
-        row.addView(avatarWrap)
-        val status = TextView(ctx).apply {
-            text = "Sebentar ya, aku cari dulu"; textSize = 13.5f
-            setTextColor(ctx.color(R.color.muted))
-            layoutParams = LinearLayout.LayoutParams(-2, -2)
-        }
-        row.addView(status)
+        val status = row.findViewById<TextView>(R.id.chat_typing_status)
         typingJob = viewLifecycleOwner.lifecycleScope.launch {
             val frasa = listOf("Sebentar ya, aku cari dulu", "Lagi kubaca dalilnya",
                 "Hampir ketemu", "Kususun jawabannya ya")
@@ -1158,24 +891,12 @@ class AiChatFragment : Fragment() {
 
     private fun addError(message: String, question: String) {
         val ctx = requireContext()
-        val wrap = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(0, 0, 0, 0)
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
-                bottomMargin = ctx.dp(18)
-            }
-        }
-        wrap.addView(nuraAvatar(44, "confused"))
-        wrap.addView(TextView(ctx).apply {
-            text = message; textSize = 14.5f
-            setLineSpacing(0f, 1.38f)
-            setTextColor(ctx.color(R.color.text))
+        val wrap = inflateChat(R.layout.chat_error, messagesBox) as LinearLayout
+        setupAvatar(wrap.findViewById(R.id.chat_error_avatar), "confused")
+        wrap.findViewById<TextView>(R.id.chat_error_message).apply {
+            text = message
             background = ctx.noorBg(R.color.surface, 18, R.color.hairline)
-            setPadding(ctx.dp(14), ctx.dp(12), ctx.dp(14), ctx.dp(12))
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
-                topMargin = ctx.dp(8)
-            }
-        })
+        }
         lateinit var retryBtn: TextView
         retryBtn = pillBtn("Coba Lagi", gold = true) {
             if (sending) return@pillBtn
@@ -1185,11 +906,8 @@ class AiChatFragment : Fragment() {
             // Bubble + riwayat user yang sama dipakai lagi, tidak dobel.
             send(question, reuseUserBubble = true)
         }
-        wrap.addView(retryBtn.apply {
-            layoutParams = LinearLayout.LayoutParams(-2, -2).apply {
-                topMargin = ctx.dp(10)
-            }
-        })
+        wrap.findViewById<LinearLayout>(R.id.chat_error_retry_slot)
+            .addView(retryBtn)
         messagesBox.addView(wrap)
         wrap.riseIn()
     }

@@ -4,10 +4,8 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.LinearLayout
-import android.widget.TextView
 import androidx.fragment.app.Fragment
-import my.id.nurqalam.app.R
+import my.id.nurqalam.app.databinding.ContentDetailFragmentBinding
 
 /** Detail generik konten panjang (doa/hadits/nama/asma/bookmark). */
 class ContentDetailFragment : Fragment() {
@@ -25,36 +23,49 @@ class ContentDetailFragment : Fragment() {
         inflater: LayoutInflater, container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        val (view, root) = scrollRoot(inflater, container)
+        val binding = ContentDetailFragmentBinding.inflate(inflater, container, false)
         val ctx = requireContext()
         val judul = arguments?.getString("judul").orEmpty()
         val arab = arguments?.getString("arab").orEmpty()
         val isi = arguments?.getString("isi").orEmpty()
         val meta = arguments?.getString("meta").orEmpty()
-        root.addView(ctx.backBar("KEMBALI",
-            { parentFragmentManager.popBackStack() }) {
-            ReadingSettings.showSheet(ctx, "detail") { }
-        })
-        val card = ctx.card().apply { transitionName = "content_detail" }
-        if (meta.isNotBlank()) card.addView(ctx.sub(meta))
-        card.addView(ctx.title(judul, 22f))
-        if (arab.isNotBlank()) {
-            card.addView(ctx.arabText(arab, 30f))
-            card.addView(ctx.ornament())
+
+        binding.backBar.backLabel.text = "KEMBALI"
+        binding.backBar.backButton.pressScale()
+        binding.backBar.backButton.setOnClickListener {
+            parentFragmentManager.popBackStack()
         }
-        if (isi.isNotBlank()) card.addView(TextView(ctx).apply {
+        binding.backBar.aaButton.visibility = View.VISIBLE
+        binding.backBar.aaButton.pressScale()
+        binding.backBar.aaButton.setOnClickListener {
+            ReadingSettings.showSheet(ctx, "detail") { }
+        }
+
+        if (meta.isNotBlank()) binding.detailMeta.root.text = meta
+        else binding.detailMeta.root.visibility = View.GONE
+        binding.detailTitle.root.text = judul
+        binding.detailTitle.root.textSize = 22f
+        if (arab.isNotBlank()) {
+            binding.detailArab.apply {
+                visibility = View.VISIBLE
+                text = if (ReadingSettings.tajwid(ctx))
+                    ReadingSettings.tajwidColorize(ctx, arab) else arab
+                textSize = ReadingSettings.scaledArab(ctx, 30f)
+                typeface = ReadingSettings.typeface(ctx)
+                setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
+            }
+            binding.detailOrnament.root.visibility = View.VISIBLE
+        } else {
+            binding.detailArab.visibility = View.GONE
+            binding.detailOrnament.root.visibility = View.GONE
+        }
+        if (isi.isNotBlank()) binding.detailIsi.apply {
+            visibility = View.VISIBLE
             text = isi
             textSize = ReadingSettings.scaledArti(ctx, 16f)
             setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
-            setTextColor(ctx.color(R.color.text))
-            layoutParams = LinearLayout.LayoutParams(-1, -2)
-                .apply { topMargin = ctx.dp(6) }
-        })
-        card.riseIn()
-        root.addView(card)
-        root.addView(View(ctx).apply {
-            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(110))
-        })
-        return view
+        }
+        binding.detailCard.riseIn()
+        return binding.root
     }
 }

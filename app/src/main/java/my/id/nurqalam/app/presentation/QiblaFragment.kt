@@ -5,18 +5,15 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
-import android.location.Location
 import android.location.LocationManager
 import android.os.Bundle
-import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import my.id.nurqalam.app.R
+import my.id.nurqalam.app.databinding.QiblaFragmentBinding
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
@@ -29,11 +26,18 @@ class QiblaFragment : Fragment(), SensorEventListener {
     private var wasAligned = false
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
-        val view = inflater.inflate(R.layout.fragment_more, container, false)
-        val root = view.findViewById<LinearLayout>(R.id.root)
+        val binding = QiblaFragmentBinding.inflate(inflater, container, false)
         val ctx = requireContext()
-        root.addView(ctx.backBar("KEMBALI", { parentFragmentManager.popBackStack() }))
-        root.addView(ctx.pageHeader("Kompas", "Arah Kiblat", null, R.drawable.ic3d2_kiblat))
+        binding.backBar.backLabel.text = "KEMBALI"
+        binding.backBar.backButton.pressScale()
+        binding.backBar.backButton.setOnClickListener {
+            parentFragmentManager.popBackStack()
+        }
+        binding.header.headerEyebrow.text = "KOMPAS"
+        binding.header.headerTitle.text = "Arah Kiblat"
+        binding.header.headerIcon.visibility = View.VISIBLE
+        binding.header.headerIcon.setImageResource(R.drawable.ic3d2_kiblat)
+        binding.header.root.riseIn()
         // Hitung bearing ke Ka'bah dari lokasi terakhir / bawaan Sumedang
         var lat = -6.85; var lon = 107.92; var place = "Sumedang (bawaan)"
         try {
@@ -44,23 +48,15 @@ class QiblaFragment : Fragment(), SensorEventListener {
         } catch (_: SecurityException) { }
         qiblaBearing = bearingToKaaba(lat, lon)
         val distKm = haversineKm(lat, lon, 21.4225, 39.8262)
-        root.addView(ctx.sub("$place • kiblat ${qiblaBearing.toInt()}° ${cardinal(qiblaBearing)} dari utara • jarak ke Ka'bah ${"%,d".format(distKm.toInt()).replace(',', '.')} km"))
-        
-        compass = CompassView(ctx).apply {
+        binding.info.root.text = "$place • kiblat ${qiblaBearing.toInt()}° ${cardinal(qiblaBearing)} dari utara • jarak ke Ka'bah ${"%,d".format(distKm.toInt()).replace(',', '.')} km"
+
+        compass = binding.compass.apply {
             qiblaBearing = this@QiblaFragment.qiblaBearing.toFloat()
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
-                gravity = Gravity.CENTER_HORIZONTAL; topMargin = ctx.dp(16); bottomMargin = ctx.dp(16)
-            }
         }
-        root.addView(compass)
-        label = TextView(ctx).apply {
-            textSize = 17f; gravity = Gravity.CENTER
-            setTextColor(ContextCompat.getColor(ctx, R.color.text))
-        }
-        root.addView(label)
-        
+        label = binding.qiblaLabel
+
         sensorManager = ctx.getSystemService(Context.SENSOR_SERVICE) as SensorManager
-        return view
+        return binding.root
     }
 
     private fun bearingToKaaba(lat: Double, lon: Double): Double {

@@ -1,13 +1,13 @@
 package my.id.nurqalam.app.presentation.components
 
 import android.content.Context
-import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
 import android.view.Gravity
+import android.view.LayoutInflater
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.EditText
@@ -24,7 +24,9 @@ import my.id.nurqalam.app.presentation.pressScale
 // ── Komponen input custom NurQalam "Noor" ────────────────────────────────
 // Terpisah & reusable. Gaya Threads: pill tunggal bersih, surface gelap,
 // hairline tipis, tanpa underline/floating-label bawaan Material.
-// Dipakai semua layar — tidak ada EditText/SearchBar inline lagi.
+// Dipakai semua layar — tidak ada input inline lagi.
+// Struktur visual di res/layout/noor_text_field.xml; Kotlin hanya
+// inflate, binding, state (fokus/format), dan animasi.
 
 fun Context.noorBg(
     fill: Int, radiusDp: Int, stroke: Int? = null, strokeDp: Int = 1
@@ -74,49 +76,38 @@ open class NoorTextField(
     init {
         orientation = VERTICAL
         layoutParams = LayoutParams(-1, -2).apply { bottomMargin = ctx.dp(12) }
+        LayoutInflater.from(ctx).inflate(R.layout.noor_text_field, this, true)
 
-        if (label != null) addView(TextView(ctx).apply {
-            text = label; textSize = 13f
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setTextColor(ctx.color(R.color.muted))
-            layoutParams = LayoutParams(-1, -2).apply {
-                bottomMargin = ctx.dp(8); leftMargin = ctx.dp(4)
+        if (label != null) {
+            findViewById<TextView>(R.id.noor_field_label).apply {
+                text = label; visibility = View.VISIBLE
             }
-        })
+        }
 
         val radius = if (pill) 999 else 18
-        fieldRow = LinearLayout(ctx).apply {
-            orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+        fieldRow = findViewById<LinearLayout>(R.id.noor_field_row).apply {
             background = ctx.noorBg(R.color.surface2, radius, R.color.hairline)
             minimumHeight = ctx.dp(if (pill) 52 else 58)
             setPadding(
                 ctx.dp(if (leadingIcon != null || prefix != null) 16 else 18), 0,
                 ctx.dp(8), 0
             )
-            layoutParams = LayoutParams(-1, -2)
         }
 
-        if (leadingIcon != null) fieldRow.addView(ImageView(ctx).apply {
-            setImageResource(leadingIcon)
-            setColorFilter(ctx.color(R.color.muted))
-            layoutParams = LayoutParams(ctx.dp(20), ctx.dp(20)).apply {
-                rightMargin = ctx.dp(10)
+        if (leadingIcon != null) {
+            findViewById<ImageView>(R.id.noor_field_leading_icon).apply {
+                setImageResource(leadingIcon)
+                visibility = View.VISIBLE
             }
-        })
-        if (prefix != null) fieldRow.addView(TextView(ctx).apply {
-            text = prefix; textSize = 15f
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setTextColor(ctx.color(R.color.accent))
-            layoutParams = LayoutParams(-2, -2).apply { rightMargin = ctx.dp(8) }
-        })
+        }
+        if (prefix != null) {
+            findViewById<TextView>(R.id.noor_field_prefix).apply {
+                text = prefix; visibility = View.VISIBLE
+            }
+        }
 
-        edit = EditText(ctx).apply {
+        edit = findViewById<EditText>(R.id.noor_field_edit).apply {
             this.hint = hint
-            background = null
-            textSize = 16f
-            setTextColor(ctx.color(R.color.text))
-            setHintTextColor(ctx.color(R.color.muted))
-            highlightColor = ctx.color(R.color.accent_soft)
             if (Build.VERSION.SDK_INT >= 29) {
                 textCursorDrawable = ContextCompat.getDrawable(ctx, R.drawable.bg_cursor)
             }
@@ -132,8 +123,6 @@ open class NoorTextField(
             if (!multiline) setSingleLine()
             minLines = if (multiline) 3 else 1
             gravity = if (multiline) Gravity.TOP else Gravity.CENTER_VERTICAL
-            setPadding(0, ctx.dp(14), ctx.dp(6), ctx.dp(14))
-            layoutParams = LayoutParams(0, -2, 1f)
             setOnFocusChangeListener { _, has ->
                 fieldRow.background = ctx.noorBg(
                     R.color.surface2, radius,
@@ -142,27 +131,11 @@ open class NoorTextField(
                 )
             }
         }
-        fieldRow.addView(edit)
 
-        clearBtn = FrameLayout(ctx).apply {
-            setBackgroundResource(R.drawable.bg_circle)
-            isClickable = true; isFocusable = true; pressScale()
-            contentDescription = "Hapus isi"
-            visibility = View.GONE
-            layoutParams = LayoutParams(ctx.dp(34), ctx.dp(34)).apply {
-                rightMargin = ctx.dp(4)
-            }
-            addView(ImageView(ctx).apply {
-                setImageResource(R.drawable.ic_lucide_x)
-                setColorFilter(ctx.color(R.color.text))
-                layoutParams = FrameLayout.LayoutParams(
-                    ctx.dp(16), ctx.dp(16), Gravity.CENTER
-                )
-            })
+        clearBtn = findViewById<FrameLayout>(R.id.noor_field_clear).apply {
+            pressScale()
             setOnClickListener { edit.setText(""); edit.requestFocus() }
         }
-        fieldRow.addView(clearBtn)
-        addView(fieldRow)
 
         edit.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}

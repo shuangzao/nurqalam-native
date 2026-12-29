@@ -1,8 +1,8 @@
 package my.id.nurqalam.app.presentation.components
 
 import android.content.Context
-import android.graphics.Typeface
-import android.view.Gravity
+import android.util.AttributeSet
+import android.view.LayoutInflater
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -14,36 +14,42 @@ import my.id.nurqalam.app.presentation.color
 import my.id.nurqalam.app.presentation.dp
 
 // ── Bottom sheet custom NurQalam "Noor" ──────────────────────────────────
-// Terpisah & reusable, pengganti AlertDialog bawaan: handle, judul besar,
+// Terpisah & reusable, pengganti dialog bawaan: handle, judul besar,
 // isi, tombol pill custom. Gaya Threads dark.
+// Struktur visual di res/layout/noor_sheet.xml; Kotlin hanya inflate,
+// binding, state, dan animasi.
+
+/** Scroll sheet dengan tinggi maks (86% layar) agar isi panjang bisa
+ *  di-scroll tanpa sheet menelan seluruh layar. */
+class NoorSheetScrollView(ctx: Context, attrs: AttributeSet?) :
+    NestedScrollView(ctx, attrs) {
+    var maxHeightPx: Int = 0
+    override fun onMeasure(w: Int, h: Int) {
+        if (maxHeightPx > 0) {
+            super.onMeasure(
+                w, MeasureSpec.makeMeasureSpec(maxHeightPx, MeasureSpec.AT_MOST))
+        } else super.onMeasure(w, h)
+    }
+}
 
 class NoorSheet(ctx: Context, title: String, body: String? = null) {
     private val dialog = BottomSheetDialog(ctx)
-    private val content = LinearLayout(ctx).apply {
-        orientation = LinearLayout.VERTICAL
-        setPadding(ctx.dp(20), ctx.dp(12), ctx.dp(20), ctx.dp(28))
-        addView(View(ctx).apply {
-            background = ctx.noorBg(R.color.surface2, 999)
-            layoutParams = LinearLayout.LayoutParams(ctx.dp(44), ctx.dp(5)).apply {
-                gravity = Gravity.CENTER_HORIZONTAL
-                bottomMargin = ctx.dp(22)
+    private val scroll: NoorSheetScrollView
+    private val content: LinearLayout
+
+    init {
+        val root = LayoutInflater.from(ctx)
+            .inflate(R.layout.noor_sheet, null, false)
+        scroll = root as NoorSheetScrollView
+        content = root.findViewById(R.id.noor_sheet_content)
+        root.findViewById<View>(R.id.noor_sheet_handle).background =
+            ctx.noorBg(R.color.surface2, 999)
+        root.findViewById<TextView>(R.id.noor_sheet_title).text = title
+        if (body != null) {
+            root.findViewById<TextView>(R.id.noor_sheet_body).apply {
+                text = body; visibility = View.VISIBLE
             }
-        })
-        addView(TextView(ctx).apply {
-            text = title; textSize = 24f; letterSpacing = -0.02f
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setTextColor(ctx.color(R.color.text))
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
-                bottomMargin = ctx.dp(8)
-            }
-        })
-        if (body != null) addView(TextView(ctx).apply {
-            text = body; textSize = 15f; setLineSpacing(0f, 1.38f)
-            setTextColor(ctx.color(R.color.muted))
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
-                bottomMargin = ctx.dp(20)
-            }
-        })
+        }
     }
 
     fun add(view: View): NoorSheet = apply { content.addView(view) }
@@ -65,15 +71,12 @@ class NoorSheet(ctx: Context, title: String, body: String? = null) {
     fun cancelable(v: Boolean): NoorSheet = apply { dialog.setCancelable(v) }
     fun show(): NoorSheet = apply {
         // Konten panjang (mis. daftar suara adzan) harus bisa di-scroll:
-        // bungkus NestedScrollView dengan tinggi maks 86% layar, sheet
-        // langsung expanded supaya drag tidak menelan gesture scroll.
+        // tinggi maks 86% layar, sheet langsung expanded supaya drag
+        // tidak menelan gesture scroll.
         val ctx = content.context
-        val maxH = (ctx.resources.displayMetrics.heightPixels * 0.86f).toInt()
-        val scroll = object : NestedScrollView(ctx) {
-            override fun onMeasure(w: Int, h: Int) {
-                super.onMeasure(w, MeasureSpec.makeMeasureSpec(maxH, MeasureSpec.AT_MOST))
-            }
-        }.apply {
+        scroll.maxHeightPx =
+            (ctx.resources.displayMetrics.heightPixels * 0.86f).toInt()
+        scroll.apply {
             // Border atas gaya Threads: sudut atas membulat besar,
             // garis hairline, permukaan lebih terang dari latar —
             // sheet tidak menyatu dengan background.
@@ -86,11 +89,6 @@ class NoorSheet(ctx: Context, title: String, body: String? = null) {
                 setColor(ctx.color(R.color.surface))
                 setStroke(ctx.dp(1), ctx.color(R.color.hairline))
             }
-            clipToOutline = true
-            isFillViewport = true
-            isNestedScrollingEnabled = true
-            overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
-            addView(content, LinearLayout.LayoutParams(-1, -2))
         }
         dialog.window?.setBackgroundDrawable(
             android.graphics.drawable.ColorDrawable(
@@ -103,9 +101,8 @@ class NoorSheet(ctx: Context, title: String, body: String? = null) {
             // Swipe close interaktif seperti dulu (gaya Vaul/Threads):
             // sheet bisa di-drag turun mengikuti jari, lepas di bawah
             // ambang = tertutup, lepas di atas = memantul kembali.
-            // Isi tetap bisa di-scroll: NestedScrollView + nested
-            // scrolling membuat drag hanya mengambil alih saat isi
-            // sudah mentok di atas.
+            // Isi tetap bisa di-scroll: nested scrolling membuat drag
+            // hanya mengambil alih saat isi sudah mentok di atas.
             isDraggable = true
             isHideable = true
             addBottomSheetCallback(object :

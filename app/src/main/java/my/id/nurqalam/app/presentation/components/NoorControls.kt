@@ -1,13 +1,12 @@
 package my.id.nurqalam.app.presentation.components
 
 import android.content.Context
-import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.content.res.ColorStateList
-import android.view.Gravity
+import android.util.AttributeSet
+import android.view.LayoutInflater
 import android.view.View
-import android.view.animation.DecelerateInterpolator
 import android.view.animation.OvershootInterpolator
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
@@ -23,6 +22,8 @@ import my.id.nurqalam.app.presentation.pressScale
 // ── Komponen kontrol custom NurQalam "Noor" ──────────────────────────────
 // Terpisah & reusable, gaya Threads: pill putih untuk aktif/utama,
 // surface gelap + hairline untuk sisanya. Bukan bawaan Material.
+// Struktur visual di res/layout/noor_*.xml; Kotlin hanya inflate,
+// binding, state (warna terpilih/aktif), dan animasi.
 
 // ── Tombol pill ───────────────────────────────────────────────────────────
 enum class NoorButtonStyle { PRIMARY, TONAL, GOLD }
@@ -34,7 +35,7 @@ class NoorButton(
     onClick: () -> Unit = {}
 ) : FrameLayout(ctx) {
 
-    private val labelView = TextView(ctx)
+    private val labelView: TextView
     private var fgRes: Int = R.color.text
 
     var text: String
@@ -46,6 +47,8 @@ class NoorButton(
         set(v) { labelView.textSize = v }
 
     init {
+        LayoutInflater.from(ctx).inflate(R.layout.noor_button, this, true)
+        labelView = findViewById(R.id.noor_button_label)
         val (fill, fg) = when (style) {
             NoorButtonStyle.PRIMARY -> R.color.pill to R.color.on_pill
             NoorButtonStyle.TONAL -> R.color.surface2 to R.color.text
@@ -72,15 +75,8 @@ class NoorButton(
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
             bottomMargin = ctx.dp(10)
         }
-        labelView.apply {
-            text = label; textSize = 14.5f; gravity = Gravity.CENTER
-            includeFontPadding = false
-            maxLines = 1; isSingleLine = true; ellipsize = android.text.TextUtils.TruncateAt.END
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setTextColor(ctx.color(fg))
-            layoutParams = LayoutParams(-1, -1, Gravity.CENTER)
-        }
-        addView(labelView)
+        labelView.text = label
+        labelView.setTextColor(ctx.color(fg))
         setOnClickListener { onClick() }
     }
 
@@ -103,7 +99,7 @@ class NoorButton(
     }
 }
 
-// ── Baris checklist custom (pengganti MaterialCheckBox) ──────────────────
+// ── Baris checklist custom (pengganti checkbox bawaan) ───────────────────
 class NoorCheckRow(
     ctx: Context,
     label: String,
@@ -120,40 +116,23 @@ class NoorCheckRow(
         set(v) { field = v; paint(animate = false) }
 
     init {
-        orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+        orientation = HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL
         isClickable = true; isFocusable = true
         minimumHeight = ctx.dp(56)
         setPadding(0, ctx.dp(10), 0, ctx.dp(10))
         contentDescription = label
+        LayoutInflater.from(ctx).inflate(R.layout.noor_check_row, this, true)
 
-        box = FrameLayout(ctx).apply {
-            layoutParams = LayoutParams(ctx.dp(28), ctx.dp(28)).apply {
-                rightMargin = ctx.dp(14)
+        box = findViewById(R.id.noor_check_box)
+        checkIcon = findViewById(R.id.noor_check_icon)
+        labelView = findViewById<TextView>(R.id.noor_check_label).apply {
+            text = label
+        }
+        if (desc != null) {
+            findViewById<TextView>(R.id.noor_check_desc).apply {
+                text = desc; visibility = View.VISIBLE
             }
         }
-        checkIcon = ImageView(ctx).apply {
-            setImageResource(R.drawable.ic_lucide_check)
-            setColorFilter(ctx.color(R.color.on_accent))
-            layoutParams = FrameLayout.LayoutParams(ctx.dp(18), ctx.dp(18), Gravity.CENTER)
-        }
-        box.addView(checkIcon)
-        addView(box)
-
-        addView(LinearLayout(ctx).apply {
-            orientation = VERTICAL
-            layoutParams = LayoutParams(0, -2, 1f)
-            labelView = TextView(ctx).apply {
-                text = label; textSize = 16f
-                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                setTextColor(ctx.color(R.color.text))
-            }
-            addView(labelView)
-            if (desc != null) addView(TextView(ctx).apply {
-                text = desc; textSize = 13f
-                setTextColor(ctx.color(R.color.muted))
-                layoutParams = LayoutParams(-1, -2).apply { topMargin = ctx.dp(2) }
-            })
-        })
 
         paint(animate = false)
         setOnClickListener {
@@ -197,7 +176,7 @@ class NoorCheckRow(
     }
 }
 
-// ── Switch custom (pengganti MaterialSwitch) ─────────────────────────────
+// ── Switch custom (pengganti switch bawaan) ──────────────────────────────
 class NoorSwitch(
     ctx: Context,
     checked: Boolean = false,
@@ -214,13 +193,9 @@ class NoorSwitch(
         isClickable = true; isFocusable = true; pressScale()
         layoutParams = LinearLayout.LayoutParams(ctx.dp(54), ctx.dp(34))
         contentDescription = "Sakelar"
-        track = View(ctx).apply {
-            layoutParams = LayoutParams(-1, -1)
-        }
-        thumb = View(ctx).apply {
-            layoutParams = LayoutParams(ctx.dp(26), ctx.dp(26), Gravity.CENTER_VERTICAL)
-        }
-        addView(track); addView(thumb)
+        LayoutInflater.from(ctx).inflate(R.layout.noor_switch, this, true)
+        track = findViewById(R.id.noor_switch_track)
+        thumb = findViewById(R.id.noor_switch_thumb)
         paint(animate = false)
         setOnClickListener {
             isChecked = !isChecked
@@ -245,7 +220,7 @@ class NoorSwitch(
     }
 }
 
-// ── Chip pill custom (pengganti Material Chip) ───────────────────────────
+// ── Chip pill custom (pengganti chip bawaan) ─────────────────────────────
 class NoorChip(
     ctx: Context,
     label: String,
@@ -253,13 +228,18 @@ class NoorChip(
     onClick: () -> Unit = {}
 ) : AppCompatTextView(ctx) {
 
+    constructor(ctx: Context, attrs: AttributeSet?) : this(ctx, "", false, {})
+
+    private var clickAction: () -> Unit = onClick
+
     var isChipSelected: Boolean = selected
         set(v) { field = v; paint() }
 
     init {
-        text = label; textSize = 14f; gravity = Gravity.CENTER
+        text = label; textSize = 14f; gravity = android.view.Gravity.CENTER
         maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
-        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        typeface = android.graphics.Typeface.create(
+            "sans-serif-medium", android.graphics.Typeface.NORMAL)
         isClickable = true; isFocusable = true; pressScale()
         minimumHeight = ctx.dp(42)
         setPadding(ctx.dp(18), ctx.dp(10), ctx.dp(18), ctx.dp(10))
@@ -267,7 +247,14 @@ class NoorChip(
             rightMargin = ctx.dp(8)
         }
         paint()
-        setOnClickListener { onClick() }
+        setOnClickListener { clickAction() }
+    }
+
+    /** Binding chip hasil inflate XML (dipakai NoorChipRow). */
+    internal fun bindChip(label: String, selected: Boolean, onClick: () -> Unit) {
+        text = label
+        clickAction = onClick
+        isChipSelected = selected
     }
 
     private fun paint() {
@@ -301,16 +288,18 @@ class NoorChipRow(
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
             bottomMargin = ctx.dp(14)
         }
-        val row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
+        LayoutInflater.from(ctx).inflate(R.layout.noor_chip_row, this, true)
+        val row = findViewById<LinearLayout>(R.id.noor_chip_row_inner)
+        val inflater = LayoutInflater.from(ctx)
         labels.forEachIndexed { i, label ->
-            val chip = NoorChip(ctx, label, selected = i == selected) {
+            val chip = inflater.inflate(R.layout.noor_chip, row, false) as NoorChip
+            chip.bindChip(label, selected = i == selected) {
                 selectedIndex = i
                 onPick(i)
             }
             chips += chip
             row.addView(chip)
         }
-        addView(row)
     }
 }
 
@@ -323,7 +312,7 @@ class NoorSegmented(
 ) : FrameLayout(ctx) {
 
     private val segments = mutableListOf<TextView>()
-    private val indicator = View(ctx)
+    private val indicator: View
     private val count = labels.size.coerceAtLeast(1)
     var selectedIndex: Int = selected
         set(v) { field = v; paint(animate = true) }
@@ -333,33 +322,24 @@ class NoorSegmented(
         layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(54)).apply {
             topMargin = ctx.dp(2); bottomMargin = ctx.dp(10)
         }
-        // Indikator putih geser di belakang label (spring overshoot)
-        indicator.background = ctx.noorBg(R.color.pill, 14)
+        LayoutInflater.from(ctx).inflate(R.layout.noor_segmented, this, true)
+        // Indikator putih geser di belakang label (spring overshoot).
         // Tanpa elevation: elevation membuat pill putih digambar DI ATAS
         // label (teks aktif putih di atas putih, tidak kelihatan).
-        addView(indicator, LayoutParams(0, -1).apply {
-            setMargins(ctx.dp(4), ctx.dp(4), ctx.dp(4), ctx.dp(4))
-        })
-        val row = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            elevation = ctx.dp(1).toFloat() // label selalu di atas pill
+        indicator = findViewById<View>(R.id.noor_segmented_indicator).apply {
+            background = ctx.noorBg(R.color.pill, 14)
         }
-        addView(row, LayoutParams(-1, -1))
+        val row = findViewById<LinearLayout>(R.id.noor_segmented_row)
+        val inflater = LayoutInflater.from(ctx)
         labels.forEachIndexed { i, label ->
-            val seg = TextView(ctx).apply {
-                text = label; textSize = 14f; gravity = Gravity.CENTER
-                maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
-                includeFontPadding = false
-                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                isClickable = true; isFocusable = true; pressScale()
-                setPadding(ctx.dp(6), 0, ctx.dp(6), 0)
-                layoutParams = LinearLayout.LayoutParams(0, -1, 1f)
-                setOnClickListener {
-                    if (selectedIndex != i) {
-                        selectedIndex = i
-                        onPick(i)
-                    }
+            val seg = inflater.inflate(
+                R.layout.noor_segment, row, false) as TextView
+            seg.text = label
+            seg.pressScale()
+            seg.setOnClickListener {
+                if (selectedIndex != i) {
+                    selectedIndex = i
+                    onPick(i)
                 }
             }
             segments += seg
@@ -415,40 +395,25 @@ class NoorStepper(
         }
 
     init {
-        orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+        orientation = HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL
         layoutParams = LayoutParams(-1, -2)
+        LayoutInflater.from(ctx).inflate(R.layout.noor_stepper, this, true)
 
-        fun circle(icon: Int, gold: Boolean, action: () -> Unit) = FrameLayout(ctx).apply {
-            background = if (gold) ctx.noorBg(R.color.accent, 999)
-            else ctx.noorBg(R.color.surface2, 999, R.color.hairline)
-            isClickable = true; isFocusable = true; pressScale()
-            layoutParams = LayoutParams(ctx.dp(52), ctx.dp(52))
-            addView(ImageView(ctx).apply {
-                setImageResource(icon)
-                setColorFilter(
-                    ctx.color(if (gold) R.color.on_accent else R.color.text)
-                )
-                layoutParams = FrameLayout.LayoutParams(
-                    ctx.dp(22), ctx.dp(22), Gravity.CENTER
-                )
-            })
-            setOnClickListener { action() }
+        minusBtn = findViewById<FrameLayout>(R.id.noor_stepper_minus).apply {
+            background = ctx.noorBg(R.color.surface2, 999, R.color.hairline)
+            pressScale()
+            setOnClickListener {
+                if (value > min) { value--; onChange(value) }
+            }
         }
-
-        minusBtn = circle(R.drawable.ic_lucide_minus, gold = false) {
-            if (value > min) { value--; onChange(value) }
+        plusBtn = findViewById<FrameLayout>(R.id.noor_stepper_plus).apply {
+            background = ctx.noorBg(R.color.accent, 999)
+            pressScale()
+            setOnClickListener {
+                if (value < max) { value++; onChange(value) }
+            }
         }
-        plusBtn = circle(R.drawable.ic_lucide_plus, gold = true) {
-            if (value < max) { value++; onChange(value) }
-        }
-        valueView = TextView(ctx).apply {
-            textSize = 30f; gravity = Gravity.CENTER
-            fontFeatureSettings = "tnum"
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setTextColor(ctx.color(R.color.text))
-            layoutParams = LayoutParams(0, -2, 1f)
-        }
-        addView(minusBtn); addView(valueView); addView(plusBtn)
+        valueView = findViewById(R.id.noor_stepper_value)
         paint()
     }
 
@@ -476,23 +441,13 @@ class NoorSlider(
         orientation = VERTICAL
         layoutParams = LayoutParams(-1, -2)
         setPadding(0, ctx.dp(10), 0, ctx.dp(2))
-        valueView = TextView(ctx).apply {
-            text = "$initialValue"; textSize = 14.5f
-            fontFeatureSettings = "tnum"
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setTextColor(ctx.color(R.color.accent))
+        LayoutInflater.from(ctx).inflate(R.layout.noor_slider, this, true)
+        findViewById<TextView>(R.id.noor_slider_label).text = label
+        valueView = findViewById<TextView>(R.id.noor_slider_value).apply {
+            text = "$initialValue"
         }
-        addView(LinearLayout(ctx).apply {
-            orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            layoutParams = LayoutParams(-1, -2)
-            addView(TextView(ctx).apply {
-                text = label; textSize = 14.5f
-                setTextColor(ctx.color(R.color.text))
-                layoutParams = LayoutParams(0, -2, 1f)
-            })
-            addView(valueView)
-        })
-        addView(com.google.android.material.slider.Slider(ctx).apply {
+        findViewById<com.google.android.material.slider.Slider>(
+            R.id.noor_slider_control).apply {
             valueFrom = min.toFloat(); valueTo = max.toFloat()
             stepSize = 1f
             value = initialValue.coerceIn(min, max).toFloat()
@@ -502,7 +457,6 @@ class NoorSlider(
             haloTintList = ColorStateList.valueOf(0x33D6B25E)
             trackHeight = ctx.dp(5)
             thumbRadius = ctx.dp(11)
-            layoutParams = LayoutParams(-1, ctx.dp(48))
             contentDescription = label
             // Geser slider jangan ditelan scroll sheet
             setOnTouchListener { v, e ->
@@ -517,6 +471,6 @@ class NoorSlider(
                 valueView.text = "${v.toInt()}"
                 if (fromUser) onChange(v.toInt())
             }
-        })
+        }
     }
 }

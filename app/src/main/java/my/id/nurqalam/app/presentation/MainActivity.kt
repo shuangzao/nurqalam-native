@@ -5,13 +5,9 @@ import android.content.pm.PackageManager
 import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
-import android.view.Gravity
 import android.view.View
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.OvershootInterpolator
-import android.widget.ImageView
-import android.widget.LinearLayout
-import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.fragment.app.Fragment
@@ -23,12 +19,11 @@ import kotlinx.coroutines.withContext
 import my.id.nurqalam.app.data.NurQalamWidget
 import my.id.nurqalam.app.data.Repository
 import my.id.nurqalam.app.data.Updater
-import my.id.nurqalam.app.presentation.components.NoorButton
-import my.id.nurqalam.app.presentation.components.NoorButtonStyle
-import my.id.nurqalam.app.presentation.components.NoorDownloadStatus
 import my.id.nurqalam.app.presentation.components.formatBytes
 import my.id.nurqalam.app.presentation.components.NoorSheet
 import my.id.nurqalam.app.databinding.ActivityMainBinding
+import my.id.nurqalam.app.databinding.MainAssetsSheetBinding
+import my.id.nurqalam.app.databinding.MainNavItemBinding
 
 @dagger.hilt.android.AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
@@ -48,7 +43,7 @@ class MainActivity : AppCompatActivity() {
             add(Tab(R.drawable.ic_lucide_layout_grid, "Lainnya") { MoreFragment() })
         }
     }
-    private val itemViews = mutableListOf<LinearLayout>()
+    private val itemViews = mutableListOf<MainNavItemBinding>()
     private var selected = 0
     private var currentFragment: Fragment? = null
     private val tabCache = mutableMapOf<Int, Fragment>()
@@ -119,27 +114,14 @@ class MainActivity : AppCompatActivity() {
 
     private fun buildBottomNav() {
         tabs.forEachIndexed { index, tab ->
-            val item = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER_HORIZONTAL
-                isClickable = true; isFocusable = true
-                contentDescription = tab.label
-                setBackgroundResource(R.drawable.bg_nav_ripple)
-                setPadding(0, dp(10), 0, dp(4))
-                layoutParams = LinearLayout.LayoutParams(0, -1, 1f)
-                addView(ImageView(context).apply {
-                    setImageResource(tab.icon)
-                    layoutParams = LinearLayout.LayoutParams(dp(24), dp(24))
-                })
-                addView(TextView(context).apply {
-                    text = tab.label; textSize = 11f; gravity = Gravity.CENTER
-                    maxLines = 1
-                    layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(5) }
-                })
-                setOnClickListener { selectTab(index) }
-            }
+            val item = MainNavItemBinding.inflate(
+                layoutInflater, binding.bottomNavItems, false)
+            item.root.contentDescription = tab.label
+            item.navIcon.setImageResource(tab.icon)
+            item.navLabel.text = tab.label
+            item.root.setOnClickListener { selectTab(index) }
             itemViews += item
-            binding.bottomNavItems.addView(item)
+            binding.bottomNavItems.addView(item.root)
         }
         paintNav()
     }
@@ -152,7 +134,7 @@ class MainActivity : AppCompatActivity() {
     private fun selectTab(index: Int) {
         if (index == selected && supportFragmentManager.backStackEntryCount == 0) {
             // Ketuk tab aktif: ikon memantul halus, layar tidak dibuat ulang.
-            bounce(itemViews[index].getChildAt(0))
+            bounce(itemViews[index].navIcon)
             return
         }
         val forward = index > selected
@@ -164,7 +146,7 @@ class MainActivity : AppCompatActivity() {
         selected = index
         paintNav()
         moveIndicator(index, animate = true)
-        bounce(itemViews[index].getChildAt(0))
+        bounce(itemViews[index].navIcon)
         val target = tabCache.getOrPut(index) { tabs[index].make() }
         val tx = supportFragmentManager.beginTransaction()
             .setCustomAnimations(
@@ -179,16 +161,16 @@ class MainActivity : AppCompatActivity() {
     private fun paintNav() {
         itemViews.forEachIndexed { index, item ->
             val active = index == selected
-            item.isSelected = active
-            (item.getChildAt(0) as ImageView).setColorFilter(
+            item.root.isSelected = active
+            item.navIcon.setColorFilter(
                 color(if (active) R.color.accent else R.color.muted))
-            (item.getChildAt(1) as TextView).apply {
+            item.navLabel.apply {
                 setTextColor(color(if (active) R.color.text else R.color.muted))
                 typeface = Typeface.create(
                     if (active) "sans-serif-medium" else "sans-serif", Typeface.NORMAL)
                 alpha = if (active) 1f else 0.85f
             }
-            item.getChildAt(0).animate()
+            item.navIcon.animate()
                 .translationY(if (active) -dp(1).toFloat() else 0f)
                 .scaleX(if (active) 1.1f else 1f)
                 .scaleY(if (active) 1.1f else 1f)
@@ -320,21 +302,24 @@ class MainActivity : AppCompatActivity() {
     // sheet TIDAK hilang sendiri selama/sesudah unduhan.
     private fun maybeShowAssetsPopup() {
         if (repo.hasOfflineQuran()) return
-        val status = NoorDownloadStatus(this)
+        val sheetBinding = MainAssetsSheetBinding.inflate(layoutInflater)
+        val status = MainDownloadStatus(this, sheetBinding.status)
         status.reset("Konten: belum terunduh • Audio: ${repo.audioCount()}/6.236 ayat")
         lateinit var sheet: NoorSheet
-        lateinit var btnKonten: NoorButton
-        lateinit var btnSemua: NoorButton
-        lateinit var btnNanti: NoorButton
-        lateinit var btnTutup: NoorButton
-        lateinit var btnStop: NoorButton
+        val btnKonten = sheetBinding.btnKonten.button
+        val btnSemua = sheetBinding.btnSemua.button
+        val btnNanti = sheetBinding.btnNanti.button
+        val btnTutup = sheetBinding.btnTutup.button
+        val btnStop = sheetBinding.btnStop.button
         var running = false
         var observingWork = false
 
         fun setRunning(v: Boolean) {
             running = v
             btnKonten.isEnabled = !v
+            btnKonten.alpha = if (v) 0.45f else 1f
             btnSemua.isEnabled = !v
+            btnSemua.alpha = if (v) 0.45f else 1f
             btnNanti.visibility = if (v) View.GONE else View.VISIBLE
             sheet.cancelable(!v)
         }
@@ -444,24 +429,101 @@ class MainActivity : AppCompatActivity() {
                 }
         }
 
-        btnKonten = NoorButton(this, "Unduh Konten Sekarang") { unduhKonten() }
-        btnSemua = NoorButton(this, "Unduh Konten + Audio Semua",
-            NoorButtonStyle.TONAL) { unduhSemua() }
-        btnNanti = NoorButton(this, "Nanti Saja", NoorButtonStyle.TONAL) {
-            sheet.dismiss()
-        }
-        btnTutup = NoorButton(this, "Tutup") { sheet.dismiss() }
+        btnKonten.text = "Unduh Konten Sekarang"
+        btnKonten.pressScale()
+        btnKonten.setOnClickListener { unduhKonten() }
+        btnSemua.text = "Unduh Konten + Audio Semua"
+        btnSemua.pressScale()
+        btnSemua.setOnClickListener { unduhSemua() }
+        btnNanti.text = "Nanti Saja"
+        btnNanti.pressScale()
+        btnNanti.setOnClickListener { sheet.dismiss() }
+        btnTutup.text = "Tutup"
+        btnTutup.pressScale()
+        btnTutup.setOnClickListener { sheet.dismiss() }
         btnTutup.visibility = View.GONE
-        btnStop = NoorButton(this, "Stop Unduh", NoorButtonStyle.TONAL) {
+        btnStop.text = "Stop Unduh"
+        btnStop.pressScale()
+        btnStop.setOnClickListener {
             androidx.work.WorkManager.getInstance(this)
                 .cancelUniqueWork("unduh-aset-offline")
         }
         btnStop.visibility = View.GONE
+        // NoorSheet hanya cangkang dialog; isi dari main_assets_sheet.xml.
         sheet = NoorSheet(
             this, "Unduh Aset Offline",
             "114 surah • 6.236 ayat • ±3,8 MB"
-        ).add(status).add(btnKonten).add(btnSemua).add(btnStop)
-            .add(btnNanti).add(btnTutup)
+        ).add(sheetBinding.root)
         sheet.show()
+    }
+}
+
+/** Status unduhan XML (pengganti NoorDownloadStatus) untuk popup aset. */
+private class MainDownloadStatus(
+    private val ctx: android.content.Context,
+    private val binding: my.id.nurqalam.app.databinding.MainDownloadStatusBinding
+) {
+    private var animator: android.animation.ValueAnimator? = null
+
+    private fun paint(percent: Float, detail: String, status: String) {
+        val pct = percent.coerceIn(0f, 100f)
+        // Desimal 1 angka: 55/6.236 = 0,9% (bukan 0% bug integer).
+        binding.statusPercent.text = if (pct >= 100f) "100%"
+            else "%.1f%%".format(pct).replace('.', ',')
+        setProgress((pct * 10).toInt().coerceAtLeast(if (pct > 0f) 4 else 0), 1000)
+        binding.statusDetail.text = detail
+        binding.statusLabel.text = status
+    }
+
+    private fun setProgress(progress: Int, max: Int) {
+        val fill = binding.statusProgress.progressFill
+        val track = binding.statusProgress.root
+        if (track.width == 0) {
+            track.post { setProgress(progress, max) }
+            return
+        }
+        val target = (track.width * progress.coerceIn(0, max) / max.toFloat()).toInt()
+            .coerceAtLeast(if (progress > 0) ctx.dp(6) else 0)
+        val lp = fill.layoutParams
+        animator?.cancel()
+        if (kotlin.math.abs(target - lp.width) > ctx.dp(24)) {
+            animator = android.animation.ValueAnimator.ofInt(lp.width, target).apply {
+                duration = 300
+                interpolator = DecelerateInterpolator()
+                addUpdateListener {
+                    lp.width = it.animatedValue as Int
+                    fill.layoutParams = lp
+                }
+                start()
+            }
+        } else {
+            lp.width = target
+            fill.layoutParams = lp
+        }
+    }
+
+    fun showBytes(done: Long, total: Long, label: String) {
+        if (total > 0) paint(
+            done * 100f / total,
+            "${formatBytes(done)} dari ${formatBytes(total)}", label
+        ) else paint(0f, "${formatBytes(done)} terunduh", label)
+    }
+
+    fun showPercent(percent: Float, detail: String, label: String) =
+        paint(percent, detail, label)
+
+    fun success(detail: String, label: String) {
+        paint(100f, detail, label)
+        binding.statusPercent.setTextColor(ctx.color(R.color.green))
+    }
+
+    fun failure(label: String) {
+        binding.statusLabel.text = label
+        binding.statusPercent.setTextColor(ctx.color(R.color.danger))
+    }
+
+    fun reset(label: String) {
+        binding.statusPercent.setTextColor(ctx.color(R.color.accent))
+        paint(0f, "Belum mulai", label)
     }
 }

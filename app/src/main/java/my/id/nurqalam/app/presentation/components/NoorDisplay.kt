@@ -1,8 +1,8 @@
 package my.id.nurqalam.app.presentation.components
 
 import android.content.Context
-import android.graphics.Typeface
-import android.view.Gravity
+import android.util.AttributeSet
+import android.view.LayoutInflater
 import android.view.View
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.OvershootInterpolator
@@ -17,9 +17,13 @@ import my.id.nurqalam.app.presentation.pressScale
 
 // ── Komponen tampil custom NurQalam "Noor" ───────────────────────────────
 // Terpisah & reusable: progress bar, grid 30 hari, pill statistik.
+// Struktur visual di res/layout/noor_*.xml; Kotlin hanya inflate,
+// binding, state, dan animasi.
 
 /** Progress bar tipis custom dengan animasi lebar (bukan Material). */
 class NoorProgress(ctx: Context, max: Int = 100) : FrameLayout(ctx) {
+
+    constructor(ctx: Context, attrs: AttributeSet?) : this(ctx, 100)
 
     private val fill: View
     private var animator: android.animation.ValueAnimator? = null
@@ -31,11 +35,10 @@ class NoorProgress(ctx: Context, max: Int = 100) : FrameLayout(ctx) {
     init {
         background = ctx.noorBg(0x2EFFFFFF, 999) // track tembus: nyambung bg emerald/gelap
         layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(6))
-        fill = View(ctx).apply {
+        LayoutInflater.from(ctx).inflate(R.layout.noor_progress, this, true)
+        fill = findViewById<View>(R.id.noor_progress_fill).apply {
             background = ctx.noorBg(R.color.accent, 999)
-            layoutParams = LayoutParams(0, -1)
         }
-        addView(fill)
         post { paint(animate = false) }
     }
 
@@ -85,85 +88,51 @@ class NoorDayGrid(
         render()
     }
 
-    private fun legendDot(ctx: Context, fill: Int, stroke: Int?): View = View(ctx).apply {
-        background = ctx.noorBg(fill, 999, stroke)
-        layoutParams = LayoutParams(ctx.dp(10), ctx.dp(10)).apply {
-            rightMargin = ctx.dp(6)
-        }
-    }
-
-    private fun legendText(ctx: Context, text: String, gold: Boolean = false) =
-        TextView(ctx).apply {
-            this.text = text; textSize = 12f
-            fontFeatureSettings = "tnum"
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setTextColor(ctx.color(if (gold) R.color.accent else R.color.muted))
-        }
-
     fun render() {
         val ctx = context
+        val inflater = LayoutInflater.from(ctx)
         removeAllViews()
         val doneCount = (1..30).count { isDone(it) }
         // Legend + hitungan
-        addView(LinearLayout(ctx).apply {
-            orientation = HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            setPadding(ctx.dp(2), 0, ctx.dp(2), ctx.dp(12))
-            addView(legendDot(ctx, R.color.accent, null))
-            addView(legendText(ctx, "Selesai"))
-            addView(View(ctx).apply {
-                layoutParams = LayoutParams(ctx.dp(14), 1)
-            })
-            addView(legendDot(ctx, R.color.surface2, R.color.hairline))
-            addView(legendText(ctx, "Belum"))
-            addView(View(ctx).apply {
-                layoutParams = LayoutParams(0, 1, 1f)
-            })
-            addView(legendText(ctx, "$doneCount / 30", gold = true))
-        })
+        val legend = inflater.inflate(R.layout.noor_day_grid_legend, this, false)
+        legend.findViewById<View>(R.id.noor_day_legend_done_dot).background =
+            ctx.noorBg(R.color.accent, 999)
+        legend.findViewById<View>(R.id.noor_day_legend_todo_dot).background =
+            ctx.noorBg(R.color.surface2, 999, R.color.hairline)
+        legend.findViewById<TextView>(R.id.noor_day_legend_count).text =
+            "$doneCount / 30"
+        addView(legend)
         for ((row, chunk) in (1..30).chunked(6).withIndex()) {
-            addView(LinearLayout(ctx).apply {
-                orientation = HORIZONTAL
-                layoutParams = LayoutParams(-1, -2).apply {
-                    bottomMargin = ctx.dp(if (row == 4) 6 else 7)
+            val rowView = inflater.inflate(
+                R.layout.noor_day_grid_row, this, false) as LinearLayout
+            rowView.layoutParams = LayoutParams(-1, -2).apply {
+                bottomMargin = ctx.dp(if (row == 4) 6 else 7)
+            }
+            chunk.forEach { day ->
+                val done = isDone(day)
+                val tile = inflater.inflate(
+                    R.layout.noor_day_tile, rowView, false) as FrameLayout
+                tile.background = when {
+                    done -> ctx.noorBg(R.color.accent, 14)
+                    day == today -> ctx.noorBg(R.color.accent_soft, 14, R.color.accent, 2)
+                    else -> ctx.noorBg(R.color.surface2, 14, R.color.hairline)
                 }
-                chunk.forEach { day ->
-                    val done = isDone(day)
-                    addView(FrameLayout(ctx).apply {
-                        background = when {
-                            done -> ctx.noorBg(R.color.accent, 14)
-                            day == today -> ctx.noorBg(R.color.accent_soft, 14, R.color.accent, 2)
-                            else -> ctx.noorBg(R.color.surface2, 14, R.color.hairline)
-                        }
-                        isClickable = true; isFocusable = true; pressScale()
-                        contentDescription = "Hari ke-$day" +
-                            if (done) ", selesai" else ", belum"
-                        layoutParams = LayoutParams(0, ctx.dp(46), 1f).apply {
-                            setMargins(ctx.dp(3), 0, ctx.dp(3), 0)
-                        }
-                        if (done) addView(ImageView(ctx).apply {
-                            setImageResource(R.drawable.ic_lucide_check)
-                            setColorFilter(ctx.color(R.color.on_accent))
-                            layoutParams = FrameLayout.LayoutParams(
-                                ctx.dp(19), ctx.dp(19), Gravity.CENTER
-                            )
-                        }) else addView(TextView(ctx).apply {
-                            text = "$day"; textSize = 14f; gravity = Gravity.CENTER
-                            fontFeatureSettings = "tnum"
-                            typeface = Typeface.create(
-                                "sans-serif-medium", Typeface.NORMAL
-                            )
-                            setTextColor(ctx.color(R.color.muted))
-                            layoutParams = FrameLayout.LayoutParams(
-                                -1, -1, Gravity.CENTER
-                            )
-                        })
-                        setOnClickListener {
-                            onToggle(day)
-                            render()
-                        }
-                    })
+                tile.pressScale()
+                tile.contentDescription = "Hari ke-$day" +
+                    if (done) ", selesai" else ", belum"
+                tile.findViewById<ImageView>(R.id.noor_day_tile_check).visibility =
+                    if (done) View.VISIBLE else View.GONE
+                tile.findViewById<TextView>(R.id.noor_day_tile_number).apply {
+                    text = "$day"
+                    visibility = if (done) View.GONE else View.VISIBLE
                 }
-            })
+                tile.setOnClickListener {
+                    onToggle(day)
+                    render()
+                }
+                rowView.addView(tile)
+            }
+            addView(rowView)
         }
     }
 }
@@ -177,36 +146,31 @@ class NoorStatPill(ctx: Context, value: String, label: String) : LinearLayout(ct
         set(v) { valueView.text = v }
 
     init {
-        orientation = VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
+        orientation = VERTICAL; gravity = android.view.Gravity.CENTER_HORIZONTAL
         background = ctx.noorBg(R.color.surface, 18, R.color.hairline)
         setPadding(ctx.dp(10), ctx.dp(12), ctx.dp(10), ctx.dp(12))
         layoutParams = LayoutParams(0, -2, 1f).apply {
             setMargins(ctx.dp(4), 0, ctx.dp(4), 0)
         }
-        valueView = TextView(ctx).apply {
-            text = value; textSize = 20f; gravity = Gravity.CENTER
-            fontFeatureSettings = "tnum"
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setTextColor(ctx.color(R.color.accent))
+        LayoutInflater.from(ctx).inflate(R.layout.noor_stat_pill, this, true)
+        valueView = findViewById<TextView>(R.id.noor_stat_value).apply {
+            text = value
         }
-        addView(valueView)
-        addView(TextView(ctx).apply {
-            text = label; textSize = 12f; gravity = Gravity.CENTER
-            setTextColor(ctx.color(R.color.muted))
-            layoutParams = LayoutParams(-1, -2).apply { topMargin = ctx.dp(3) }
-        })
+        findViewById<TextView>(R.id.noor_stat_label).text = label
     }
 }
 
 /** Baris tiga pill statistik sejajar. */
-fun Context.statRow(stats: List<Pair<String, String>>): LinearLayout =
-    LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
-            leftMargin = -dp(4); rightMargin = -dp(4); bottomMargin = dp(12)
-        }
-        stats.forEach { (value, label) -> addView(NoorStatPill(context, value, label)) }
+fun Context.statRow(stats: List<Pair<String, String>>): LinearLayout {
+    val row = LayoutInflater.from(this)
+        .inflate(R.layout.noor_stat_row, null, false) as LinearLayout
+    // layoutParams root hilang saat inflate tanpa parent: pasang ulang persis.
+    row.layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+        leftMargin = -dp(4); rightMargin = -dp(4); bottomMargin = dp(12)
     }
+    stats.forEach { (value, label) -> row.addView(NoorStatPill(this, value, label)) }
+    return row
+}
 
 /** Format ukuran unduhan: "1,2 MB" / "340 KB" (koma desimal Indonesia). */
 fun formatBytes(bytes: Long): String = when {
@@ -221,33 +185,22 @@ fun formatBytes(bytes: Long): String = when {
  * offline + unduhan pembaruan.
  */
 class NoorDownloadStatus(ctx: Context) : LinearLayout(ctx) {
-    private val percentView = TextView(ctx)
-    private val detailView = TextView(ctx)
-    private val statusView = TextView(ctx)
-    private val bar = NoorProgress(ctx, max = 1000)
+    private val percentView: TextView
+    private val detailView: TextView
+    private val statusView: TextView
+    private val bar: NoorProgress
 
     init {
         orientation = VERTICAL
         layoutParams = LayoutParams(-1, -2).apply { bottomMargin = ctx.dp(14) }
-        percentView.apply {
-            text = "0%"; textSize = 34f; fontFeatureSettings = "tnum"
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setTextColor(ctx.color(R.color.accent))
+        LayoutInflater.from(ctx).inflate(R.layout.noor_download_status, this, true)
+        percentView = findViewById(R.id.noor_download_percent)
+        detailView = findViewById(R.id.noor_download_detail)
+        statusView = findViewById(R.id.noor_download_status_text)
+        bar = findViewById<NoorProgress>(R.id.noor_download_bar).apply {
+            max = 1000
+            layoutParams = LayoutParams(-1, ctx.dp(8))
         }
-        detailView.apply {
-            text = "Belum mulai"; textSize = 14f; fontFeatureSettings = "tnum"
-            setTextColor(ctx.color(R.color.text))
-            layoutParams = LayoutParams(-1, -2).apply {
-                topMargin = ctx.dp(2); bottomMargin = ctx.dp(10)
-            }
-        }
-        bar.layoutParams = LayoutParams(-1, ctx.dp(8))
-        statusView.apply {
-            text = ""; textSize = 13f; setLineSpacing(0f, 1.32f)
-            setTextColor(ctx.color(R.color.muted))
-            layoutParams = LayoutParams(-1, -2).apply { topMargin = ctx.dp(10) }
-        }
-        addView(percentView); addView(detailView); addView(bar); addView(statusView)
     }
 
     private fun paint(percent: Float, detail: String, status: String) {
@@ -302,10 +255,11 @@ class NoorDownloadStatus(ctx: Context) : LinearLayout(ctx) {
 // ── Hasil kalkulator: baris detail terstruktur, stagger animasi ─────────
 // Dipakai zakat/waris/fidyah/aqiqah: judul, baris label→nilai (nilai
 // aksen tabular rata kanan), catatan kecil. Bukan teks blob polos.
-fun Context.calcResultBox(): LinearLayout = LinearLayout(this).apply {
-    orientation = LinearLayout.VERTICAL
-    visibility = View.GONE
-    layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) }
+fun Context.calcResultBox(): LinearLayout {
+    val box = LayoutInflater.from(this)
+        .inflate(R.layout.noor_calc_result, null, false) as LinearLayout
+    box.layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) }
+    return box
 }
 
 fun LinearLayout.showCalcResult(
@@ -314,54 +268,34 @@ fun LinearLayout.showCalcResult(
     note: String? = null
 ) {
     val ctx = context
+    val inflater = LayoutInflater.from(ctx)
     removeAllViews()
     visibility = View.VISIBLE
     background = ctx.noorBg(R.color.accent_soft, 20, R.color.hairline)
     setPadding(ctx.dp(16), ctx.dp(14), ctx.dp(16), ctx.dp(14))
-    addView(TextView(ctx).apply {
-        text = judul.uppercase(); textSize = 11f; letterSpacing = 0.18f
-        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        setTextColor(ctx.color(R.color.accent))
-        layoutParams = LinearLayout.LayoutParams(-1, -2)
-            .apply { bottomMargin = ctx.dp(10) }
+    addView(inflater.inflate(R.layout.noor_calc_title, this, false).apply {
+        (this as TextView).text = judul.uppercase()
     })
     rows.forEachIndexed { i, (label, nilai) ->
-        if (i > 0) addView(View(ctx).apply {
-            setBackgroundColor(ctx.color(R.color.hairline))
-            layoutParams = LinearLayout.LayoutParams(-1, 1)
-                .apply { topMargin = ctx.dp(9); bottomMargin = ctx.dp(9) }
-        })
-        addView(LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            addView(TextView(ctx).apply {
-                text = label; textSize = 14f; setLineSpacing(0f, 1.35f)
-                setTextColor(ctx.color(R.color.muted))
-                layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-            })
-            addView(TextView(ctx).apply {
-                text = nilai; textSize = 16f; gravity = Gravity.END
-                fontFeatureSettings = "tnum"
-                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                setTextColor(ctx.color(R.color.text))
-                layoutParams = LinearLayout.LayoutParams(-2, -2)
-                    .apply { leftMargin = ctx.dp(12) }
-            })
+        if (i > 0) addView(
+            inflater.inflate(R.layout.noor_calc_divider, this, false))
+        val row = inflater.inflate(R.layout.noor_calc_row, this, false)
+        row.findViewById<TextView>(R.id.noor_calc_row_label).text = label
+        row.findViewById<TextView>(R.id.noor_calc_row_value).text = nilai
+        addView(row.apply {
             alpha = 0f; translationY = ctx.dp(12).toFloat()
             animate().alpha(1f).translationY(0f)
                 .setStartDelay(60L + i * 70L).setDuration(340)
                 .setInterpolator(DecelerateInterpolator()).start()
         })
     }
-    if (note != null) addView(TextView(ctx).apply {
-        text = note; textSize = 12.5f; setLineSpacing(0f, 1.35f)
-        setTextColor(ctx.color(R.color.muted))
-        layoutParams = LinearLayout.LayoutParams(-1, -2)
-            .apply { topMargin = ctx.dp(12) }
-        alpha = 0f
-        animate().alpha(1f).setStartDelay(60L + rows.size * 70L)
-            .setDuration(340).start()
-    })
+    if (note != null) addView(
+        inflater.inflate(R.layout.noor_calc_note, this, false).apply {
+            (this as TextView).text = note
+            alpha = 0f
+            animate().alpha(1f).setStartDelay(60L + rows.size * 70L)
+                .setDuration(340).start()
+        })
     alpha = 0f; scaleX = 0.98f; scaleY = 0.98f
     animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(320)
         .setInterpolator(OvershootInterpolator(1.4f)).start()

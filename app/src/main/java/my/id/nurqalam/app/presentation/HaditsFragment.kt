@@ -10,23 +10,25 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Shader
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.text.Editable
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
+import android.text.TextWatcher
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.animation.OvershootInterpolator
 import android.widget.FrameLayout
-import android.widget.HorizontalScrollView
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.TextView
 import androidx.core.content.FileProvider
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
+import com.google.android.material.button.MaterialButton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -34,11 +36,24 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import my.id.nurqalam.app.R
 import my.id.nurqalam.app.data.Repository
-import my.id.nurqalam.app.presentation.components.NoorChip
-import my.id.nurqalam.app.presentation.components.NoorProgress
-import my.id.nurqalam.app.presentation.components.NoorSearchField
-import my.id.nurqalam.app.presentation.components.NoorViewModeToggle
-import my.id.nurqalam.app.presentation.components.addGridRows
+import my.id.nurqalam.app.databinding.HaditsBackBarBinding
+import my.id.nurqalam.app.databinding.HaditsButtonTonalBinding
+import my.id.nurqalam.app.databinding.HaditsCardBinding
+import my.id.nurqalam.app.databinding.HaditsChipBinding
+import my.id.nurqalam.app.databinding.HaditsContentBinding
+import my.id.nurqalam.app.databinding.HaditsDetailBinding
+import my.id.nurqalam.app.databinding.HaditsDownloadBinding
+import my.id.nurqalam.app.databinding.HaditsFragmentBinding
+import my.id.nurqalam.app.databinding.HaditsGridClipBinding
+import my.id.nurqalam.app.databinding.HaditsGridColumnBinding
+import my.id.nurqalam.app.databinding.HaditsGridRowBinding
+import my.id.nurqalam.app.databinding.HaditsHeaderBinding
+import my.id.nurqalam.app.databinding.HaditsProgressBinding
+import my.id.nurqalam.app.databinding.HaditsSearchBinding
+import my.id.nurqalam.app.databinding.HaditsSectionHeaderBinding
+import my.id.nurqalam.app.databinding.HaditsSkeletonBinding
+import my.id.nurqalam.app.databinding.HaditsSubBinding
+import my.id.nurqalam.app.databinding.HaditsViewmodeBinding
 import my.id.nurqalam.app.presentation.components.animateLayoutSwap
 import my.id.nurqalam.app.presentation.components.viewModeGrid
 import java.io.File
@@ -48,77 +63,311 @@ import java.io.FileOutputStream
  * Halaman Hadits lengkap: data diunduh sekali (seperti konten Qur'an)
  * lalu 100% offline. Kategori per kitab & tema, cari, acak, favorit,
  * bagikan sebagai gambar quote bagus untuk WA/sosmed.
+ * Struktur UI dari layout XML hadits_*; Kotlin hanya inflate/binding/state.
  */
+
+private fun bindHaditsHeader(
+    binding: HaditsHeaderBinding, eyebrow: String, title: String,
+    sub: String?, icon: Int?
+) {
+    binding.headerEyebrow.text = eyebrow.uppercase()
+    binding.headerTitle.text = title
+    if (sub != null) {
+        binding.headerSub.visibility = View.VISIBLE
+        binding.headerSub.text = sub
+    }
+    if (icon != null) {
+        binding.headerIcon.visibility = View.VISIBLE
+        binding.headerIcon.setImageResource(icon)
+    }
+    binding.root.riseIn()
+}
+
+private fun Fragment.bindHaditsBackBar(
+    binding: HaditsBackBarBinding, label: String, onAa: (() -> Unit)? = null
+) {
+    binding.backLabel.text = label.uppercase()
+    binding.backButton.pressScale()
+    binding.backButton.setOnClickListener { parentFragmentManager.popBackStack() }
+    if (onAa != null) {
+        binding.aaButton.visibility = View.VISIBLE
+        binding.aaButton.pressScale()
+        binding.aaButton.setOnClickListener { onAa() }
+    }
+}
+
+private fun bindHaditsSection(
+    ctx: Context, binding: HaditsSectionHeaderBinding,
+    text: String, desc: String? = null
+) {
+    binding.sectionTitle.text = text
+    if (desc != null) {
+        binding.sectionDesc.visibility = View.VISIBLE
+        binding.sectionDesc.text = desc
+    }
+    // RosetteView = custom canvas
+    binding.sectionRosette.addView(RosetteView(ctx), FrameLayout.LayoutParams(-1, -1))
+    binding.root.riseIn()
+}
+
+private fun bindHaditsButton(
+    button: MaterialButton, label: String, onClick: () -> Unit
+) {
+    button.text = label
+    button.pressScale()
+    button.setOnClickListener { onClick() }
+}
+
+/** Progress bar XML (pengganti NoorProgress) dengan animasi lebar. */
+private class HaditsProgress(
+    private val ctx: Context,
+    private val binding: HaditsProgressBinding,
+    private val max: Int
+) {
+    private var animator: android.animation.ValueAnimator? = null
+    var progress: Int = 0
+        set(v) {
+            field = v.coerceIn(0, max)
+            paint(animate = true)
+        }
+
+    private fun paint(animate: Boolean) {
+        val track = binding.root
+        val fill = binding.progressFill
+        if (track.width == 0) {
+            track.post { paint(animate = false) }
+            return
+        }
+        val target = (track.width * progress / max.toFloat()).toInt()
+            .coerceAtLeast(if (progress > 0) ctx.dp(6) else 0)
+        val lp = fill.layoutParams
+        animator?.cancel()
+        if (animate && lp.width != target &&
+            kotlin.math.abs(target - lp.width) > ctx.dp(24)
+        ) {
+            animator = android.animation.ValueAnimator.ofInt(lp.width, target).apply {
+                duration = 300
+                interpolator = android.view.animation.DecelerateInterpolator()
+                addUpdateListener {
+                    lp.width = it.animatedValue as Int
+                    fill.layoutParams = lp
+                }
+                start()
+            }
+        } else {
+            lp.width = target
+            fill.layoutParams = lp
+        }
+    }
+}
+
+/** Search pill XML (pengganti NoorSearchField). */
+private class HaditsSearchField(
+    private val binding: HaditsSearchBinding, hint: String
+) {
+    var onTextChanged: ((String) -> Unit)? = null
+
+    init {
+        binding.searchInput.hint = hint
+        binding.searchInput.setOnFocusChangeListener { _, has ->
+            binding.root.strokeColor = binding.root.context.color(
+                if (has) R.color.accent else R.color.hairline)
+        }
+        binding.searchClear.pressScale()
+        binding.searchClear.setOnClickListener {
+            binding.searchInput.setText("")
+            binding.searchInput.requestFocus()
+        }
+        binding.searchInput.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun afterTextChanged(e: Editable?) {
+                val raw = e?.toString() ?: ""
+                binding.searchClear.visibility =
+                    if (raw.isEmpty()) View.GONE else View.VISIBLE
+                onTextChanged?.invoke(raw)
+            }
+        })
+    }
+}
+
+/** Toggle Daftar/Grid XML (pengganti NoorViewModeToggle). */
+private fun bindHaditsViewMode(
+    ctx: Context, binding: HaditsViewmodeBinding, key: String,
+    onChange: (grid: Boolean) -> Unit
+) {
+    var grid = ctx.viewModeGrid(key)
+    fun paint(animate: Boolean) {
+        val listColor = ctx.color(if (!grid) R.color.on_pill else R.color.muted)
+        val gridColor = ctx.color(if (grid) R.color.on_pill else R.color.muted)
+        binding.vmListIcon.setColorFilter(listColor)
+        binding.vmListLabel.setTextColor(listColor)
+        binding.vmGridIcon.setColorFilter(gridColor)
+        binding.vmGridLabel.setTextColor(gridColor)
+        val width = binding.root.width
+        if (width == 0) return
+        val segW = (width - ctx.dp(8)) / 2
+        val lp = binding.vmIndicator.layoutParams
+        lp.width = segW
+        binding.vmIndicator.layoutParams = lp
+        val targetX = if (grid) segW.toFloat() else 0f
+        if (animate) {
+            binding.vmIndicator.animate().translationX(targetX).setDuration(340)
+                .setInterpolator(OvershootInterpolator(0.9f)).start()
+        } else binding.vmIndicator.translationX = targetX
+    }
+    fun pick(wantGrid: Boolean) {
+        if (grid != wantGrid) {
+            grid = wantGrid
+            ctx.getSharedPreferences("nurqalam", Context.MODE_PRIVATE)
+                .edit().putBoolean("viewmode_$key", grid).apply()
+            paint(animate = true)
+            onChange(grid)
+        }
+    }
+    binding.vmList.pressScale()
+    binding.vmGrid.pressScale()
+    binding.vmList.setOnClickListener { pick(false) }
+    binding.vmGrid.setOnClickListener { pick(true) }
+    binding.root.post { paint(animate = false) }
+    binding.root.addOnLayoutChangeListener { _, l, _, r, _, ol, _, orr, _ ->
+        if (r - l != orr - ol) paint(animate = false)
+    }
+}
+
+/** Grid masonry XML (pengganti addGridRows): kolom terpendek, clip+fade. */
+private fun addHaditsGridRows(
+    inflater: LayoutInflater, parent: LinearLayout, views: List<View>,
+    columns: Int = 2, gapDp: Int = 10
+) {
+    val ctx = parent.context
+    val row = HaditsGridRowBinding.inflate(inflater, parent, false)
+    val cols = (0 until columns).map { i ->
+        val col = HaditsGridColumnBinding.inflate(inflater, row.root, false)
+        if (i < columns - 1) {
+            (col.root.layoutParams as LinearLayout.LayoutParams).rightMargin =
+                ctx.dp(gapDp)
+        }
+        row.root.addView(col.root)
+        col.root
+    }
+    val heights = IntArray(columns)
+    val screenW = ctx.resources.displayMetrics.widthPixels
+    val colW = (screenW - ctx.dp(32 + gapDp * (columns - 1))) / columns
+    val maxH = ctx.dp(330)
+    views.forEach { view ->
+        view.measure(
+            View.MeasureSpec.makeMeasureSpec(colW, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+        val measured = view.measuredHeight
+        val target = heights.indices.minByOrNull { heights[it] } ?: 0
+        val item: View = if (measured > maxH) {
+            val clip = HaditsGridClipBinding.inflate(inflater, cols[target], false)
+            view.layoutParams = FrameLayout.LayoutParams(-1, measured)
+            clip.root.addView(view, 0)
+            clip.gridFade.background = GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(android.graphics.Color.TRANSPARENT, ctx.color(R.color.bg)))
+            clip.root
+        } else {
+            view.layoutParams = LinearLayout.LayoutParams(-1, -2)
+                .apply { bottomMargin = ctx.dp(gapDp) }
+            view
+        }
+        cols[target].addView(item)
+        heights[target] += minOf(measured, maxH) + ctx.dp(gapDp)
+    }
+    parent.addView(row.root)
+}
+
+private fun addHaditsSkeleton(
+    inflater: LayoutInflater, parent: ViewGroup, heightDp: Int
+) {
+    val binding = HaditsSkeletonBinding.inflate(inflater, parent, false)
+    val view = binding.root
+    (view.layoutParams as LinearLayout.LayoutParams).height =
+        parent.context.dp(heightDp)
+    fun pulse() {
+        if (!view.isAttachedToWindow) return
+        view.animate().alpha(0.95f).setDuration(750).withEndAction {
+            if (view.isAttachedToWindow) view.animate().alpha(0.45f)
+                .setDuration(750).withEndAction { pulse() }.start()
+        }.start()
+    }
+    view.post { pulse() }
+    parent.addView(view)
+}
+
+private fun addHaditsSub(inflater: LayoutInflater, parent: ViewGroup, text: String) {
+    val binding = HaditsSubBinding.inflate(inflater, parent, false)
+    binding.root.text = text
+    parent.addView(binding.root)
+}
+
 class HaditsFragment : Fragment() {
     private var rerenderVisual: () -> Unit = {}
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
     ): View {
-        val view = inflater.inflate(R.layout.fragment_more, container, false)
-        val scroll = view as ScrollView
-        val root = view.findViewById<LinearLayout>(R.id.root)
+        val binding = HaditsFragmentBinding.inflate(inflater, container, false)
+        val scroll = binding.scroll
         val ctx = requireContext()
         val act = requireActivity() as MainActivity
         val repo = Repository(ctx)
-        root.addView(ctx.backBar("KEMBALI",
-            { parentFragmentManager.popBackStack() }) {
+        bindHaditsBackBar(binding.backBar, "KEMBALI") {
             ReadingSettings.showSheet(ctx, "hadits") { rerenderVisual() }
-        })
-        root.addView(ctx.pageHeader(
+        }
+        bindHaditsHeader(binding.header,
             "Al-Qur'an & Hadits", "Hadits",
             "9 kitab • Arab & terjemahan • offline sesudah diunduh",
-            R.drawable.ic3d3_hadits
-        ))
+            R.drawable.ic3d3_hadits)
 
-        val statusBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
-        root.addView(statusBox)
-        val contentBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
-        root.addView(contentBox)
+        val statusBox = binding.statusBox
+        val contentBox = binding.contentBox
 
         // Kartu unduh dengan progres jelas
         fun showDownload() {
             statusBox.clear()
-            val card = ctx.card()
-            card.addView(ctx.title("Unduh Data Hadits", 19f))
-            card.addView(ctx.sub("9 kitab • ±2.700 hadits • offline"))
-            val progress = NoorProgress(ctx, max = 100).apply {
-                layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(8))
-                    .apply { topMargin = ctx.dp(12); bottomMargin = ctx.dp(8) }
-            }
-            val label = ctx.sub("Belum terunduh")
-            card.addView(progress); card.addView(label)
-            card.addView(ctx.primaryButton("Unduh Hadits Sekarang") {
-                label.text = "Menghubungi server…"
+            val card = HaditsDownloadBinding.inflate(inflater, statusBox, false)
+            card.root.riseIn()
+            card.downloadSub.root.text = "9 kitab • ±2.700 hadits • offline"
+            val progress = HaditsProgress(ctx, card.downloadProgress, max = 100)
+            card.downloadLabel.root.text = "Belum terunduh"
+            bindHaditsButton(card.btnDownload.button, "Unduh Hadits Sekarang") {
+                card.downloadLabel.root.text = "Menghubungi server…"
                 lifecycleScope.launch {
                     try {
                         withContext(Dispatchers.IO) {
                             repo.downloadHadith { pct, lbl ->
                                 act.runOnUiThread {
-                                    progress.progress = pct; label.text = lbl
+                                    progress.progress = pct
+                                    card.downloadLabel.root.text = lbl
                                 }
                             }
                         }
                         statusBox.clear()
                         loadContent(contentBox, scroll)
                     } catch (e: Exception) {
-                        label.text = "Unduhan gagal. Periksa koneksi, lalu ketuk unduh lagi."
+                        card.downloadLabel.root.text =
+                            "Unduhan gagal. Periksa koneksi, lalu ketuk unduh lagi."
                     }
                 }
-            })
-            statusBox.addView(card)
+            }
+            statusBox.addView(card.root)
         }
 
         if (repo.hasOfflineHadith()) loadContent(contentBox, scroll)
         else showDownload()
-        return view
+        return binding.root
     }
 
     private fun loadContent(contentBox: LinearLayout, scroll: ScrollView) {
         val ctx = requireContext()
         val act = requireActivity() as MainActivity
         val repo = Repository(ctx)
+        val inflater = LayoutInflater.from(ctx)
         contentBox.clear()
-        repeat(4) { contentBox.addView(ctx.skeleton(90)) }
+        repeat(4) { addHaditsSkeleton(inflater, contentBox, 90) }
         act.loading(true)
         lifecycleScope.launch {
             try {
@@ -127,7 +376,8 @@ class HaditsFragment : Fragment() {
                 renderContent(contentBox, scroll, all)
             } catch (e: Exception) {
                 contentBox.clear()
-                contentBox.addView(ctx.sub("Hadits belum bisa dimuat. Periksa koneksi, lalu coba lagi."))
+                addHaditsSub(inflater, contentBox,
+                    "Hadits belum bisa dimuat. Periksa koneksi, lalu coba lagi.")
             } finally { act.loading(false) }
         }
     }
@@ -137,139 +387,67 @@ class HaditsFragment : Fragment() {
         all: List<Repository.HadithItem>
     ) {
         val ctx = requireContext()
+        val inflater = LayoutInflater.from(ctx)
         val repo = Repository(ctx)
         var kategori = "Semua"
         var query = ""
         var tampil = 15
 
+        val content = HaditsContentBinding.inflate(inflater, contentBox, false)
+        contentBox.addView(content.root)
+
         // Hadits acak hari ini — tampilan buku lipatan Islami:
         // dua halaman + garis lipatan tengah + ornamen emas.
-        val hero = ctx.heroCard()
-        hero.addLayer(android.widget.FrameLayout(ctx).apply {
-            // Halaman kiri & kanan beda terang tipis (efek lipatan)
-            addView(LinearLayout(ctx).apply {
-                orientation = LinearLayout.HORIZONTAL
-                layoutParams = android.widget.FrameLayout.LayoutParams(-1, -1)
-                addView(View(ctx).apply {
-                    background = android.graphics.drawable.GradientDrawable(
-                        android.graphics.drawable.GradientDrawable
-                            .Orientation.LEFT_RIGHT,
-                        intArrayOf(0xFF0D3527.toInt(), 0xFF11402F.toInt()))
-                    layoutParams = LinearLayout.LayoutParams(0, -1, 1f)
-                })
-                addView(View(ctx).apply {
-                    background = android.graphics.drawable.GradientDrawable(
-                        android.graphics.drawable.GradientDrawable
-                            .Orientation.LEFT_RIGHT,
-                        intArrayOf(0xFF11402F.toInt(), 0xFF0A2B20.toInt()))
-                    layoutParams = LinearLayout.LayoutParams(0, -1, 1f)
-                })
-            })
-            // Garis lipatan tengah: gelap di tengah, memudar ke samping
-            addView(View(ctx).apply {
-                background = android.graphics.drawable.GradientDrawable(
-                    android.graphics.drawable.GradientDrawable
-                        .Orientation.LEFT_RIGHT,
-                    intArrayOf(0x00000000, 0x66000000, 0x00000000))
-                layoutParams = android.widget.FrameLayout.LayoutParams(
-                    ctx.dp(36), -1, Gravity.CENTER_HORIZONTAL)
-            })
-            // Kilau emas tipis di lipatan
-            addView(View(ctx).apply {
-                setBackgroundColor(0x33D6B25E)
-                layoutParams = android.widget.FrameLayout.LayoutParams(
-                    ctx.dp(1), -1, Gravity.CENTER_HORIZONTAL)
-            })
-        }, 0)
-        val heroArab = TextView(ctx).apply {
-            textSize = ReadingSettings.scaledArab(ctx, 20f)
-            gravity = Gravity.CENTER
-            typeface = ReadingSettings.typeface(ctx)
-            setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
-            setTextColor(ctx.color(R.color.text))
-            maxLines = 2
-            ellipsize = android.text.TextUtils.TruncateAt.END
-        }
-        val heroArti = TextView(ctx).apply {
-            textSize = ReadingSettings.scaledArti(ctx, 15f)
-            gravity = Gravity.CENTER
-            visibility = if (ReadingSettings.showArti(ctx))
-                View.VISIBLE else View.GONE
-            setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
-            typeface = Typeface.create("serif", Typeface.ITALIC)
-            setTextColor(0xFFE8F2EC.toInt())
-            maxLines = 3
-            ellipsize = android.text.TextUtils.TruncateAt.END
-            layoutParams = LinearLayout.LayoutParams(-1, -2)
-                .apply { topMargin = ctx.dp(10) }
-        }
-        val heroSumber = TextView(ctx).apply {
-            textSize = 13f; gravity = Gravity.CENTER
-            setTextColor(ctx.color(R.color.accent))
-            layoutParams = LinearLayout.LayoutParams(-1, -2)
-                .apply { topMargin = ctx.dp(10) }
-        }
+        val hero = content.heroCard
+        hero.riseIn()
+        content.foldLeft.background = GradientDrawable(
+            GradientDrawable.Orientation.LEFT_RIGHT,
+            intArrayOf(0xFF0D3527.toInt(), 0xFF11402F.toInt()))
+        content.foldRight.background = GradientDrawable(
+            GradientDrawable.Orientation.LEFT_RIGHT,
+            intArrayOf(0xFF11402F.toInt(), 0xFF0A2B20.toInt()))
+        content.foldShadow.background = GradientDrawable(
+            GradientDrawable.Orientation.LEFT_RIGHT,
+            intArrayOf(0x00000000, 0x66000000, 0x00000000))
+        content.heroEyebrow.root.text = "HADITS PILIHAN"
+        content.heroEyebrow.root.gravity = Gravity.CENTER
         var acak = all.random()
         fun setAcak(h: Repository.HadithItem, animate: Boolean) {
             acak = h
-            heroArab.text = if (ReadingSettings.tajwid(ctx))
+            content.heroArab.text = if (ReadingSettings.tajwid(ctx))
                 ReadingSettings.tajwidColorize(ctx, h.arab) else h.arab
-            heroArab.textSize = ReadingSettings.scaledArab(ctx, 20f)
-            heroArab.typeface = ReadingSettings.typeface(ctx)
-            heroArab.setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
-            heroArti.text = "“${h.arti}”"
-            heroArti.textSize = ReadingSettings.scaledArti(ctx, 15f)
-            heroArti.setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
-            heroArti.visibility = if (ReadingSettings.showArti(ctx))
+            content.heroArab.textSize = ReadingSettings.scaledArab(ctx, 20f)
+            content.heroArab.typeface = ReadingSettings.typeface(ctx)
+            content.heroArab.setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
+            content.heroArti.text = "“${h.arti}”"
+            content.heroArti.textSize = ReadingSettings.scaledArti(ctx, 15f)
+            content.heroArti.setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
+            content.heroArti.visibility = if (ReadingSettings.showArti(ctx))
                 View.VISIBLE else View.GONE
-            heroSumber.text = "HR. ${h.kitab} No. ${h.nomor}"
+            content.heroSumber.text = "HR. ${h.kitab} No. ${h.nomor}"
             if (animate) {
-                listOf(heroArab, heroArti, heroSumber).forEachIndexed { i, v ->
-                    v.alpha = 0f; v.translationY = ctx.dp(14).toFloat()
-                    v.animate().alpha(1f).translationY(0f)
-                        .setDuration(380).setStartDelay(70L * i).start()
-                }
+                listOf(content.heroArab, content.heroArti, content.heroSumber)
+                    .forEachIndexed { i, v ->
+                        v.alpha = 0f; v.translationY = ctx.dp(14).toFloat()
+                        v.animate().alpha(1f).translationY(0f)
+                            .setDuration(380).setStartDelay(70L * i).start()
+                    }
             }
         }
-        hero.addView(ctx.ornament())
-        hero.addView(ctx.eyebrow("Hadits Pilihan").apply { gravity = Gravity.CENTER })
-        hero.addView(heroArab); hero.addView(heroArti); hero.addView(heroSumber)
-        hero.addView(LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(-1, -2)
-                .apply { topMargin = ctx.dp(14) }
-            addView(ctx.tonalButton("Acak Lagi") { setAcak(all.random(), true) }
-                .apply {
-                    layoutParams = LinearLayout.LayoutParams(0, ctx.dp(50), 1f)
-                        .apply { rightMargin = ctx.dp(6); bottomMargin = 0 }
-                })
-            addView(ctx.tonalButton("Bagikan Gambar") { shareImage(acak) }
-                .apply {
-                    layoutParams = LinearLayout.LayoutParams(0, ctx.dp(50), 1f)
-                        .apply { bottomMargin = 0 }
-                })
-        })
-        hero.addView(TextView(ctx).apply {
-            text = "Ketuk untuk baca lengkap"; textSize = 12.5f
-            setCompoundDrawablesWithIntrinsicBounds(0, 0, R.drawable.ic_lucide_chevron_right, 0)
-            compoundDrawablePadding = ctx.dp(4)
-            compoundDrawableTintList = android.content.res.ColorStateList.valueOf(ctx.color(R.color.muted))
-            gravity = Gravity.CENTER
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setTextColor(ctx.color(R.color.muted))
-            layoutParams = LinearLayout.LayoutParams(-1, -2)
-                .apply { topMargin = ctx.dp(10) }
-        })
-        hero.isClickable = true; hero.pressScale()
+        bindHaditsButton(content.btnAcak.button, "Acak Lagi") {
+            setAcak(all.random(), true)
+        }
+        bindHaditsButton(content.btnBagikan.button, "Bagikan Gambar") {
+            shareImage(acak)
+        }
+        hero.pressScale()
         hero.setOnClickListener {
             (requireActivity() as MainActivity).pushShared(
                 HaditsDetailFragment.newInstance(acak), hero, "hadits_pilihan")
         }
         setAcak(acak, false)
-        contentBox.addView(hero)
 
-        val search = NoorSearchField(ctx, "Cari hadits, mis. sabar…")
-        contentBox.addView(search)
+        val search = HaditsSearchField(content.search, "Cari hadits, mis. sabar…")
 
         // Kategori: kitab + tema + favorit
         val kitabList = all.map { it.kitab }.distinct()
@@ -284,23 +462,14 @@ class HaditsFragment : Fragment() {
             "Doa & Dzikir" to listOf("doa", "dzikir", "istighfar")
         )
         val kategoriList = listOf("Semua", "Favorit") + kitabList + tema.keys
-        val chipScroll = HorizontalScrollView(ctx).apply {
-            isHorizontalScrollBarEnabled = false
-            layoutParams = LinearLayout.LayoutParams(-1, -2)
-                .apply { bottomMargin = ctx.dp(6) }
-        }
-        val chipRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
-        chipScroll.addView(chipRow)
-        contentBox.addView(ctx.sectionHeader(
-            "Kategori", "${all.size} hadits tersimpan offline"))
-        contentBox.addView(chipScroll)
+        bindHaditsSection(ctx, content.sectionKategori,
+            "Kategori", "${all.size} hadits tersimpan offline")
 
-        val listBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        val listBox = content.listBox
         var gridMode = ctx.viewModeGrid("hadits")
-        contentBox.addView(NoorViewModeToggle(ctx, "hadits") { g ->
+        bindHaditsViewMode(ctx, content.viewmode, "hadits") { g ->
             gridMode = g; rerenderVisual(); listBox.animateLayoutSwap()
-        })
-        contentBox.addView(listBox)
+        }
 
         // Indeks cari lowercase sekali saja: filter tidak lagi
         // lowercase ribuan teks tiap ketikan.
@@ -353,10 +522,10 @@ class HaditsFragment : Fragment() {
                 if (!appendOnly) { listBox.clear(); renderedCount = 0 }
                 else moreBtn?.let { listBox.removeView(it) }
                 if (list.isEmpty()) {
-                    listBox.addView(ctx.sub(
+                    addHaditsSub(inflater, listBox,
                         if (kategori == "Favorit")
                             "Belum ada favorit. Ketuk bookmark pada hadits."
-                        else "Tidak ada hadits cocok."))
+                        else "Tidak ada hadits cocok.")
                     return@launch
                 }
                 // Render bertahap per frame supaya scroll/ketik tetap mulus.
@@ -364,31 +533,40 @@ class HaditsFragment : Fragment() {
                 if (gridMode) {
                     slice.chunked(6).forEach { chunk ->
                         if (gen != generasi) return@launch
-                        listBox.addGridRows(chunk.map { hadithCard(it) }, 2)
+                        addHaditsGridRows(inflater, listBox,
+                            chunk.map { hadithCard(it, listBox) }, 2)
                         delay(16)
                     }
                 } else for ((idx, h) in slice.withIndex()) {
                     if (gen != generasi) return@launch
-                    val card = hadithCard(h); listBox.addView(card)
+                    val card = hadithCard(h, listBox); listBox.addView(card)
                     if (appendOnly) { card.alpha = 0f; card.translationY = ctx.dp(12).toFloat()
                         card.animate().alpha(1f).translationY(0f).setDuration(280).start() }
                     if (idx % 5 == 4) delay(16)
                 }
                 renderedKey = rKey; renderedCount = minOf(tampil, list.size)
                 if (list.size > tampil) {
-                    moreBtn = ctx.tonalButton(
+                    val btn = HaditsButtonTonalBinding.inflate(
+                        inflater, listBox, false)
+                    bindHaditsButton(btn.button,
                         "Tampilkan Lagi (${list.size - tampil} tersisa)"
                     ) { tampil += 15; renderList() }
-                    listBox.addView(moreBtn)
+                    moreBtn = btn.root
+                    listBox.addView(btn.root)
                 } else moreBtn = null
             }
         }
 
         kategoriList.forEach { kat ->
-            chipRow.addView(NoorChip(ctx, kat) {
+            val chip = HaditsChipBinding.inflate(
+                inflater, content.chips.chipRow, false)
+            chip.chip.text = kat
+            chip.chip.pressScale()
+            chip.chip.setOnClickListener {
                 kategori = kat; tampil = 15; renderList()
-                scroll.smoothScrollTo(0, chipScroll.top)
-            })
+                scroll.smoothScrollTo(0, content.chips.root.top)
+            }
+            content.chips.chipRow.addView(chip.root)
         }
         // Debounce 280 ms: filter jalan sekali setelah berhenti mengetik,
         // di background, hasil lama dibatalkan (anti lag parah).
@@ -408,111 +586,60 @@ class HaditsFragment : Fragment() {
         renderList()
     }
 
-    private fun hadithCard(h: Repository.HadithItem): View {
+    private fun hadithCard(h: Repository.HadithItem, parent: ViewGroup): View {
         val ctx = requireContext()
+        val inflater = LayoutInflater.from(ctx)
         val repo = Repository(ctx)
-        val card = ctx.card().apply {
-            isClickable = true; pressScale()
-            setOnClickListener {
-                (requireActivity() as MainActivity).pushShared(
-                    ContentDetailFragment.newInstance(
-                        "HR. ${h.kitab} No. ${h.nomor}", h.arab, h.arti,
-                        "Hadits Pilihan"),
-                    this, "content_detail")
-            }
+        val card = HaditsCardBinding.inflate(inflater, parent, false)
+        card.root.pressScale()
+        card.root.setOnClickListener {
+            (requireActivity() as MainActivity).pushShared(
+                ContentDetailFragment.newInstance(
+                    "HR. ${h.kitab} No. ${h.nomor}", h.arab, h.arti,
+                    "Hadits Pilihan"),
+                card.root, "content_detail")
         }
         val favKey = "hadits_fav_${h.kitab}_${h.nomor}"
-        card.addView(LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            addView(TextView(ctx).apply {
-                text = "HR. ${h.kitab} • No. ${h.nomor}"
-                textSize = 12f; letterSpacing = 0.06f
-                fontFeatureSettings = "tnum"
-                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                setTextColor(ctx.color(R.color.accent))
-                setBackgroundResource(R.drawable.bg_chip_pill)
-                setPadding(ctx.dp(12), ctx.dp(5), ctx.dp(12), ctx.dp(5))
-                layoutParams = LinearLayout.LayoutParams(-2, -2)
-            })
-            addView(View(ctx).apply {
-                layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
-            })
-            addView(iconBtn(R.drawable.ic_lucide_bookmark,
-                repo.trackerGet(favKey), "Favorit") { icon ->
-                val now = !repo.trackerGet(favKey)
-                repo.trackerSet(favKey, now)
-                icon.setColorFilter(ctx.color(
-                    if (now) R.color.accent else R.color.muted))
-                icon.scaleX = 0.6f; icon.scaleY = 0.6f
-                icon.animate().scaleX(1f).scaleY(1f).setDuration(260)
-                    .setInterpolator(
-                        android.view.animation.OvershootInterpolator(2.4f))
-                    .start()
-                snack(if (now) "Ditambah ke favorit" else "Dihapus dari favorit")
-            })
-        })
+        card.cardSumber.text = "HR. ${h.kitab} • No. ${h.nomor}"
+        card.favoritIcon.setColorFilter(ctx.color(
+            if (repo.trackerGet(favKey)) R.color.accent else R.color.muted))
+        card.btnFavorit.pressScale()
+        card.btnFavorit.setOnClickListener {
+            val now = !repo.trackerGet(favKey)
+            repo.trackerSet(favKey, now)
+            card.favoritIcon.setColorFilter(ctx.color(
+                if (now) R.color.accent else R.color.muted))
+            card.favoritIcon.scaleX = 0.6f; card.favoritIcon.scaleY = 0.6f
+            card.favoritIcon.animate().scaleX(1f).scaleY(1f).setDuration(260)
+                .setInterpolator(OvershootInterpolator(2.4f))
+                .start()
+            card.root.snack(if (now) "Ditambah ke favorit" else "Dihapus dari favorit")
+        }
         if (h.arab.isNotBlank()) {
-            card.addView(TextView(ctx).apply {
-                text = if (ReadingSettings.tajwid(ctx))
-                    ReadingSettings.tajwidColorize(ctx, h.arab) else h.arab
-                textSize = ReadingSettings.scaledArab(ctx, 21f)
-                typeface = ReadingSettings.typeface(ctx)
-                setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
-                setTextColor(ctx.color(R.color.text))
-                layoutParams = LinearLayout.LayoutParams(-1, -2)
-                    .apply { topMargin = ctx.dp(12) }
-            })
-            card.addView(ctx.ornament())
+            card.cardArab.text = if (ReadingSettings.tajwid(ctx))
+                ReadingSettings.tajwidColorize(ctx, h.arab) else h.arab
+            card.cardArab.textSize = ReadingSettings.scaledArab(ctx, 21f)
+            card.cardArab.typeface = ReadingSettings.typeface(ctx)
+            card.cardArab.setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
+        } else {
+            card.cardArab.visibility = View.GONE
+            card.cardOrnament.root.visibility = View.GONE
         }
-        if (ReadingSettings.showArti(ctx)) card.addView(TextView(ctx).apply {
-            text = h.arti; textSize = ReadingSettings.scaledArti(ctx, 15.5f)
-            setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
-            setTextColor(ctx.color(R.color.muted))
-        })
-        card.addView(LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(-1, -2)
-                .apply { topMargin = ctx.dp(14) }
-            addView(ctx.tonalButton("Gambar") { shareImage(h) }.apply {
-                layoutParams = LinearLayout.LayoutParams(0, ctx.dp(46), 1f)
-                    .apply { rightMargin = ctx.dp(6); bottomMargin = 0 }
-            })
-            addView(ctx.tonalButton("Teks") { shareText(h) }.apply {
-                layoutParams = LinearLayout.LayoutParams(0, ctx.dp(46), 1f)
-                    .apply { rightMargin = ctx.dp(6); bottomMargin = 0 }
-            })
-            addView(ctx.tonalButton("Salin") {
-                val cm = ctx.getSystemService(ClipboardManager::class.java)
-                cm.setPrimaryClip(ClipData.newPlainText(
-                    "hadits", "${h.arti}\n— HR. ${h.kitab} No. ${h.nomor}"))
-                snack("Hadits tersalin")
-            }.apply {
-                layoutParams = LinearLayout.LayoutParams(0, ctx.dp(46), 1f)
-                    .apply { bottomMargin = 0 }
-            })
-        })
-        card.riseIn()
-        return card
-    }
-
-    private fun iconBtn(
-        res: Int, active: Boolean, desc: String, onTap: (ImageView) -> Unit
-    ): View {
-        val ctx = requireContext()
-        return FrameLayout(ctx).apply {
-            setBackgroundResource(R.drawable.bg_circle)
-            isClickable = true; pressScale(); contentDescription = desc
-            layoutParams = LinearLayout.LayoutParams(ctx.dp(40), ctx.dp(40))
-            val icon = ImageView(ctx).apply {
-                setImageResource(res)
-                setColorFilter(ctx.color(if (active) R.color.accent else R.color.muted))
-                layoutParams = FrameLayout.LayoutParams(
-                    ctx.dp(19), ctx.dp(19), Gravity.CENTER)
-            }
-            addView(icon)
-            setOnClickListener { onTap(icon) }
+        if (ReadingSettings.showArti(ctx)) {
+            card.cardArti.text = h.arti
+            card.cardArti.textSize = ReadingSettings.scaledArti(ctx, 15.5f)
+            card.cardArti.setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
+        } else card.cardArti.visibility = View.GONE
+        bindHaditsButton(card.btnGambar.button, "Gambar") { shareImage(h) }
+        bindHaditsButton(card.btnTeks.button, "Teks") { shareText(h) }
+        bindHaditsButton(card.btnSalin.button, "Salin") {
+            val cm = ctx.getSystemService(ClipboardManager::class.java)
+            cm.setPrimaryClip(ClipData.newPlainText(
+                "hadits", "${h.arti}\n— HR. ${h.kitab} No. ${h.nomor}"))
+            card.root.snack("Hadits tersalin")
         }
+        card.root.riseIn()
+        return card.root
     }
 
     private fun shareText(h: Repository.HadithItem) {
@@ -663,7 +790,6 @@ class HaditsFragment : Fragment() {
 
 }
 
-
 /** Detail hadits pilihan: halaman baru, shared element dari kartu hero. */
 class HaditsDetailFragment : Fragment() {
     companion object {
@@ -678,75 +804,54 @@ class HaditsDetailFragment : Fragment() {
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
     ): View {
-        val view = inflater.inflate(R.layout.fragment_more, container, false)
-        val root = view.findViewById<LinearLayout>(R.id.root)
+        val binding = HaditsDetailBinding.inflate(inflater, container, false)
         val ctx = requireContext()
         val kitab = arguments?.getString("kitab") ?: ""
         val nomor = arguments?.getInt("nomor") ?: 0
         val arab = arguments?.getString("arab") ?: ""
         val arti = arguments?.getString("arti") ?: ""
-        root.addView(ctx.backBar("KEMBALI",
-            { parentFragmentManager.popBackStack() }) {
+        bindHaditsBackBar(binding.backBar, "KEMBALI") {
             ReadingSettings.showSheet(ctx, "hadits", arab, "", arti) {
                 parentFragmentManager.beginTransaction()
                     .replace(R.id.container, newInstance(
                         Repository.HadithItem(kitab, nomor, arab, arti)))
                     .commit()
             }
-        })
-        val hero = ctx.heroCard()
-        hero.transitionName = "hadits_pilihan"
-        hero.addView(ctx.eyebrow("HR. $kitab No. $nomor").apply { gravity = Gravity.CENTER })
-        if (arab.isNotBlank()) hero.addView(TextView(ctx).apply {
-            text = if (ReadingSettings.tajwid(ctx))
+        }
+        val hero = binding.heroCard
+        binding.detailEyebrow.root.text = "HR. $kitab No. $nomor".uppercase()
+        binding.detailEyebrow.root.gravity = Gravity.CENTER
+        if (arab.isNotBlank()) {
+            binding.detailArab.text = if (ReadingSettings.tajwid(ctx))
                 ReadingSettings.tajwidColorize(ctx, arab) else arab
-            textSize = ReadingSettings.scaledArab(ctx, 26f)
-            gravity = Gravity.CENTER
-            typeface = ReadingSettings.typeface(ctx)
-            setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
-            setTextColor(ctx.color(R.color.text))
-            layoutParams = LinearLayout.LayoutParams(-1, -2)
-                .apply { topMargin = ctx.dp(10) }
-        })
-        hero.addView(ctx.ornament())
-        if (ReadingSettings.showArti(ctx)) hero.addView(TextView(ctx).apply {
-            text = "“$arti”"
-            textSize = ReadingSettings.scaledArti(ctx, 18f)
-            gravity = Gravity.CENTER
-            setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
-            typeface = Typeface.create("serif", Typeface.ITALIC)
-            setTextColor(0xFFE8F2EC.toInt())
-        })
-        hero.addView(TextView(ctx).apply {
-            text = "— HR. $kitab No. $nomor"; textSize = 14f
-            gravity = Gravity.CENTER
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setTextColor(ctx.color(R.color.accent))
-            layoutParams = LinearLayout.LayoutParams(-1, -2)
-                .apply { topMargin = ctx.dp(14) }
-        })
-        root.addView(hero)
+            binding.detailArab.textSize = ReadingSettings.scaledArab(ctx, 26f)
+            binding.detailArab.typeface = ReadingSettings.typeface(ctx)
+            binding.detailArab.setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
+        } else binding.detailArab.visibility = View.GONE
+        if (ReadingSettings.showArti(ctx)) {
+            binding.detailArti.text = "“$arti”"
+            binding.detailArti.textSize = ReadingSettings.scaledArti(ctx, 18f)
+            binding.detailArti.setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
+        } else binding.detailArti.visibility = View.GONE
+        binding.detailSumber.text = "— HR. $kitab No. $nomor"
         // Dibuka dari sitasi/card AI: hero ter-highlight dengan pulse
         hero.scaleX = 0.985f; hero.scaleY = 0.985f; hero.alpha = 0.6f
         hero.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(500)
-            .setInterpolator(android.view.animation.OvershootInterpolator(1.6f))
+            .setInterpolator(OvershootInterpolator(1.6f))
             .start()
         val teks = "“$arti”\n\n— HR. $kitab No. $nomor\n\nNurQalam"
-        root.addView(ctx.primaryButton("Bagikan") {
+        bindHaditsButton(binding.btnBagikan.button, "Bagikan") {
             startActivity(Intent.createChooser(
                 Intent(Intent.ACTION_SEND).apply {
                     type = "text/plain"; putExtra(Intent.EXTRA_TEXT, teks)
                 }, "Bagikan hadits"))
-        })
-        root.addView(ctx.tonalButton("Salin Teks") {
+        }
+        bindHaditsButton(binding.btnSalin.button, "Salin Teks") {
             val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE)
                 as ClipboardManager
             cm.setPrimaryClip(ClipData.newPlainText("hadits", teks))
-            root.snack("Hadits disalin")
-        })
-        root.addView(View(ctx).apply {
-            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(110))
-        })
-        return view
+            binding.root.snack("Hadits disalin")
+        }
+        return binding.root
     }
 }

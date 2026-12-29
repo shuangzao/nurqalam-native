@@ -1,7 +1,7 @@
 package my.id.nurqalam.app.presentation
 
+import android.content.Context
 import android.content.Intent
-import android.graphics.Typeface
 import android.media.MediaPlayer
 import android.net.Uri
 import android.os.Bundle
@@ -13,7 +13,6 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
@@ -44,6 +43,11 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+/** Inflate layout lib_* tanpa attach; parent hanya untuk LayoutParams XML. */
+private fun <T : View> inflateLib(ctx: Context, layout: Int, parent: ViewGroup? = null): T =
+    @Suppress("UNCHECKED_CAST")
+    (LayoutInflater.from(ctx).inflate(layout, parent, false) as T)
+
 fun Fragment.scrollRoot(inflater: LayoutInflater, container: ViewGroup?): Pair<View, LinearLayout> {
     val view = inflater.inflate(R.layout.fragment_more, container, false)
     return view to view.findViewById(R.id.root)
@@ -55,17 +59,11 @@ private fun LinearLayout.menuRow(icon: Int, judul: String, desc: String, onClick
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
         isClickable = true; isFocusable = true; setOnClickListener { onClick() }
     }
-    card.addView(ImageView(ctx).apply {
-        setImageResource(icon); scaleType = ImageView.ScaleType.FIT_CENTER
-        layoutParams = LinearLayout.LayoutParams(ctx.dp(52), ctx.dp(52)).apply { rightMargin = ctx.dp(14) }
-    })
-    card.addView(LinearLayout(ctx).apply {
-        orientation = LinearLayout.VERTICAL
-        layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-        addView(TextView(ctx).apply { text = judul; textSize = 17f; setTextColor(ContextCompat.getColor(ctx, R.color.text)) })
-        addView(TextView(ctx).apply { text = desc; textSize = 13f; setTextColor(ContextCompat.getColor(ctx, R.color.muted)) })
-    })
-    card.addView(ImageView(ctx).apply { setImageResource(R.drawable.ic_lucide_chevron_right); setColorFilter(ContextCompat.getColor(ctx, R.color.muted)); layoutParams = LinearLayout.LayoutParams(ctx.dp(20), ctx.dp(20)) })
+    val content = inflateLib<LinearLayout>(ctx, R.layout.lib_menu_row, card.inner)
+    content.findViewById<ImageView>(R.id.lib_menu_icon).setImageResource(icon)
+    content.findViewById<TextView>(R.id.lib_menu_title).text = judul
+    content.findViewById<TextView>(R.id.lib_menu_desc).text = desc
+    card.addView(content)
     addView(card)
 }
 
@@ -120,7 +118,7 @@ class LibraryFragment : Fragment() {
         var gridMode = ctx.viewModeGrid("panduan", defaultGrid = true)
         var currentFilter = ""
         lateinit var renderRef: (String) -> Unit
-        val box = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        val box = inflateLib<LinearLayout>(ctx, R.layout.lib_container_vertical, root)
         root.addView(NoorViewModeToggle(ctx, "panduan", defaultGrid = true) { g ->
             gridMode = g; renderRef(currentFilter); box.animateLayoutSwap()
         })
@@ -250,21 +248,11 @@ class GuideFragment : Fragment() {
         val meta = ctx.card()
         meta.orientation = LinearLayout.HORIZONTAL
         meta.gravity = Gravity.CENTER_VERTICAL
-        fun stat(nilai: String, label: String) = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-            addView(TextView(ctx).apply {
-                text = nilai; textSize = 18f; gravity = Gravity.CENTER
-                fontFeatureSettings = "tnum"
-                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                setTextColor(ctx.color(R.color.text))
-            })
-            addView(TextView(ctx).apply {
-                text = label; textSize = 12f; gravity = Gravity.CENTER
-                setTextColor(ctx.color(R.color.muted))
-            })
-        }
+        fun stat(nilai: String, label: String) =
+            inflateLib<LinearLayout>(ctx, R.layout.lib_guide_stat, meta.inner).apply {
+                findViewById<TextView>(R.id.lib_guide_stat_value).text = nilai
+                findViewById<TextView>(R.id.lib_guide_stat_label).text = label
+            }
         meta.addView(stat("${guide.isi.size}", "bagian"))
         meta.addView(stat("$menit mnt", "estimasi baca"))
         val persenView = stat("0%", "sudah dibaca")
@@ -281,8 +269,8 @@ class GuideFragment : Fragment() {
         // Kontrol baca: ukuran huruf + bagikan
         var fontSp = ReadingSettings.scaledArti(ctx, 16f)
         val bodyViews = mutableListOf<TextView>()
-        val kontrol = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
+        val kontrol = inflateLib<LinearLayout>(
+            ctx, R.layout.lib_container_horizontal, root).apply {
             gravity = Gravity.CENTER_VERTICAL
         }
         fun fontBtn(label: String, delta: Float) = NoorButton(
@@ -333,12 +321,9 @@ class GuideFragment : Fragment() {
         lateinit var focusSection: (Int) -> Unit
         // Daftar isi chips, ketuk lompat ke bagian
         root.addView(ctx.sectionHeader("Daftar Isi"))
-        val tocScroll = android.widget.HorizontalScrollView(ctx).apply {
-            isHorizontalScrollBarEnabled = false
-            layoutParams = LinearLayout.LayoutParams(-1, -2)
-                .apply { bottomMargin = ctx.dp(8) }
-        }
-        val tocRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
+        val tocScroll = inflateLib<android.widget.HorizontalScrollView>(
+            ctx, R.layout.lib_guide_toc, root)
+        val tocRow = tocScroll.findViewById<LinearLayout>(R.id.lib_toc_row)
         guide.isi.forEachIndexed { i, teks ->
             tocRow.addView(
                 my.id.nurqalam.app.presentation.components.NoorChip(
@@ -346,7 +331,6 @@ class GuideFragment : Fragment() {
                 ) { focusSection(i) }
             )
         }
-        tocScroll.addView(tocRow)
         root.addView(tocScroll)
 
         fun updateProgress() {
@@ -361,41 +345,22 @@ class GuideFragment : Fragment() {
         guide.isi.forEachIndexed { i, paragraf ->
             val card = ctx.card()
             // Header bagian: nomor rosette + judul + chevron lipat
-            val body = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
-            val chevron = ImageView(ctx).apply {
-                setImageResource(R.drawable.ic_lucide_chevron_right)
-                setColorFilter(ctx.color(R.color.muted))
-                rotation = 90f
-                layoutParams = LinearLayout.LayoutParams(ctx.dp(22), ctx.dp(22))
-            }
-            val header = LinearLayout(ctx).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                isClickable = true; pressScale()
+            val body = inflateLib<LinearLayout>(
+                ctx, R.layout.lib_container_vertical, card.inner)
+            val header = inflateLib<LinearLayout>(
+                ctx, R.layout.lib_guide_section_header, card.inner)
+            val chevron = header.findViewById<ImageView>(R.id.lib_section_chevron)
+            header.apply {
+                pressScale()
                 contentDescription = "Buka tutup ${judulBagian(i, paragraf)}"
-                addView(android.widget.FrameLayout(ctx).apply {
-                    layoutParams = LinearLayout.LayoutParams(ctx.dp(42), ctx.dp(42))
-                        .apply { rightMargin = ctx.dp(12) }
-                    addView(RosetteView(ctx).apply {
-                        layoutParams = android.widget.FrameLayout.LayoutParams(
+                findViewById<FrameLayout>(R.id.lib_section_rosette_box)
+                    .addView(RosetteView(ctx).apply {
+                        layoutParams = FrameLayout.LayoutParams(
                             ctx.dp(40), ctx.dp(40), Gravity.CENTER)
-                    })
-                    addView(TextView(ctx).apply {
-                        text = "${i + 1}"; textSize = 14f
-                        gravity = Gravity.CENTER; fontFeatureSettings = "tnum"
-                        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                        setTextColor(ctx.color(R.color.accent))
-                        layoutParams = android.widget.FrameLayout.LayoutParams(
-                            -1, -1, Gravity.CENTER)
-                    })
-                })
-                addView(TextView(ctx).apply {
-                    text = judulBagian(i, paragraf); textSize = 17f
-                    typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                    setTextColor(ctx.color(R.color.text))
-                    layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-                })
-                addView(chevron)
+                    }, 0)
+                findViewById<TextView>(R.id.lib_section_number).text = "${i + 1}"
+                findViewById<TextView>(R.id.lib_section_title).text =
+                    judulBagian(i, paragraf)
                 setOnClickListener {
                     if (body.visibility == View.VISIBLE) {
                         body.visibility = View.GONE
@@ -595,31 +560,20 @@ class TrackerFragment : Fragment() {
                 hero.addView(ctx.eyebrow("Sholat Hari Ini").apply {
                     gravity = Gravity.CENTER
                 })
-                val bigCount = TextView(ctx).apply {
-                    textSize = 54f; gravity = Gravity.CENTER
-                    fontFeatureSettings = "tnum"; includeFontPadding = false
-                    typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                    setTextColor(ctx.color(R.color.text))
-                }
-                hero.addView(bigCount)
-                val heroSub = TextView(ctx).apply {
-                    textSize = 13.5f; gravity = Gravity.CENTER
-                    setTextColor(ctx.color(R.color.muted))
-                    layoutParams = LinearLayout.LayoutParams(-1, -2)
-                        .apply { bottomMargin = ctx.dp(14) }
-                }
-                hero.addView(heroSub)
+                val countBox = inflateLib<LinearLayout>(
+                    ctx, R.layout.lib_tracker_sholat_count, hero.inner)
+                val bigCount = countBox.findViewById<TextView>(
+                    R.id.lib_tracker_big_count)
+                val heroSub = countBox.findViewById<TextView>(
+                    R.id.lib_tracker_hero_sub)
+                hero.addView(countBox)
                 val progress = NoorProgress(ctx, max = 5).apply {
                     layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(10))
                 }
                 hero.addView(progress)
                 // 7 hari terakhir: titik per hari (penuh = 5/5)
-                val weekRow = LinearLayout(ctx).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER
-                    layoutParams = LinearLayout.LayoutParams(-1, -2)
-                        .apply { topMargin = ctx.dp(16) }
-                }
+                val weekRow = inflateLib<LinearLayout>(
+                    ctx, R.layout.lib_tracker_week_row, hero.inner)
                 hero.addView(weekRow)
                 root.addView(hero)
                 hero.riseIn()
@@ -653,30 +607,23 @@ class TrackerFragment : Fragment() {
                         val c = waktuList.count {
                             repo.trackerGet("sholat_${kunci}_$it")
                         }
-                        weekRow.addView(LinearLayout(ctx).apply {
-                            orientation = LinearLayout.VERTICAL
-                            gravity = Gravity.CENTER_HORIZONTAL
-                            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-                            addView(View(ctx).apply {
-                                background = ctx.noorBg(
+                        weekRow.addView(inflateLib<LinearLayout>(
+                            ctx, R.layout.lib_tracker_week_day, weekRow).apply {
+                            findViewById<View>(R.id.lib_tracker_week_dot)
+                                .background = ctx.noorBg(
                                     when {
                                         c == 5 -> R.color.accent
                                         c > 0 -> 0xFF7FBF9F.toInt()
                                         else -> 0x33FFFFFF
                                     }, 999,
                                     if (mundur == 0) R.color.accent else null)
-                                layoutParams = LinearLayout.LayoutParams(
-                                    ctx.dp(14), ctx.dp(14))
-                            })
-                            addView(TextView(ctx).apply {
-                                text = hariFmt.format(tgl).take(3)
-                                textSize = 10.5f; gravity = Gravity.CENTER
-                                setTextColor(ctx.color(
-                                    if (mundur == 0) R.color.accent
-                                    else R.color.muted))
-                                layoutParams = LinearLayout.LayoutParams(-1, -2)
-                                    .apply { topMargin = ctx.dp(5) }
-                            })
+                            findViewById<TextView>(R.id.lib_tracker_week_label)
+                                .apply {
+                                    text = hariFmt.format(tgl).take(3)
+                                    setTextColor(ctx.color(
+                                        if (mundur == 0) R.color.accent
+                                        else R.color.muted))
+                                }
                         })
                     }
                 }
@@ -695,45 +642,28 @@ class TrackerFragment : Fragment() {
                     })
                 }
                 root.addView(card)
-                root.addView(View(ctx).apply {
-                    layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(110))
-                })
+                root.addView(inflateLib<View>(ctx, R.layout.lib_spacer_bottom, root))
             }
             "qadha" -> {
                 root.addView(ctx.pageHeader("NurQalam", "Tracker Qadha Puasa", null, R.drawable.ic3d3_qadha))
                 // Hero premium: sisa besar animasi hitung, progres, statistik
                 val hero = ctx.heroCard()
                 hero.addView(ctx.eyebrow("Sisa Utang Puasa"))
-                val sisaView = TextView(ctx).apply {
-                    textSize = 56f; gravity = Gravity.CENTER
-                    fontFeatureSettings = "tnum"; includeFontPadding = false
-                    typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                    setTextColor(ctx.color(R.color.text))
-                    layoutParams = LinearLayout.LayoutParams(-1, -2)
-                }
-                hero.addView(sisaView)
-                hero.addView(TextView(ctx).apply {
-                    text = "hari lagi"; textSize = 14f; gravity = Gravity.CENTER
-                    setTextColor(ctx.color(R.color.muted))
-                    layoutParams = LinearLayout.LayoutParams(-1, -2)
-                        .apply { bottomMargin = ctx.dp(14) }
-                })
+                val qadhaCount = inflateLib<LinearLayout>(
+                    ctx, R.layout.lib_tracker_qadha_count, hero.inner)
+                val sisaView = qadhaCount.findViewById<TextView>(
+                    R.id.lib_tracker_sisa)
+                hero.addView(qadhaCount)
                 val progress = NoorProgress(ctx, max = 1).apply {
                     layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(12))
                 }
                 hero.addView(progress)
-                val persenView = TextView(ctx).apply {
-                    textSize = 13f; gravity = Gravity.CENTER
-                    fontFeatureSettings = "tnum"
-                    setTextColor(ctx.color(R.color.muted))
-                    layoutParams = LinearLayout.LayoutParams(-1, -2)
-                        .apply { topMargin = ctx.dp(8) }
-                }
+                val persenView = inflateLib<TextView>(
+                    ctx, R.layout.lib_tracker_qadha_persen, hero.inner)
                 hero.addView(persenView)
                 root.addView(hero)
-                val statsBox = LinearLayout(ctx).apply {
-                    orientation = LinearLayout.VERTICAL
-                }
+                val statsBox = inflateLib<LinearLayout>(
+                    ctx, R.layout.lib_container_vertical, root)
                 root.addView(statsBox)
                 var tampilSisa = -1
                 fun refresh(animasi: Boolean = true) {
@@ -787,9 +717,8 @@ class TrackerFragment : Fragment() {
                     layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(56))
                         .apply { topMargin = ctx.dp(6); bottomMargin = ctx.dp(10) }
                 })
-                val rowBtn = LinearLayout(ctx).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                }
+                val rowBtn = inflateLib<LinearLayout>(
+                    ctx, R.layout.lib_container_horizontal, root)
                 fun halfBtn(label: String, aksi: () -> Unit) =
                     NoorButton(ctx, label, NoorButtonStyle.TONAL) {
                         aksi(); refresh()
@@ -864,10 +793,8 @@ class KuisFragment : Fragment() {
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         val (scrollView, root) = scrollRoot(inflater, container)
         val ctx = requireContext()
-        val frame = android.widget.FrameLayout(ctx).apply {
-            setBackgroundColor(ctx.color(R.color.bg))
-            addView(scrollView)
-        }
+        val frame = inflateLib<FrameLayout>(ctx, R.layout.lib_page_frame, container)
+            .apply { addView(scrollView) }
         root.setPadding(ctx.dp(16), ctx.dp(14), ctx.dp(16), ctx.dp(170))
 
         // Soal & pilihan diacak tiap sesi, kayak Duolingo
@@ -883,38 +810,18 @@ class KuisFragment : Fragment() {
         var sudahPeriksa = false
 
         // Bar atas: tutup + progres + nyawa
-        val topBar = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        topBar.addView(android.widget.FrameLayout(ctx).apply {
-            setBackgroundResource(R.drawable.bg_circle)
-            isClickable = true; pressScale()
-            contentDescription = "Keluar kuis"
-            layoutParams = LinearLayout.LayoutParams(ctx.dp(42), ctx.dp(42))
-                .apply { rightMargin = ctx.dp(12) }
-            addView(ImageView(ctx).apply {
-                setImageResource(R.drawable.ic_lucide_x)
-                setColorFilter(ctx.color(R.color.muted))
-                layoutParams = android.widget.FrameLayout.LayoutParams(
-                    ctx.dp(20), ctx.dp(20), Gravity.CENTER)
-            })
+        val topBar = inflateLib<LinearLayout>(ctx, R.layout.lib_kuis_topbar, root)
+        topBar.findViewById<FrameLayout>(R.id.lib_kuis_close).apply {
+            pressScale()
             setOnClickListener { parentFragmentManager.popBackStack() }
-        })
+        }
         val progress = my.id.nurqalam.app.presentation.components.NoorProgress(
             ctx, max = soalList.size
         ).apply {
             layoutParams = LinearLayout.LayoutParams(0, ctx.dp(14), 1f)
         }
-        topBar.addView(progress)
-        val nyawaView = TextView(ctx).apply {
-            textSize = 16f; fontFeatureSettings = "tnum"
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setTextColor(ctx.color(R.color.danger))
-            layoutParams = LinearLayout.LayoutParams(-2, -2)
-                .apply { leftMargin = ctx.dp(12) }
-        }
-        topBar.addView(nyawaView)
+        topBar.addView(progress, 1)
+        val nyawaView = topBar.findViewById<TextView>(R.id.lib_kuis_nyawa)
         root.addView(topBar)
 
         val xpView = ctx.eyebrow("Kuis Islami • 0 XP")
@@ -922,27 +829,13 @@ class KuisFragment : Fragment() {
             .apply { topMargin = ctx.dp(18) }
         root.addView(xpView)
 
-        val soalBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        val soalBox = inflateLib<LinearLayout>(
+            ctx, R.layout.lib_container_vertical, root)
         root.addView(soalBox)
 
         // Banner umpan balik + tombol aksi sticky bawah
-        val bottom = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(ctx.color(R.color.surface))
-            setPadding(ctx.dp(16), ctx.dp(14), ctx.dp(16), ctx.dp(16))
-            layoutParams = android.widget.FrameLayout.LayoutParams(
-                -1, -2, Gravity.BOTTOM
-            )
-        }
-        val feedback = TextView(ctx).apply {
-            textSize = 17f
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setTextColor(ctx.color(R.color.text))
-            visibility = View.GONE
-            layoutParams = LinearLayout.LayoutParams(-1, -2)
-                .apply { bottomMargin = ctx.dp(12) }
-        }
-        bottom.addView(feedback)
+        val bottom = inflateLib<LinearLayout>(ctx, R.layout.lib_kuis_bottom, frame)
+        val feedback = bottom.findViewById<TextView>(R.id.lib_kuis_feedback)
         lateinit var aksiBtn: NoorButton
         aksiBtn = NoorButton(ctx, "Periksa") { }
         aksiBtn.layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(56))
@@ -954,37 +847,26 @@ class KuisFragment : Fragment() {
             soalBox.clear()
             progress.progress = soalList.size
             val card = ctx.heroCard()
-            card.addView(TextView(ctx).apply {
+            val resultBox = inflateLib<LinearLayout>(
+                ctx, R.layout.lib_kuis_result, card.inner)
+            resultBox.findViewById<TextView>(R.id.lib_kuis_stars).apply {
                 text = if (nyawa > 0) "★ ★ ★" else "☆ ☆ ☆"
-                textSize = 34f; gravity = Gravity.CENTER
-                setTextColor(ctx.color(R.color.accent))
                 scaleX = 0.5f; scaleY = 0.5f; alpha = 0f
                 animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(500)
                     .setInterpolator(
                         android.view.animation.OvershootInterpolator(1.8f))
                     .start()
-            })
-            card.addView(TextView(ctx).apply {
-                text = when {
+            }
+            resultBox.findViewById<TextView>(R.id.lib_kuis_result_title).text =
+                when {
                     nyawa <= 0 -> "Nyawa habis, tetap semangat!"
                     skor == soalList.size -> "Sempurna, masya Allah!"
                     skor >= soalList.size / 2 -> "Bagus, lanjutkan!"
                     else -> "Terus belajar ya!"
                 }
-                textSize = 24f; gravity = Gravity.CENTER
-                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                setTextColor(ctx.color(R.color.text))
-                layoutParams = LinearLayout.LayoutParams(-1, -2)
-                    .apply { topMargin = ctx.dp(10) }
-            })
-            card.addView(TextView(ctx).apply {
-                text = "Skor $skor dari ${soalList.size} soal • +$xp XP"
-                textSize = 16f; gravity = Gravity.CENTER
-                fontFeatureSettings = "tnum"
-                setTextColor(ctx.color(R.color.muted))
-                layoutParams = LinearLayout.LayoutParams(-1, -2)
-                    .apply { topMargin = ctx.dp(6) }
-            })
+            resultBox.findViewById<TextView>(R.id.lib_kuis_result_score).text =
+                "Skor $skor dari ${soalList.size} soal • +$xp XP"
+            card.addView(resultBox)
             soalBox.addView(card)
             feedback.visibility = View.GONE
             bottom.setBackgroundColor(ctx.color(R.color.surface))
@@ -1008,45 +890,17 @@ class KuisFragment : Fragment() {
             aksiBtn.isEnabled = false
             soalBox.clear()
             val (soal, pilihan, benar) = soalList[index]
-            val soalView = TextView(ctx).apply {
-                text = soal; textSize = 22f
-                setLineSpacing(0f, 1.32f)
-                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                setTextColor(ctx.color(R.color.text))
-                layoutParams = LinearLayout.LayoutParams(-1, -2)
-                    .apply { topMargin = ctx.dp(14); bottomMargin = ctx.dp(20) }
-            }
+            val soalView = inflateLib<TextView>(
+                ctx, R.layout.lib_kuis_soal, soalBox).apply { text = soal }
             soalBox.addView(soalView)
             val optionViews = mutableListOf<LinearLayout>()
             pilihan.forEachIndexed { i, teks ->
-                val opt = LinearLayout(ctx).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = Gravity.CENTER
-                    minimumHeight = ctx.dp(64)
-                    setBackgroundResource(R.drawable.bg_card)
-                    setPadding(ctx.dp(12), ctx.dp(12), ctx.dp(12), ctx.dp(12))
-                    isClickable = true
+                val opt = inflateLib<LinearLayout>(
+                    ctx, R.layout.lib_kuis_option, soalBox).apply {
                     contentDescription = "Pilihan ${"ABCD"[i]}: $teks"
-                    layoutParams = LinearLayout.LayoutParams(-1, -2)
-                        .apply { bottomMargin = ctx.dp(12) }
-                    addView(TextView(ctx).apply {
-                        text = "${"ABCD"[i]}"; textSize = 14f
-                        gravity = Gravity.CENTER
-                        includeFontPadding = false
-                        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                        setTextColor(ctx.color(R.color.muted))
-                        setBackgroundResource(R.drawable.bg_circle)
-                        layoutParams = LinearLayout.LayoutParams(ctx.dp(36), ctx.dp(36))
-                            .apply { rightMargin = ctx.dp(14) }
-                        setPadding(0, 0, 0, 0)
-                    })
-                    addView(TextView(ctx).apply {
-                        text = teks; textSize = 17f
-                        gravity = Gravity.CENTER_VERTICAL
-                        includeFontPadding = false
-                        setTextColor(ctx.color(R.color.text))
-                        layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-                    })
+                    findViewById<TextView>(R.id.lib_kuis_option_letter).text =
+                        "${"ABCD"[i]}"
+                    findViewById<TextView>(R.id.lib_kuis_option_text).text = teks
                 }
                 opt.setOnClickListener {
                     if (sudahPeriksa) return@setOnClickListener
@@ -1151,51 +1005,35 @@ class HijaiyahFragment : Fragment() {
         root.addView(ctx.sub("28 huruf"))
         // Layar huruf besar di kartu emerald
         val besarCard = ctx.heroCard()
-        val besar = TextView(ctx).apply {
-            text = "ا — Alif"
+        val besar = inflateLib<TextView>(
+            ctx, R.layout.lib_hijaiyah_besar, besarCard.inner).apply {
             textSize = ReadingSettings.scaledArab(ctx, 42f)
-            gravity = Gravity.CENTER
             typeface = ReadingSettings.typeface(ctx)
             setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
-            setTextColor(ctx.color(R.color.text))
-            setPadding(0, ctx.dp(10), 0, ctx.dp(10))
         }
         besarCard.addView(besar)
         root.addView(besarCard)
         var selected: LinearLayout? = null
-        var row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
+        var row = inflateLib<LinearLayout>(
+            ctx, R.layout.lib_container_horizontal, root)
         Content.hijaiyah(ctx).forEachIndexed { i, (huruf, nama) ->
             if (i % 4 == 0 && i > 0) {
                 root.addView(row)
-                row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
+                row = inflateLib<LinearLayout>(
+                    ctx, R.layout.lib_container_horizontal, root)
             }
             // Tile kecil rapi: huruf + nama, jarak antar tile cukup
-            val tile = LinearLayout(ctx).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER_HORIZONTAL
-                setBackgroundResource(R.drawable.bg_card)
-                setPadding(0, ctx.dp(10), 0, ctx.dp(8))
-                isClickable = true; pressScale()
+            val tile = inflateLib<LinearLayout>(
+                ctx, R.layout.lib_hijaiyah_tile, row).apply {
+                pressScale()
                 contentDescription = "$huruf $nama"
-                layoutParams = LinearLayout.LayoutParams(0, ctx.dp(76), 1f).apply {
-                    setMargins(ctx.dp(4), ctx.dp(4), ctx.dp(4), ctx.dp(4))
-                }
-                addView(TextView(ctx).apply {
+                findViewById<TextView>(R.id.lib_hijaiyah_huruf).apply {
                     text = huruf
                     textSize = ReadingSettings.scaledArab(ctx, 26f)
-                    gravity = Gravity.CENTER
                     typeface = ReadingSettings.typeface(ctx)
                     setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
-                    setTextColor(ctx.color(R.color.text))
-                })
-                addView(TextView(ctx).apply {
-                    text = nama; textSize = 11f; gravity = Gravity.CENTER
-                    maxLines = 1
-                    ellipsize = android.text.TextUtils.TruncateAt.END
-                    setTextColor(ctx.color(R.color.muted))
-                    layoutParams = LinearLayout.LayoutParams(-1, -2)
-                        .apply { topMargin = ctx.dp(3) }
-                })
+                }
+                findViewById<TextView>(R.id.lib_hijaiyah_nama).text = nama
             }
             tile.setOnClickListener {
                 selected?.setBackgroundResource(R.drawable.bg_card)
@@ -1230,7 +1068,7 @@ class NamaBayiFragment : Fragment() {
         var gridMode = ctx.viewModeGrid("nama_bayi")
         var currentQuery = ""
         lateinit var renderRef: (String) -> Unit
-        val box = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        val box = inflateLib<LinearLayout>(ctx, R.layout.lib_container_vertical, root)
         root.addView(NoorViewModeToggle(ctx, "nama_bayi") { g ->
             gridMode = g; renderRef(currentQuery); box.animateLayoutSwap()
         })
@@ -1273,11 +1111,11 @@ class NamaBayiFragment : Fragment() {
                                             "Nama Bayi Islami"),
                                         this, "content_detail")
                                 }
-                                addView(TextView(ctx).apply {
-                                    text = nama; textSize = 16f
+                                addView(inflateLib<TextView>(
+                                    ctx, R.layout.lib_nama_bayi_text, inner).apply {
+                                    text = nama
                                     gravity = if (gridMode) Gravity.CENTER
                                         else Gravity.START
-                                    setTextColor(ContextCompat.getColor(ctx, R.color.text))
                                 })
                             }
                         }
@@ -1322,56 +1160,31 @@ class RadioFragment : Fragment() {
 
         // ── Hero player: equalizer animated ──────────────────────────────
         val hero = ctx.heroCard()
-        val eqRow = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(44))
-                .apply { topMargin = ctx.dp(6) }
-        }
+        val eqRow = inflateLib<LinearLayout>(ctx, R.layout.lib_radio_eq_row, hero.inner)
         val eqBars = (0 until 7).map { i ->
-            View(ctx).apply {
-                setBackgroundResource(R.drawable.bg_nav_indicator)
-                layoutParams = LinearLayout.LayoutParams(ctx.dp(5), ctx.dp(34))
-                    .apply { leftMargin = ctx.dp(3); rightMargin = ctx.dp(3) }
-                scaleY = 0.25f
+            inflateLib<View>(ctx, R.layout.lib_radio_eq_bar, eqRow).apply {
                 pivotY = ctx.dp(34).toFloat()
             }.also { eqRow.addView(it) }
         }
         hero.addView(eqRow)
-        val heroTitle = TextView(ctx).apply {
-            text = "Pilih surah untuk memutar"; textSize = 20f
-            gravity = Gravity.CENTER
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setTextColor(ctx.color(R.color.text))
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(10) }
-        }
-        hero.addView(heroTitle)
-        val heroSub = TextView(ctx).apply {
-            text = "Tetap memutar di latar • kontrol dari notifikasi kayak Spotify"
-            textSize = 13f; gravity = Gravity.CENTER
-            setTextColor(ctx.color(R.color.muted))
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(4) }
-        }
-        hero.addView(heroSub)
+        val heroTexts = inflateLib<LinearLayout>(
+            ctx, R.layout.lib_radio_hero_texts, hero.inner)
+        val heroTitle = heroTexts.findViewById<TextView>(R.id.lib_radio_hero_title)
+        val heroSub = heroTexts.findViewById<TextView>(R.id.lib_radio_hero_sub)
+        hero.addView(heroTexts)
         root.addView(hero)
 
         // ── Pilihan versi/qari + download full offline eksplisit ─────
         val murottal = my.id.nurqalam.app.data.Murottal
         root.addView(ctx.sectionHeader("Versi Murottal", "Streaming tanpa cache otomatis"))
-        val chipRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
-        val dlStatus = TextView(ctx).apply {
-            textSize = 13f; setTextColor(ctx.color(R.color.muted))
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(10) }
-        }
+        val chipRow = inflateLib<LinearLayout>(
+            ctx, R.layout.lib_container_horizontal, root)
+        val dlStatus = inflateLib<TextView>(ctx, R.layout.lib_radio_dl_status, root)
         val dlBar = NoorProgress(ctx)
-        val dlBtnRow = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(10) }
-        }
-        val singleBtnRow = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(8) }
-        }
+        val dlBtnRow = inflateLib<LinearLayout>(
+            ctx, R.layout.lib_radio_dl_buttons, root)
+        val singleBtnRow = inflateLib<LinearLayout>(
+            ctx, R.layout.lib_radio_single_button_row, root)
         lateinit var refreshDl: () -> Unit
         fun dlButton(label: String, primary: Boolean, onTap: () -> Unit) =
             NoorButton(ctx, label,
@@ -1459,73 +1272,37 @@ class RadioFragment : Fragment() {
         val search = NoorSearchField(ctx, "Cari surah…")
         root.addView(search)
         root.addView(ctx.sectionHeader("Semua Surah", "Ketuk untuk memutar surah utuh"))
-        val listBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        val listBox = inflateLib<LinearLayout>(
+            ctx, R.layout.lib_container_vertical, root)
         root.addView(listBox)
         repeat(5) { listBox.addView(ctx.skeleton(64)) }
 
         // ── Sticky player bawah ──────────────────────────────────────────
-        val frame = android.widget.FrameLayout(ctx).apply {
-            setBackgroundColor(ctx.color(R.color.bg))
-            addView(scrollView)
-        }
+        val frame = inflateLib<FrameLayout>(ctx, R.layout.lib_page_frame, container)
+            .apply { addView(scrollView) }
         lateinit var barTitle: TextView
         lateinit var barSub: TextView
         lateinit var playIcon: ImageView
         fun roundBtn(iconRes: Int, size: Int, gold: Boolean, desc: String,
-                     onTap: () -> Unit): android.widget.FrameLayout =
-            android.widget.FrameLayout(ctx).apply {
+                     onTap: () -> Unit): FrameLayout =
+            inflateLib<FrameLayout>(ctx,
+                if (size >= 54) R.layout.lib_radio_play_button
+                else R.layout.lib_radio_round_button, root).apply {
                 setBackgroundResource(
                     if (gold) R.drawable.bg_circle_accent else R.drawable.bg_circle
                 )
-                isClickable = true; pressScale(); contentDescription = desc
-                layoutParams = LinearLayout.LayoutParams(ctx.dp(size), ctx.dp(size))
-                val icon = ImageView(ctx).apply {
-                    setImageResource(iconRes)
-                    setColorFilter(ctx.color(if (gold) R.color.on_accent else R.color.text))
-                    layoutParams = android.widget.FrameLayout.LayoutParams(
-                        ctx.dp(size / 2), ctx.dp(size / 2), Gravity.CENTER
-                    )
-                }
+                pressScale(); contentDescription = desc
+                val icon = findViewById<ImageView>(R.id.lib_radio_round_icon)
+                icon.setImageResource(iconRes)
+                icon.setColorFilter(ctx.color(
+                    if (gold) R.color.on_accent else R.color.text))
                 if (gold) playIcon = icon
-                addView(icon)
                 setOnClickListener { onTap() }
             }
-        val playerBar = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            transitionName = "radio_player"
-            isClickable = true; isFocusable = true
-            contentDescription = "Buka player Radio Murottal"
-            setBackgroundResource(R.drawable.bg_card)
-            elevation = ctx.dp(10).toFloat()
-            setPadding(ctx.dp(14), ctx.dp(10), ctx.dp(10), ctx.dp(10))
-            layoutParams = android.widget.FrameLayout.LayoutParams(
-                -1, -2, Gravity.BOTTOM
-            ).apply {
-                leftMargin = ctx.dp(12); rightMargin = ctx.dp(12)
-                bottomMargin = ctx.dp(12)
-            }
-        }
-        playerBar.addView(LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-                .apply { rightMargin = ctx.dp(8) }
-            barTitle = TextView(ctx).apply {
-                text = "Radio Murottal"; textSize = 15f; maxLines = 1
-                ellipsize = android.text.TextUtils.TruncateAt.END
-                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                setTextColor(ctx.color(R.color.text))
-            }
-            addView(barTitle)
-            barSub = TextView(ctx).apply {
-                text = "Pilih surah di daftar"; textSize = 12f; maxLines = 1
-                ellipsize = android.text.TextUtils.TruncateAt.END
-                setTextColor(ctx.color(R.color.muted))
-                layoutParams = LinearLayout.LayoutParams(-1, -2)
-                    .apply { topMargin = ctx.dp(2) }
-            }
-            addView(barSub)
-        })
+        val playerBar = inflateLib<LinearLayout>(
+            ctx, R.layout.lib_radio_player_bar, frame)
+        barTitle = playerBar.findViewById(R.id.lib_radio_bar_title)
+        barSub = playerBar.findViewById(R.id.lib_radio_bar_sub)
         playerBar.addView(roundBtn(R.drawable.ic_lucide_chevron_left, 44, false,
             "Surah sebelumnya") {
             my.id.nurqalam.app.data.RadioService.send(
@@ -1587,60 +1364,30 @@ class RadioFragment : Fragment() {
                     listBox.clear(); rowViews.clear()
                     shown.forEachIndexed { i, s ->
                     if (i > 0) listBox.addView(ctx.hairline())
-                    val row = LinearLayout(ctx).apply {
-                        orientation = LinearLayout.HORIZONTAL
-                        gravity = Gravity.CENTER_VERTICAL
-                        setPadding(ctx.dp(6), ctx.dp(12), ctx.dp(6), ctx.dp(12))
-                        isClickable = true; pressScale()
+                    val row = inflateLib<LinearLayout>(
+                        ctx, R.layout.lib_radio_surah_row, listBox).apply {
+                        pressScale()
                         contentDescription = "Putar ${s.latin}"
                         setOnClickListener {
                             my.id.nurqalam.app.data.RadioService.playSurah(ctx, s.nomor)
                         }
-                        addView(android.widget.FrameLayout(ctx).apply {
-                            layoutParams = LinearLayout.LayoutParams(ctx.dp(46), ctx.dp(46))
-                                .apply { rightMargin = ctx.dp(12) }
-                            addView(RosetteView(ctx).apply {
-                                layoutParams = android.widget.FrameLayout.LayoutParams(
+                        findViewById<FrameLayout>(R.id.lib_radio_rosette_box)
+                            .addView(RosetteView(ctx).apply {
+                                layoutParams = FrameLayout.LayoutParams(
                                     ctx.dp(44), ctx.dp(44), Gravity.CENTER)
-                            })
-                            addView(TextView(ctx).apply {
-                                text = "${s.nomor}"; textSize = 14f
-                                gravity = Gravity.CENTER; fontFeatureSettings = "tnum"
-                                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                                setTextColor(ctx.color(R.color.accent))
-                                layoutParams = android.widget.FrameLayout.LayoutParams(
-                                    -1, -1, Gravity.CENTER)
-                            })
-                        })
-                        addView(LinearLayout(ctx).apply {
-                            orientation = LinearLayout.VERTICAL
-                            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-                            addView(TextView(ctx).apply {
-                                text = s.latin; textSize = 17f
-                                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                                setTextColor(ctx.color(R.color.text))
-                            })
-                            addView(TextView(ctx).apply {
-                                text = "${s.arti} • ${s.ayat} ayat"
-                                textSize = 13f; setTextColor(ctx.color(R.color.muted))
-                                layoutParams = LinearLayout.LayoutParams(-1, -2)
-                                    .apply { topMargin = ctx.dp(2) }
-                            })
-                        })
-                        addView(TextView(ctx).apply {
+                            }, 0)
+                        findViewById<TextView>(R.id.lib_radio_surah_nomor).text =
+                            "${s.nomor}"
+                        findViewById<TextView>(R.id.lib_radio_surah_latin).text =
+                            s.latin
+                        findViewById<TextView>(R.id.lib_radio_surah_sub).text =
+                            "${s.arti} • ${s.ayat} ayat"
+                        findViewById<TextView>(R.id.lib_radio_surah_arab).apply {
                             text = s.nama
                             textSize = ReadingSettings.scaledArab(ctx, 22f)
                             typeface = ReadingSettings.typeface(ctx)
                             setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
-                            setTextColor(ctx.color(R.color.text))
-                            layoutParams = LinearLayout.LayoutParams(-2, -2)
-                                .apply { rightMargin = ctx.dp(10) }
-                        })
-                        addView(ImageView(ctx).apply {
-                            setImageResource(R.drawable.ic_lucide_play)
-                            setColorFilter(ctx.color(R.color.accent))
-                            layoutParams = LinearLayout.LayoutParams(ctx.dp(22), ctx.dp(22))
-                        })
+                        }
                     }
                     rowViews[s.nomor] = row
                     listBox.addView(row)
@@ -1723,7 +1470,7 @@ class BookmarkFragment : Fragment() {
         })
         root.addView(ctx.pageHeader("NurQalam", "Bookmark Ayat", null, R.drawable.ic3d3_bookmark))
         var gridMode = ctx.viewModeGrid("bookmark")
-        val box = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        val box = inflateLib<LinearLayout>(ctx, R.layout.lib_container_vertical, root)
         root.addView(NoorViewModeToggle(ctx, "bookmark") { g ->
             gridMode = g; rerenderBookmark(); box.animateLayoutSwap()
         })
@@ -1765,71 +1512,45 @@ class BookmarkFragment : Fragment() {
                             act.pushShared(SurahFragment.newInstance(surahNo, ayatNo), this, "content_detail")
                         }
                     }
-                    card.addView(LinearLayout(ctx).apply {
-                        orientation = LinearLayout.HORIZONTAL
-                        gravity = Gravity.CENTER_VERTICAL
-                        addView(TextView(ctx).apply {
-                            text = "${p[2]} • $surahNo : $ayatNo"; textSize = 12f
-                            letterSpacing = 0.06f
-                            typeface = Typeface.create(
-                                "sans-serif-medium", Typeface.NORMAL)
-                            setTextColor(ctx.color(R.color.accent))
-                            setBackgroundResource(R.drawable.bg_chip_pill)
-                            setPadding(ctx.dp(12), ctx.dp(5), ctx.dp(12), ctx.dp(5))
-                        })
-                        addView(View(ctx).apply {
-                            layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
-                        })
-                        addView(FrameLayout(ctx).apply {
-                            setBackgroundResource(R.drawable.bg_circle)
-                            isClickable = true; pressScale()
-                            contentDescription = "Hapus bookmark"
-                            layoutParams = LinearLayout.LayoutParams(
-                                ctx.dp(38), ctx.dp(38))
-                            addView(ImageView(ctx).apply {
-                                setImageResource(R.drawable.ic_lucide_x)
-                                setColorFilter(ctx.color(R.color.muted))
-                                layoutParams = FrameLayout.LayoutParams(
-                                    ctx.dp(17), ctx.dp(17), Gravity.CENTER)
-                            })
-                            setOnClickListener {
-                                lifecycleScope.launch(Dispatchers.IO) {
-                                    repo.removeBookmark(item)
-                                }
-                                if (gridMode) {
-                                    card.animate().alpha(0f).scaleX(0.92f)
-                                        .scaleY(0.92f).setDuration(220)
-                                        .withEndAction { render() }.start()
-                                } else box.flipRemove(card) {
-                                    if (box.childCount <= 1) render()
-                                }
+                    val bookmarkHeader = inflateLib<LinearLayout>(
+                        ctx, R.layout.lib_bookmark_header, card.inner)
+                    bookmarkHeader.findViewById<TextView>(R.id.lib_bookmark_pill)
+                        .text = "${p[2]} • $surahNo : $ayatNo"
+                    bookmarkHeader.findViewById<FrameLayout>(
+                        R.id.lib_bookmark_delete).apply {
+                        pressScale()
+                        setOnClickListener {
+                            lifecycleScope.launch(Dispatchers.IO) {
+                                repo.removeBookmark(item)
                             }
-                        })
-                    })
+                            if (gridMode) {
+                                card.animate().alpha(0f).scaleX(0.92f)
+                                    .scaleY(0.92f).setDuration(220)
+                                    .withEndAction { render() }.start()
+                            } else box.flipRemove(card) {
+                                if (box.childCount <= 1) render()
+                            }
+                        }
+                    }
+                    card.addView(bookmarkHeader)
                     if (ayat != null) {
-                        card.addView(TextView(ctx).apply {
+                        card.addView(inflateLib<TextView>(
+                            ctx, R.layout.lib_bookmark_arab, card.inner).apply {
                             text = if (ReadingSettings.tajwid(ctx))
                                 ReadingSettings.tajwidColorize(ctx, ayat.arab)
                             else ayat.arab
                             textSize = ReadingSettings.scaledArab(ctx, 24f)
-                            gravity = Gravity.END
                             typeface = ReadingSettings.typeface(ctx)
                             setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
-                            maxLines = 2
-                            ellipsize = android.text.TextUtils.TruncateAt.END
-                            setTextColor(ctx.color(R.color.text))
-                            layoutParams = LinearLayout.LayoutParams(-1, -2)
-                                .apply { topMargin = ctx.dp(12) }
                         })
                         card.addView(ctx.ornament())
-                        if (ReadingSettings.showArti(ctx)) card.addView(TextView(ctx).apply {
-                            text = ayat.arti
-                            textSize = ReadingSettings.scaledArti(ctx, 14.5f)
-                            setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
-                            maxLines = 3
-                            ellipsize = android.text.TextUtils.TruncateAt.END
-                            setTextColor(ctx.color(R.color.muted))
-                        })
+                        if (ReadingSettings.showArti(ctx)) card.addView(
+                            inflateLib<TextView>(
+                                ctx, R.layout.lib_bookmark_arti, card.inner).apply {
+                                text = ayat.arti
+                                textSize = ReadingSettings.scaledArti(ctx, 14.5f)
+                                setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
+                            })
                     }
                     card.alpha = 0f; card.translationY = ctx.dp(16).toFloat()
                     card.animate().alpha(1f).translationY(0f)
@@ -1845,9 +1566,7 @@ class BookmarkFragment : Fragment() {
         }
         rerenderBookmark = { render() }
         render()
-        root.addView(View(ctx).apply {
-            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(110))
-        })
+        root.addView(inflateLib<View>(ctx, R.layout.lib_spacer_bottom, root))
         return view
     }
 }
@@ -1863,7 +1582,8 @@ class CariAyatFragment : Fragment() {
         val input = NoorSearchField(ctx, "Kata kunci, mis. sabar")
         root.addView(input)
         root.addView(NoorButton(ctx, "Cari") { vm.cari(input.text.trim()) })
-        val box = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }; root.addView(box)
+        val box = inflateLib<LinearLayout>(
+            ctx, R.layout.lib_container_vertical, root); root.addView(box)
         lifecycleScope.launch {
             vm.state.collect { state ->
                 box.clear()
@@ -1877,8 +1597,9 @@ class CariAyatFragment : Fragment() {
                             val card = ctx.card().apply { isClickable = true
                                 setOnClickListener { act.push(SurahFragment.newInstance(hit.surah, hit.ayat)) } }
                             card.addView(ctx.title("${hit.nama} ${hit.surah}:${hit.ayat}", 16f))
-                            card.addView(TextView(ctx).apply { text = hit.teks; textSize = 15f
-                                setTextColor(ContextCompat.getColor(ctx, R.color.muted)); setLineSpacing(0f, 1.32f) })
+                            card.addView(inflateLib<TextView>(
+                                ctx, R.layout.lib_cari_ayat_teks, card.inner)
+                                .apply { text = hit.teks })
                             box.addView(card)
                         }
                     }
@@ -1903,56 +1624,43 @@ class AsmaFragment : Fragment() {
         root.addView(ctx.pageHeader("NurQalam", "Asmaul Husna", null, R.drawable.ic3d3_asma))
         // Hero nama terpilih, ketuk grid untuk ganti
         val hero = ctx.heroCard()
-        val heroArab = TextView(ctx).apply {
-            textSize = ReadingSettings.scaledArab(ctx, 52f)
-            gravity = Gravity.CENTER
-            typeface = ReadingSettings.typeface(ctx)
-            setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
-            setTextColor(ctx.color(R.color.text))
-        }
-        val heroLatin = TextView(ctx).apply {
-            textSize = ReadingSettings.scaledLatin(ctx, 19f)
-            gravity = Gravity.CENTER
-            visibility = if (ReadingSettings.showLatin(ctx))
-                View.VISIBLE else View.GONE
-            setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setTextColor(ctx.color(R.color.text))
-        }
-        val heroArti = TextView(ctx).apply {
-            textSize = ReadingSettings.scaledArti(ctx, 14f)
-            gravity = Gravity.CENTER
-            visibility = if (ReadingSettings.showArti(ctx))
-                View.VISIBLE else View.GONE
-            setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
-            setTextColor(ctx.color(R.color.muted))
-            layoutParams = LinearLayout.LayoutParams(-1, -2)
-                .apply { topMargin = ctx.dp(4) }
-        }
-        val heroCount = TextView(ctx).apply {
-            textSize = 12.5f; gravity = Gravity.CENTER
-            fontFeatureSettings = "tnum"
-            setTextColor(ctx.color(R.color.accent))
-            layoutParams = LinearLayout.LayoutParams(-1, -2)
-                .apply { topMargin = ctx.dp(10) }
-        }
+        val heroTexts = inflateLib<LinearLayout>(
+            ctx, R.layout.lib_asma_hero_texts, hero.inner)
+        val heroArab = heroTexts.findViewById<TextView>(R.id.lib_asma_hero_arab)
+            .apply {
+                textSize = ReadingSettings.scaledArab(ctx, 52f)
+                typeface = ReadingSettings.typeface(ctx)
+                setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
+            }
+        val heroLatin = heroTexts.findViewById<TextView>(R.id.lib_asma_hero_latin)
+            .apply {
+                textSize = ReadingSettings.scaledLatin(ctx, 19f)
+                visibility = if (ReadingSettings.showLatin(ctx))
+                    View.VISIBLE else View.GONE
+                setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
+            }
+        val heroArti = heroTexts.findViewById<TextView>(R.id.lib_asma_hero_arti)
+            .apply {
+                textSize = ReadingSettings.scaledArti(ctx, 14f)
+                visibility = if (ReadingSettings.showArti(ctx))
+                    View.VISIBLE else View.GONE
+                setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
+            }
+        val heroCount = heroTexts.findViewById<TextView>(R.id.lib_asma_hero_count)
         hero.addView(ctx.eyebrow("99 Nama Allah • Offline").apply {
             gravity = Gravity.CENTER
         })
-        hero.addView(heroArab); hero.addView(heroLatin)
-        hero.addView(heroArti); hero.addView(heroCount)
+        hero.addView(heroTexts)
         root.addView(hero); hero.riseIn()
         val search = NoorSearchField(ctx, "Cari nama, mis. Rahman…")
         root.addView(search)
         var gridMode = ctx.viewModeGrid("asma", defaultGrid = true)
-        val box = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        val box = inflateLib<LinearLayout>(ctx, R.layout.lib_container_vertical, root)
         root.addView(NoorViewModeToggle(ctx, "asma", defaultGrid = true) { g ->
             gridMode = g; rerenderAsma(); box.animateLayoutSwap()
         })
         root.addView(box)
-        root.addView(View(ctx).apply {
-            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(110))
-        })
+        root.addView(inflateLib<View>(ctx, R.layout.lib_spacer_bottom, root))
         var semua: List<Asma> = emptyList()
         var terpilih: Asma? = null
         fun hafalCount() = semua.count { repo.trackerGet("asma_${it.nomor}") }
@@ -1999,9 +1707,8 @@ class AsmaFragment : Fragment() {
                 var row: LinearLayout? = null
                 list.forEachIndexed { i, asma ->
                     if (i % columns == 0) {
-                        row = LinearLayout(ctx).apply {
-                            orientation = LinearLayout.HORIZONTAL
-                        }
+                        row = inflateLib<LinearLayout>(
+                            ctx, R.layout.lib_container_horizontal, box)
                         box.addView(row)
                         if (i > 0) kotlinx.coroutines.delay(16)
                     }
@@ -2040,53 +1747,45 @@ class AsmaFragment : Fragment() {
                             true
                         }
                     }
-                    cell.addView(TextView(ctx).apply {
-                        text = if (hafal) "${asma.nomor} ✓" else "${asma.nomor}"
-                        textSize = 11.5f; gravity = Gravity.CENTER
-                        fontFeatureSettings = "tnum"
-                        setTextColor(ctx.color(
-                            if (hafal) R.color.green else R.color.accent))
-                    })
-                    cell.addView(TextView(ctx).apply {
-                        text = if (ReadingSettings.tajwid(ctx))
-                            ReadingSettings.tajwidColorize(ctx, asma.arab)
-                        else asma.arab
-                        textSize = ReadingSettings.scaledArab(ctx, 25f)
-                        gravity = Gravity.CENTER
-                        typeface = ReadingSettings.typeface(ctx)
-                        setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
-                        maxLines = 1
-                        ellipsize = android.text.TextUtils.TruncateAt.END
-                        setTextColor(ctx.color(R.color.text))
-                    })
-                    if (ReadingSettings.showLatin(ctx)) cell.addView(TextView(ctx).apply {
-                        text = asma.latin
-                        textSize = ReadingSettings.scaledLatin(ctx, 12.5f)
-                        gravity = Gravity.CENTER; maxLines = 1
-                        ellipsize = android.text.TextUtils.TruncateAt.END
-                        typeface = Typeface.create(
-                            "sans-serif-medium", Typeface.NORMAL)
-                        setTextColor(ctx.color(R.color.text))
-                    })
-                    if (ReadingSettings.showArti(ctx)) cell.addView(TextView(ctx).apply {
-                        text = asma.arti
-                        textSize = ReadingSettings.scaledArti(ctx, 10.5f)
-                        gravity = Gravity.CENTER; maxLines = 2
-                        ellipsize = android.text.TextUtils.TruncateAt.END
-                        setLineSpacing(0f, 1.35f)
-                        setTextColor(ctx.color(R.color.muted))
-                        layoutParams = LinearLayout.LayoutParams(-1, -2)
-                            .apply { topMargin = ctx.dp(3) }
-                    })
+                    val cellTexts = inflateLib<LinearLayout>(
+                        ctx, R.layout.lib_asma_cell_texts, cell.inner)
+                    cellTexts.findViewById<TextView>(R.id.lib_asma_cell_nomor)
+                        .apply {
+                            text = if (hafal) "${asma.nomor} ✓" else "${asma.nomor}"
+                            setTextColor(ctx.color(
+                                if (hafal) R.color.green else R.color.accent))
+                        }
+                    cellTexts.findViewById<TextView>(R.id.lib_asma_cell_arab)
+                        .apply {
+                            text = if (ReadingSettings.tajwid(ctx))
+                                ReadingSettings.tajwidColorize(ctx, asma.arab)
+                            else asma.arab
+                            textSize = ReadingSettings.scaledArab(ctx, 25f)
+                            typeface = ReadingSettings.typeface(ctx)
+                            setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
+                        }
+                    cellTexts.findViewById<TextView>(R.id.lib_asma_cell_latin)
+                        .apply {
+                            visibility = if (ReadingSettings.showLatin(ctx))
+                                View.VISIBLE else View.GONE
+                            text = asma.latin
+                            textSize = ReadingSettings.scaledLatin(ctx, 12.5f)
+                        }
+                    cellTexts.findViewById<TextView>(R.id.lib_asma_cell_arti)
+                        .apply {
+                            visibility = if (ReadingSettings.showArti(ctx))
+                                View.VISIBLE else View.GONE
+                            text = asma.arti
+                            textSize = ReadingSettings.scaledArti(ctx, 10.5f)
+                        }
+                    cell.addView(cellTexts)
                     row?.addView(cell)
                 }
                 // Baris terakhir dilengkapi spacer agar lebar sama
                 val sisa = list.size % columns
                 if (sisa != 0) repeat(columns - sisa) {
-                    row?.addView(View(ctx).apply {
-                        layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
-                            .apply { setMargins(ctx.dp(4), 0, ctx.dp(4), 0) }
-                    })
+                    row?.addView(inflateLib<View>(
+                        ctx, R.layout.lib_asma_spacer, row))
                 }
             }
         }
@@ -2143,7 +1842,6 @@ class KalenderFragment : Fragment() {
             "Jumadil Awal", "Jumadil Akhir", "Rajab", "Syaban",
             "Ramadhan", "Syawal", "Dzulqaidah", "Dzulhijjah"
         )
-        val hariNama = listOf("Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min")
         val peristiwa: Map<Pair<Int, Int>, String> = mapOf(
             (1 to 1) to "Tahun Baru Hijriah",
             (1 to 10) to "Hari Asyura",
@@ -2161,21 +1859,13 @@ class KalenderFragment : Fragment() {
         var terpilih: java.time.chrono.HijrahDate = hariIni
 
         val hero = ctx.heroCard()
-        val heroTanggal = TextView(ctx).apply {
-            textSize = 40f; gravity = Gravity.CENTER
-            fontFeatureSettings = "tnum"; includeFontPadding = false
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setTextColor(ctx.color(R.color.text))
-        }
+        val heroTexts = inflateLib<LinearLayout>(
+            ctx, R.layout.lib_kalender_hero_texts, hero.inner)
+        val heroTanggal = heroTexts.findViewById<TextView>(
+            R.id.lib_kalender_hero_tanggal)
+        val heroSub = heroTexts.findViewById<TextView>(R.id.lib_kalender_hero_sub)
         hero.addView(ctx.eyebrow("Hari Ini"))
-        hero.addView(heroTanggal)
-        val heroSub = TextView(ctx).apply {
-            textSize = 14f; gravity = Gravity.CENTER
-            setTextColor(ctx.color(R.color.muted))
-            layoutParams = LinearLayout.LayoutParams(-1, -2)
-                .apply { topMargin = ctx.dp(4) }
-        }
-        hero.addView(heroSub)
+        hero.addView(heroTexts)
         root.addView(hero)
         hero.riseIn()
         fun fmtGreg(d: java.time.chrono.HijrahDate): String {
@@ -2199,34 +1889,18 @@ class KalenderFragment : Fragment() {
         heroSub.text = fmtGreg(hariIni)
 
         // Navigasi bulan
-        val nav = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            layoutParams = LinearLayout.LayoutParams(-1, -2)
-                .apply { topMargin = ctx.dp(6); bottomMargin = ctx.dp(10) }
-        }
+        val nav = inflateLib<LinearLayout>(ctx, R.layout.lib_kalender_nav, root)
         fun navBtn(icon: Int, desc: String, aksi: () -> Unit) =
-            android.widget.FrameLayout(ctx).apply {
-                setBackgroundResource(R.drawable.bg_circle)
-                isClickable = true; pressScale(); contentDescription = desc
-                layoutParams = LinearLayout.LayoutParams(ctx.dp(44), ctx.dp(44))
-                addView(ImageView(ctx).apply {
-                    setImageResource(icon)
-                    setColorFilter(ctx.color(R.color.text))
-                    layoutParams = android.widget.FrameLayout.LayoutParams(
-                        ctx.dp(20), ctx.dp(20), Gravity.CENTER)
-                })
+            inflateLib<FrameLayout>(
+                ctx, R.layout.lib_kalender_nav_button, nav).apply {
+                pressScale(); contentDescription = desc
+                findViewById<ImageView>(R.id.lib_kalender_nav_icon)
+                    .setImageResource(icon)
                 setOnClickListener { aksi() }
             }
-        val judulBulan = TextView(ctx).apply {
-            textSize = 19f; gravity = Gravity.CENTER
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setTextColor(ctx.color(R.color.text))
-            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-        }
-        val gridBox = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-        }
+        val judulBulan = nav.findViewById<TextView>(R.id.lib_kalender_judul_bulan)
+        val gridBox = inflateLib<LinearLayout>(
+            ctx, R.layout.lib_container_vertical, root)
         val detail = ctx.card()
         // Sel tanggal: lingkaran 44dp di tengah sel (bukan oval selebar sel)
         data class Sel(
@@ -2269,12 +1943,9 @@ class KalenderFragment : Fragment() {
             val pm = terpilih.get(java.time.temporal.ChronoField.MONTH_OF_YEAR)
             val pd = terpilih.get(java.time.temporal.ChronoField.DAY_OF_MONTH)
             peristiwa[Pair(pm, pd)]?.let { nama ->
-                detail.addView(TextView(ctx).apply {
-                    text = nama; textSize = 15f
-                    typeface = Typeface.create(
-                        "sans-serif-medium", Typeface.NORMAL)
-                    setTextColor(ctx.color(R.color.accent))
-                })
+                detail.addView(inflateLib<TextView>(
+                    ctx, R.layout.lib_kalender_peristiwa, detail.inner)
+                    .apply { text = nama })
             }
         }
         fun selectDate(tanggal: java.time.chrono.HijrahDate) {
@@ -2302,31 +1973,18 @@ class KalenderFragment : Fragment() {
             val m = tampil.get(java.time.temporal.ChronoField.MONTH_OF_YEAR)
             judulBulan.text = "${bulanNama[m - 1]} $y H"
             gridBox.clear(); selMap.clear()
-            gridBox.addView(LinearLayout(ctx).apply {
-                orientation = LinearLayout.HORIZONTAL
-                for (h in hariNama) {
-                    addView(TextView(ctx).apply {
-                        text = h; textSize = 12f; gravity = Gravity.CENTER
-                        typeface = Typeface.create(
-                            "sans-serif-medium", Typeface.NORMAL)
-                        setTextColor(ctx.color(R.color.muted))
-                        layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-                            .apply { bottomMargin = ctx.dp(8) }
-                    })
-                }
-            })
+            gridBox.addView(inflateLib<LinearLayout>(
+                ctx, R.layout.lib_kalender_weekday_row, gridBox))
             val jumlahHari = tampil.lengthOfMonth()
             val offset = java.time.LocalDate.from(tampil).dayOfWeek.value - 1
             var hari = 1
             var minggu = 0
             while (hari <= jumlahHari) {
-                val row = LinearLayout(ctx).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                }
+                val row = inflateLib<LinearLayout>(
+                    ctx, R.layout.lib_container_horizontal, gridBox)
                 for (kolom in 0..6) {
-                    val cell = android.widget.FrameLayout(ctx).apply {
-                        layoutParams = LinearLayout.LayoutParams(0, ctx.dp(54), 1f)
-                    }
+                    val cell = inflateLib<FrameLayout>(
+                        ctx, R.layout.lib_kalender_cell, row)
                     val nomorHari = if (minggu == 0 && kolom < offset) 0 else hari
                     if (nomorHari in 1..jumlahHari) {
                         val tanggal = tampil.with(
@@ -2334,28 +1992,13 @@ class KalenderFragment : Fragment() {
                             nomorHari.toLong()) as java.time.chrono.HijrahDate
                         val adaPeristiwa =
                             peristiwa.containsKey(Pair(m, nomorHari))
-                        val circle = View(ctx).apply {
-                            layoutParams = android.widget.FrameLayout.LayoutParams(
-                                ctx.dp(44), ctx.dp(44), Gravity.CENTER)
-                        }
-                        cell.addView(circle)
-                        val label = TextView(ctx).apply {
-                            text = "$nomorHari"; textSize = 16f
-                            gravity = Gravity.CENTER
-                            fontFeatureSettings = "tnum"
-                            includeFontPadding = false
-                            typeface = Typeface.create(
-                                "sans-serif-medium", Typeface.NORMAL)
-                            layoutParams = android.widget.FrameLayout.LayoutParams(
-                                ctx.dp(44), ctx.dp(44), Gravity.CENTER)
-                        }
-                        cell.addView(label)
-                        val dot = if (adaPeristiwa) View(ctx).apply {
-                            layoutParams = android.widget.FrameLayout.LayoutParams(
-                                ctx.dp(5), ctx.dp(5),
-                                Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-                            ).apply { bottomMargin = ctx.dp(7) }
-                        }.also { cell.addView(it) } else null
+                        val circle = cell.findViewById<View>(R.id.lib_kalender_circle)
+                        val label = cell.findViewById<TextView>(
+                            R.id.lib_kalender_label).apply { text = "$nomorHari" }
+                        val dot = if (adaPeristiwa) cell.findViewById<View>(
+                            R.id.lib_kalender_dot).apply {
+                            visibility = View.VISIBLE
+                        } else null
                         selMap[tanggal] = Sel(circle, label, dot, adaPeristiwa)
                         paintSel(tanggal)
                         cell.isClickable = true
@@ -2393,8 +2036,7 @@ class KalenderFragment : Fragment() {
         }
         nav.addView(navBtn(R.drawable.ic_lucide_chevron_left, "Bulan sebelumnya") {
             tampil = tampil.minus(1, java.time.temporal.ChronoUnit.MONTHS) as java.time.chrono.HijrahDate; render(-1)
-        })
-        nav.addView(judulBulan)
+        }, 0)
         nav.addView(navBtn(R.drawable.ic_lucide_chevron_right, "Bulan berikutnya") {
             tampil = tampil.plus(1, java.time.temporal.ChronoUnit.MONTHS) as java.time.chrono.HijrahDate; render(1)
         })
@@ -2492,32 +2134,21 @@ class HajiChecklistFragment : Fragment() {
         // Hero progres
         val hero = ctx.heroCard()
         hero.addView(ctx.eyebrow("Progres Checklist"))
-        val persenView = TextView(ctx).apply {
-            textSize = 48f; gravity = Gravity.CENTER
-            fontFeatureSettings = "tnum"; includeFontPadding = false
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setTextColor(ctx.color(R.color.text))
-            layoutParams = LinearLayout.LayoutParams(-1, -2)
-        }
+        val persenView = inflateLib<TextView>(
+            ctx, R.layout.lib_haji_persen, hero.inner)
         hero.addView(persenView)
         val progress = NoorProgress(ctx, max = 100).apply {
             layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(12))
                 .apply { topMargin = ctx.dp(10) }
         }
         hero.addView(progress)
-        val ringkasView = TextView(ctx).apply {
-            textSize = 13f; gravity = Gravity.CENTER
-            fontFeatureSettings = "tnum"
-            setTextColor(ctx.color(R.color.muted))
-            layoutParams = LinearLayout.LayoutParams(-1, -2)
-                .apply { topMargin = ctx.dp(8) }
-        }
+        val ringkasView = inflateLib<TextView>(
+            ctx, R.layout.lib_haji_ringkas, hero.inner)
         hero.addView(ringkasView)
         root.addView(hero)
         hero.riseIn()
-        val listBox = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-        }
+        val listBox = inflateLib<LinearLayout>(
+            ctx, R.layout.lib_container_vertical, root)
         fun keyOf(m: String, tahap: String, item: String) =
             "haji_${m}_${tahap}_$item"
         fun refreshProgress() {
@@ -2636,16 +2267,10 @@ class GuideDetailFragment : Fragment() {
         val hero = ctx.heroCard()
         hero.transitionName = "guide_section_$i"
         hero.addView(ctx.eyebrow("${guide.judul} • Bagian ${i + 1} dari ${guide.isi.size}"))
-        hero.addView(TextView(ctx).apply {
-            text = judul; textSize = 28f; setLineSpacing(0f, 1.20f)
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setTextColor(ctx.color(R.color.text))
-        })
-        hero.addView(TextView(ctx).apply {
-            text = guide.desc; textSize = 14f; setLineSpacing(0f, 1.38f)
-            setTextColor(ctx.color(R.color.muted))
-            layoutParams = LinearLayout.LayoutParams(-1, -2)
-                .apply { topMargin = ctx.dp(6) }
+        hero.addView(inflateLib<LinearLayout>(
+            ctx, R.layout.lib_guide_detail_hero_texts, hero.inner).apply {
+            findViewById<TextView>(R.id.lib_guide_detail_title).text = judul
+            findViewById<TextView>(R.id.lib_guide_detail_desc).text = guide.desc
         })
         root.addView(hero)
 
@@ -2671,9 +2296,8 @@ class GuideDetailFragment : Fragment() {
         ) { v -> repo.trackerSet("guide_${guide.id}_$i", v) })
         root.addView(checkCard)
 
-        val nav = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-        }
+        val nav = inflateLib<LinearLayout>(
+            ctx, R.layout.lib_container_horizontal, root)
         fun navBtn(label: String, target: Int, enabled: Boolean, icon: Int, atEnd: Boolean) =
             NoorButton(ctx, label, NoorButtonStyle.TONAL) {
                 act.push(GuideDetailFragment.newInstance(guide.id, target))
@@ -2706,9 +2330,7 @@ class GuideDetailFragment : Fragment() {
                 .apply { topMargin = ctx.dp(10); bottomMargin = 0 }
         })
         // Ruang bawah: tombol tidak terpotong bottom nav
-        root.addView(View(ctx).apply {
-            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(110))
-        })
+        root.addView(inflateLib<View>(ctx, R.layout.lib_spacer_bottom, root))
         return view
     }
 }
