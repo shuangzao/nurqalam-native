@@ -133,6 +133,13 @@ class HaditsFragment : Fragment() {
         var kategori = "Semua"
         var query = ""
         var tampil = 15
+        var rerenderVisual: () -> Unit = {}
+        contentBox.addView(ctx.tonalButton("Aa  Pengaturan Visual Arab") {
+            ReadingSettings.showSheet(ctx, "hadits") { rerenderVisual() }
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(50))
+                .apply { bottomMargin = ctx.dp(12) }
+        })
 
         // Hadits acak hari ini — tampilan buku lipatan Islami:
         // dua halaman + garis lipatan tengah + ornamen emas.
@@ -174,15 +181,20 @@ class HaditsFragment : Fragment() {
             })
         }, 0)
         val heroArab = TextView(ctx).apply {
-            textSize = 20f; gravity = Gravity.CENTER
-            setLineSpacing(0f, 1.38f)
+            textSize = ReadingSettings.scaledArab(ctx, 20f)
+            gravity = Gravity.CENTER
+            typeface = ReadingSettings.typeface(ctx)
+            setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
             setTextColor(ctx.color(R.color.text))
             maxLines = 2
             ellipsize = android.text.TextUtils.TruncateAt.END
         }
         val heroArti = TextView(ctx).apply {
-            textSize = 15f; gravity = Gravity.CENTER
-            setLineSpacing(0f, 1.38f)
+            textSize = ReadingSettings.scaledArti(ctx, 15f)
+            gravity = Gravity.CENTER
+            visibility = if (ReadingSettings.showArti(ctx))
+                View.VISIBLE else View.GONE
+            setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
             typeface = Typeface.create("serif", Typeface.ITALIC)
             setTextColor(0xFFE8F2EC.toInt())
             maxLines = 3
@@ -199,8 +211,16 @@ class HaditsFragment : Fragment() {
         var acak = all.random()
         fun setAcak(h: Repository.HadithItem, animate: Boolean) {
             acak = h
-            heroArab.text = h.arab
+            heroArab.text = if (ReadingSettings.tajwid(ctx))
+                ReadingSettings.tajwidColorize(ctx, h.arab) else h.arab
+            heroArab.textSize = ReadingSettings.scaledArab(ctx, 20f)
+            heroArab.typeface = ReadingSettings.typeface(ctx)
+            heroArab.setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
             heroArti.text = "“${h.arti}”"
+            heroArti.textSize = ReadingSettings.scaledArti(ctx, 15f)
+            heroArti.setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
+            heroArti.visibility = if (ReadingSettings.showArti(ctx))
+                View.VISIBLE else View.GONE
             heroSumber.text = "HR. ${h.kitab} No. ${h.nomor}"
             if (animate) {
                 listOf(heroArab, heroArti, heroSumber).forEachIndexed { i, v ->
@@ -357,6 +377,10 @@ class HaditsFragment : Fragment() {
                 if (isAdded) renderList()
             }
         }
+        rerenderVisual = {
+            setAcak(acak, false)
+            renderList()
+        }
         renderList()
     }
 
@@ -397,18 +421,20 @@ class HaditsFragment : Fragment() {
         })
         if (h.arab.isNotBlank()) {
             card.addView(TextView(ctx).apply {
-                text = h.arab; textSize = 21f
-                typeface = ctx.arabTypeface()
-                setLineSpacing(0f, 1.38f)
+                text = if (ReadingSettings.tajwid(ctx))
+                    ReadingSettings.tajwidColorize(ctx, h.arab) else h.arab
+                textSize = ReadingSettings.scaledArab(ctx, 21f)
+                typeface = ReadingSettings.typeface(ctx)
+                setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
                 setTextColor(ctx.color(R.color.text))
                 layoutParams = LinearLayout.LayoutParams(-1, -2)
                     .apply { topMargin = ctx.dp(12) }
             })
             card.addView(ctx.ornament())
         }
-        card.addView(TextView(ctx).apply {
-            text = h.arti; textSize = 15.5f
-            setLineSpacing(0f, 1.38f)
+        if (ReadingSettings.showArti(ctx)) card.addView(TextView(ctx).apply {
+            text = h.arti; textSize = ReadingSettings.scaledArti(ctx, 15.5f)
+            setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
             setTextColor(ctx.color(R.color.muted))
         })
         card.addView(LinearLayout(ctx).apply {
@@ -631,16 +657,22 @@ class HaditsDetailFragment : Fragment() {
         hero.transitionName = "hadits_pilihan"
         hero.addView(ctx.eyebrow("HR. $kitab No. $nomor").apply { gravity = Gravity.CENTER })
         if (arab.isNotBlank()) hero.addView(TextView(ctx).apply {
-            text = arab; textSize = 26f; gravity = Gravity.CENTER
-            setLineSpacing(0f, 1.38f)
+            text = if (ReadingSettings.tajwid(ctx))
+                ReadingSettings.tajwidColorize(ctx, arab) else arab
+            textSize = ReadingSettings.scaledArab(ctx, 26f)
+            gravity = Gravity.CENTER
+            typeface = ReadingSettings.typeface(ctx)
+            setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
             setTextColor(ctx.color(R.color.text))
             layoutParams = LinearLayout.LayoutParams(-1, -2)
                 .apply { topMargin = ctx.dp(10) }
         })
         hero.addView(ctx.ornament())
-        hero.addView(TextView(ctx).apply {
-            text = "“$arti”"; textSize = 18f; gravity = Gravity.CENTER
-            setLineSpacing(0f, 1.38f)
+        if (ReadingSettings.showArti(ctx)) hero.addView(TextView(ctx).apply {
+            text = "“$arti”"
+            textSize = ReadingSettings.scaledArti(ctx, 18f)
+            gravity = Gravity.CENTER
+            setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
             typeface = Typeface.create("serif", Typeface.ITALIC)
             setTextColor(0xFFE8F2EC.toInt())
         })
@@ -653,6 +685,17 @@ class HaditsDetailFragment : Fragment() {
                 .apply { topMargin = ctx.dp(14) }
         })
         root.addView(hero)
+        root.addView(ctx.tonalButton("Aa  Pengaturan Visual Arab") {
+            ReadingSettings.showSheet(ctx, "hadits", arab, "", arti) {
+                parentFragmentManager.beginTransaction()
+                    .replace(R.id.container, newInstance(
+                        Repository.HadithItem(kitab, nomor, arab, arti)))
+                    .commit()
+            }
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(50))
+                .apply { topMargin = ctx.dp(12); bottomMargin = ctx.dp(12) }
+        })
         // Dibuka dari sitasi/card AI: hero ter-highlight dengan pulse
         hero.scaleX = 0.985f; hero.scaleY = 0.985f; hero.alpha = 0.6f
         hero.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(500)
