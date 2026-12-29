@@ -16,7 +16,6 @@ import android.support.v4.media.MediaMetadataCompat
 import android.support.v4.media.session.MediaSessionCompat
 import android.support.v4.media.session.PlaybackStateCompat
 import my.id.nurqalam.app.R
-import my.id.nurqalam.app.domain.Ayat
 import my.id.nurqalam.app.domain.Surah
 import my.id.nurqalam.app.presentation.MainActivity
 import java.util.concurrent.Executors
@@ -35,8 +34,10 @@ object RadioState {
     @Volatile var error: String? = null
     @Volatile var positionMs: Int = 0
     @Volatile var durationMs: Int = 0
-    /** 0 mati, 1 ulang ayat, 2 ulang surah. */
+    /** 0 mati, 1 ulang surah. */
     @Volatile var repeatMode: Int = 0
+    @Volatile var qari: String = ""
+    @Volatile var versionSlug: String = ""
     val active: Boolean get() = surahNomor > 0
 }
 
@@ -51,8 +52,6 @@ class RadioService : Service() {
     private var session: MediaSessionCompat? = null
     private val io = Executors.newSingleThreadExecutor()
     private var surah: Surah? = null
-    private var ayatList: List<Ayat> = emptyList()
-    private var index: Int = 0
     private var paused: Boolean = false
     private var playGen = 0 // anti loncat: callback player lama diabaikan
     private val ticker = android.os.Handler(android.os.Looper.getMainLooper())
@@ -98,7 +97,7 @@ class RadioService : Service() {
             ACTION_STOP -> stopRadio()
             ACTION_SEEK -> seekTo(intent.getIntExtra(EXTRA_POSITION, 0))
             ACTION_REPEAT -> {
-                RadioState.repeatMode = (RadioState.repeatMode + 1) % 3
+                RadioState.repeatMode = (RadioState.repeatMode + 1) % 2
                 updateNotification()
             }
         }
@@ -106,85 +105,58 @@ class RadioService : Service() {
     }
 
     private fun playSurah(nomor: Int) {
+        val gen = ++playGen
         RadioState.loading = true; RadioState.error = null
         startForegroundCompat(buildNotification("Memuat murottal…"))
         io.execute {
             try {
-                val (s, ayat) = Repository(this).ayatList(nomor)
-                surah = s; ayatList = ayat; index = 0
-                playIndex(0)
+                val s = Repository(this).surahList().first { it.nomor == nomor }
+                if (gen != playGen) return@execute
+                surah = s
+                val v = Murottal.selected(this)
+                val local = Murottal.localFile(this, v, nomor)
+                val source = if (local.exists() && local.length() > 10_000)
+                    local.absolutePath else Murottal.streamUrl(v, nomor)
+                RadioState.apply {
+                    surahNomor = s.nomor; surahLatin = s.latin; surahArab = s.nama
+                    surahArti = s.arti; surahTurun = s.turun
+                    ayat = 0; totalAyat = s.ayat; loading = true; playing = false
+                    positionMs = 0; durationMs = 0
+                    qari = v.qari; versionSlug = v.slug
+                }
+                updateSession(); updateNotification()
+                player?.release()
+                val mp = MediaPlayer()
+                player = mp
+                mp.setDataSource(source)
+                mp.setOnPreparedListener {
+                    if (gen != playGen || player !== mp) return@setOnPreparedListener
+                    RadioState.durationMs = runCatching { it.duration }
+                        .getOrDefault(0).coerceAtLeast(0)
+                    it.start()
+                    RadioState.loading = false; RadioState.playing = true
+                    updateSession(); updateNotification()
+                }
+                mp.setOnCompletionListener {
+                    if (player !== mp || gen != playGen) return@setOnCompletionListener
+                    if (RadioState.repeatMode == 1) playSurah(nomor)
+                    else playSurah(if (nomor >= 114) 1 else nomor + 1)
+                }
+                mp.setOnErrorListener { _, _, _ ->
+                    if (player === mp && gen == playGen) {
+                        RadioState.loading = false; RadioState.playing = false
+                        RadioState.error = "Streaming gagal. Periksa koneksi lalu coba lagi."
+                        updateNotification()
+                    }
+                    true
+                }
+                mp.prepareAsync()
             } catch (e: Exception) {
                 RadioState.loading = false
-                RadioState.error = "Gagal memuat surah: ${e.message}"
+                RadioState.error = "Gagal memuat surah. Periksa koneksi lalu coba lagi."
                 updateNotification()
             }
         }
-    }
-
-    private fun playIndex(i: Int, retry: Boolean = false) {
-        val s = surah ?: return
-        val gen = ++playGen
-        if (i !in ayatList.indices) {
-            playSurah(if (s.nomor >= 114) 1 else s.nomor + 1)
-            return
-        }
-        index = i; paused = false
-        val a = ayatList[i]
-        RadioState.apply {
-            surahNomor = s.nomor; surahLatin = s.latin; surahArab = s.nama
-            surahArti = s.arti; surahTurun = s.turun
-            ayat = a.nomor; totalAyat = s.ayat; loading = true; playing = false
-            positionMs = 0; durationMs = 0
-        }
-        updateSession(); updateNotification()
-        val repo = Repository(this)
-        val cached = repo.cachedAyahAudio(s.nomor, a.nomor)
-        player?.release()
-        var advanced = false
-        fun advanceOnce(fromCompletion: Boolean = false) {
-            if (advanced || gen != playGen) return
-            advanced = true
-            when {
-                fromCompletion && RadioState.repeatMode == 1 -> playIndex(i)
-                fromCompletion && RadioState.repeatMode == 2 &&
-                    i >= ayatList.lastIndex -> playIndex(0)
-                else -> playIndex(i + 1)
-            }
-        }
-        val mp = MediaPlayer()
-        player = mp
-        try {
-            mp.setDataSource(cached?.absolutePath ?: a.audio)
-        } catch (e: Exception) {
-            if (!retry) playIndex(i, retry = true) else advanceOnce()
-            return
-        }
-        mp.setOnPreparedListener {
-            if (gen != playGen || player !== mp) return@setOnPreparedListener
-            RadioState.durationMs = runCatching { it.duration }.getOrDefault(0)
-                .coerceAtLeast(0)
-            RadioState.positionMs = 0
-            it.start()
-            RadioState.loading = false; RadioState.playing = true
-            updateSession(); updateNotification()
-        }
-        mp.setOnCompletionListener {
-            if (player !== mp) return@setOnCompletionListener
-            advanceOnce(fromCompletion = true)
-        }
-        mp.setOnErrorListener { _, _, _ ->
-            if (gen != playGen || player !== mp) return@setOnErrorListener true
-            if (!retry) {
-                android.os.Handler(mainLooper).postDelayed({
-                    if (gen == playGen) playIndex(i, retry = true)
-                }, 600)
-            } else {
-                RadioState.error = "Audio ayat ${a.nomor} gagal, lanjut berikutnya."
-                advanceOnce()
-            }
-            true
-        }
-        mp.prepareAsync()
     }
 
     private fun seekTo(position: Int) {
@@ -214,8 +186,9 @@ class RadioService : Service() {
     }
 
     private fun step(delta: Int) {
-        if (ayatList.isEmpty()) return
-        playIndex(index + delta)
+        val cur = RadioState.surahNomor
+        if (cur <= 0) return
+        playSurah((cur + delta).coerceIn(1, 114))
     }
 
     private fun stopRadio() {
@@ -242,9 +215,8 @@ class RadioService : Service() {
         val s = surah ?: return
         session?.setMetadata(
             MediaMetadataCompat.Builder()
-                .putString(MediaMetadataCompat.METADATA_KEY_TITLE,
-                    "${s.latin} • Ayat ${RadioState.ayat} dari ${s.ayat}")
-                .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, "Mishary Al-Afasi")
+                .putString(MediaMetadataCompat.METADATA_KEY_TITLE, s.latin)
+                .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, RadioState.qari)
                 .putString(MediaMetadataCompat.METADATA_KEY_ALBUM, "NurQalam Radio Murottal")
                 .build()
         )
@@ -278,12 +250,12 @@ class RadioService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val title = if (RadioState.active)
-            "${RadioState.surahLatin} • Ayat ${RadioState.ayat} dari ${RadioState.totalAyat}"
+            RadioState.surahLatin
         else "Radio Murottal"
         val text = statusOverride ?: when {
             RadioState.loading -> "Memuat audio…"
-            RadioState.playing -> "Mishary Al-Afasi • memutar"
-            else -> "Mishary Al-Afasi • jeda"
+            RadioState.playing -> "${RadioState.qari} • memutar"
+            else -> "${RadioState.qari} • jeda"
         }
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_lucide_moon_star)
