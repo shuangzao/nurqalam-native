@@ -237,6 +237,11 @@ class MainActivity : AppCompatActivity() {
         try {
             selectTabInner(index, force)
         } catch (e: Throwable) {
+            android.util.Log.e("NurQalamNav", "selectTab($index) gagal", e)
+            System.out.println("NAVERR tab=$index ${e.javaClass.name}: ${e.message}")
+            e.stackTrace.take(8).forEach {
+                System.out.println("NAVERR at $it")
+            }
             runCatching { io.sentry.Sentry.captureException(e) }
             runCatching { io.sentry.Sentry.flush(3000) }
             // Transaksi gagal: buang cache tab tujuan dan coba sekali
