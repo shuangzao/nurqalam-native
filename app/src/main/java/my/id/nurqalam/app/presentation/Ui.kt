@@ -50,10 +50,12 @@ private var stagger = 0
 fun View.riseIn() {
     val delay = (stagger++ % 8) * 45L
     alpha = 0f; translationY = context.dp(16).toFloat()
-    post {
+    postOnAnimation {
         animate().alpha(1f).translationY(0f).setStartDelay(delay)
             .setDuration(420).setInterpolator(android.view.animation.OvershootInterpolator(0.55f)).start()
     }
+    // Failsafe: animasi batal/detach tidak boleh meninggalkan view alpha 0 (blank).
+    postDelayed({ if (alpha < 1f) { alpha = 1f; translationY = 0f } }, delay + 900)
 }
 
 // Ikon fitur diam rapi (tanpa animasi bob, tidak kepotong).

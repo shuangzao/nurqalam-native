@@ -49,12 +49,10 @@ class MainActivity : AppCompatActivity() {
     private val tabCache = mutableMapOf<Int, Fragment>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        setTheme(R.style.Theme_NurQalam)
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        if (Build.VERSION.SDK_INT >= 33 &&
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
-            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         selected = savedInstanceState?.getInt("tab", 0)?.coerceIn(0, tabs.lastIndex) ?: 0
         supportFragmentManager.addOnBackStackChangedListener {
             currentFragment = supportFragmentManager.fragments
@@ -62,7 +60,7 @@ class MainActivity : AppCompatActivity() {
         }
         buildBottomNav()
         if (savedInstanceState == null) {
-            selectTab(selected)
+            selectTab(selected, force = true)
             binding.root.post { handleWidgetIntent(intent) }
         }
         onBackPressedDispatcher.addCallback(this,
@@ -77,8 +75,15 @@ class MainActivity : AppCompatActivity() {
                 }
             })
         binding.bottomBar.post { moveIndicator(selected, animate = false) }
-        Updater.check(this, manual = false)
-        binding.root.postDelayed({ maybeShowAssetsPopup() }, 900)
+        // Semua kerja non-kritis ditunda setelah frame pertama tampil,
+        // supaya cold start tidak blank / main thread tidak terblokir.
+        binding.root.postDelayed({
+            if (Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+                ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
+        }, 1500)
+        binding.root.postDelayed({ Updater.check(this, manual = false) }, 2500)
+        binding.root.postDelayed({ maybeShowAssetsPopup() }, 3000)
         // Prewarm parse/index konten + Qur'an/hadits offline saat idle,
         // supaya buka fitur data besar tidak lag di main thread.
         binding.root.postDelayed({
@@ -86,7 +91,7 @@ class MainActivity : AppCompatActivity() {
                 my.id.nurqalam.app.domain.Content.prewarm(this@MainActivity)
                 repo.prewarmData()
             }
-        }, 1600)
+        }, 4000)
     }
 
     override fun onNewIntent(intent: android.content.Intent) {
@@ -131,8 +136,8 @@ class MainActivity : AppCompatActivity() {
         outState.putInt("tab", selected)
     }
 
-    private fun selectTab(index: Int) {
-        if (index == selected && supportFragmentManager.backStackEntryCount == 0) {
+    private fun selectTab(index: Int, force: Boolean = false) {
+        if (!force && index == selected && currentFragment != null && supportFragmentManager.backStackEntryCount == 0) {
             // Ketuk tab aktif: ikon memantul halus, layar tidak dibuat ulang.
             bounce(itemViews[index].navIcon)
             return
@@ -154,7 +159,7 @@ class MainActivity : AppCompatActivity() {
                 android.R.anim.fade_out)
         currentFragment?.let { if (it !== target) tx.hide(it) }
         if (target.isAdded) tx.show(target) else tx.add(R.id.container, target)
-        tx.commit()
+        if (force) tx.commitNow() else tx.commit()
         currentFragment = target
     }
 

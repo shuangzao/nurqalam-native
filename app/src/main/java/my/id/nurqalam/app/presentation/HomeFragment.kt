@@ -229,8 +229,10 @@ class HomeFragment : Fragment() {
                 repo.strSet("home_lon", lon.toString())
                 repo.strSet("home_place", place)
             }
-        } else requestPermissions(
-            arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION), 2)
+        } else view.postDelayed({
+            if (isAdded) requestPermissions(
+                arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION), 2)
+        }, 2000)
 
         var sceneJob: Job? = null
         var shownDay: PrayerDay? = null
