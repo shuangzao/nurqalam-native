@@ -7,6 +7,13 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.UUID
+import java.util.concurrent.TimeUnit
+import okhttp3.ConnectionPool
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 
 /**
  * Fitur AI adalah MODUL TERPISAH: paket modul (konfigurasi, saran
@@ -18,6 +25,23 @@ object AiModule {
     private const val MODULE_URL =
         "https://raw.githubusercontent.com/shuangzao/nurqalam-releases/main/modules/ai/module.json"
     private const val WORKER_URL = "https://nurqalam-ai.dadanhidayt0.workers.dev/v1/chat"
+    private const val HEALTH_URL = "https://nurqalam-ai.dadanhidayt0.workers.dev/health"
+
+    /**
+     * Client bersama khusus Worker. OkHttp fast-fallback mencoba alamat
+     * DNS lain bila jalur pertama macet (kasus HP/jaringan lain timeout),
+     * connection pool membuat warmup benar-benar dipakai request chat.
+     */
+    private val http = OkHttpClient.Builder()
+        .connectTimeout(12, TimeUnit.SECONDS)
+        .readTimeout(75, TimeUnit.SECONDS)
+        .writeTimeout(20, TimeUnit.SECONDS)
+        .retryOnConnectionFailure(true)
+        .fastFallback(true)
+        .connectionPool(ConnectionPool(5, 5, TimeUnit.MINUTES))
+        .pingInterval(20, TimeUnit.SECONDS)
+        .protocols(listOf(Protocol.HTTP_2, Protocol.HTTP_1_1))
+        .build()
 
     data class Pack(
         val version: Int,
@@ -109,10 +133,9 @@ object AiModule {
     /** Panaskan koneksi Worker saat chat dibuka: request pertama cepat. */
     fun warmup() {
         runCatching {
-            val c = URL("https://nurqalam-ai.dadanhidayt0.workers.dev/health")
-                .openConnection() as HttpURLConnection
-            c.connectTimeout = 8000; c.readTimeout = 8000
-            c.inputStream.use { it.readBytes() }
+            val request = Request.Builder().url(HEALTH_URL)
+                .header("User-Agent", "NurQalam/2.5").build()
+            http.newCall(request).execute().use { it.body?.string() }
         }
     }
 
@@ -149,19 +172,15 @@ object AiModule {
         var lastError: Exception? = null
         for (attempt in 0 until 3) {
             try {
-                val c = URL(WORKER_URL).openConnection() as HttpURLConnection
-                c.requestMethod = "POST"
-                c.connectTimeout = 10000; c.readTimeout = 75000
-                c.doOutput = true
-                c.setRequestProperty("Content-Type", "application/json")
-                c.setRequestProperty("X-Device-Id", deviceId(ctx))
-                c.setRequestProperty("X-Request-Id", requestId)
-                c.setRequestProperty("Connection", "keep-alive")
-                c.setRequestProperty("User-Agent", "NurQalam/2.5")
-                c.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
-                val code = c.responseCode
-                val raw = (if (code in 200..299) c.inputStream else c.errorStream)
-                    ?.bufferedReader()?.use { it.readText() } ?: ""
+                val request = Request.Builder().url(WORKER_URL)
+                    .post(body.toRequestBody("application/json; charset=utf-8".toMediaType()))
+                    .header("X-Device-Id", deviceId(ctx))
+                    .header("X-Request-Id", requestId)
+                    .header("User-Agent", "NurQalam/2.5")
+                    .build()
+                val (code, raw) = http.newCall(request).execute().use { response ->
+                    response.code to (response.body?.string() ?: "")
+                }
                 if (code !in 200..299) {
                     val failure = IllegalStateException(
                         when (code) {
