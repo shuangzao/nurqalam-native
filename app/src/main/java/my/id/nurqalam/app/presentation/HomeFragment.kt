@@ -316,7 +316,7 @@ class HomeFragment : Fragment() {
             val veil = View(ctx).apply {
                 background = GradientDrawable(
                     GradientDrawable.Orientation.TOP_BOTTOM,
-                    intArrayOf(0x66000000, 0x1A000000, 0x99000000)
+                    intArrayOf(0x66000000, 0x1A000000, 0x99000000.toInt())
                 )
                 layoutParams = FrameLayout.LayoutParams(-1, -1)
             }
