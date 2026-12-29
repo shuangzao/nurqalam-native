@@ -302,8 +302,14 @@ class M3Card @JvmOverloads constructor(
     fun addLayer(child: View, index: Int) {
         super.addView(child, index, FrameLayout.LayoutParams(-1, -1))
     }
-    override fun addView(child: View) { inner.addView(child) }
-    override fun addView(child: View, params: ViewGroup.LayoutParams) { inner.addView(child, params) }
+    override fun addView(child: View) {
+        (child.parent as? ViewGroup)?.removeView(child)
+        inner.addView(child)
+    }
+    override fun addView(child: View, params: ViewGroup.LayoutParams) {
+        (child.parent as? ViewGroup)?.removeView(child)
+        inner.addView(child, params)
+    }
 }
 
 fun Context.card(): M3Card = inflateUi(R.layout.ui_m3_card) as M3Card

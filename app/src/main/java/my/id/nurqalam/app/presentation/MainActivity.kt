@@ -433,6 +433,45 @@ class MainActivity : AppCompatActivity() {
         tx.add(R.id.container, f).addToBackStack(null).commit()
         currentFragment = f
     }
+    /**
+     * Gambar ulang halaman yang sedang tampil (mis. sesudah ubah
+     * pengaturan visual Arab) TANPA replace(R.id.container, ...):
+     * replace menghapus SEMUA fragment di container termasuk tab
+     * tersembunyi dan fragment back stack, lalu back/pop dan klik
+     * bottom nav menabrak fragment yang sudah terhapus (desync,
+     * crash child-parent). Di sini hanya fragment ini yang diganti:
+     * halaman push di-pop lalu di-push lagi (back tetap benar),
+     * halaman tab di-remove+add dan cache tab diperbarui.
+     */
+    fun refreshFragment(old: Fragment, new: Fragment) {
+        if (supportFragmentManager.isStateSaved) return
+        supportFragmentManager.executePendingTransactions()
+        if (!old.isAdded) { push(new); return }
+        if (supportFragmentManager.backStackEntryCount > 0 &&
+            currentFragment === old) {
+            supportFragmentManager.popBackStackImmediate()
+            // pop menampilkan halaman sebelumnya; push halaman baru
+            // di atasnya supaya back kembali ke halaman itu.
+            currentFragment = supportFragmentManager.fragments
+                .lastOrNull { it.isVisible } ?: currentFragment
+            push(new)
+            return
+        }
+        val tx = supportFragmentManager.beginTransaction()
+            .setReorderingAllowed(true)
+        tx.remove(old)
+        detachFragmentView(new)
+        tx.add(R.id.container, new)
+        // Sembunyikan fragment lain yang masih tampil.
+        supportFragmentManager.fragments.forEach {
+            if (it !== old && it !== new && it.isAdded && !it.isHidden)
+                tx.hide(it)
+        }
+        tx.commitNow()
+        tabCache.keys.filter { tabCache[it] === old }
+            .forEach { tabCache[it] = new }
+        currentFragment = new
+    }
     /** Pindah halaman dengan shared element animation dari view asal. */
     fun pushShared(f: Fragment, shared: android.view.View, name: String) {
         if (supportFragmentManager.isStateSaved) return

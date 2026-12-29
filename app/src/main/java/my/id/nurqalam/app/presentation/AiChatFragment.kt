@@ -97,12 +97,10 @@ class AiChatFragment : Fragment() {
     }
 
     private fun rebuild() {
-        val parent = view?.parent as? ViewGroup ?: return
-        val index = parent.indexOfChild(view)
-        parent.removeView(view)
-        val fresh = if (AiModule.installed(requireContext())) chatView()
-        else downloadView()
-        parent.addView(fresh, index)
+        // Jangan tukar view manual: FragmentManager masih memegang
+        // view lama, view baru jadi yatim di container dan menimpa
+        // halaman lain. Ganti fragment-nya lewat MainActivity.
+        (activity as? MainActivity)?.refreshFragment(this, AiChatFragment())
     }
 
     // ── Halaman unduh fitur (modul belum terinstal) ─────────────────────

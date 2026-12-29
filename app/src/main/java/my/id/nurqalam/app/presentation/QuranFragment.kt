@@ -56,8 +56,8 @@ class QuranFragment : Fragment() {
 
         view.findViewById<View>(R.id.quran_aa_button).bindQuranClick {
             ReadingSettings.showSheet(ctx, "Al-Qur'an") {
-                parentFragmentManager.beginTransaction()
-                    .replace(R.id.container, QuranFragment()).commit()
+                (activity as? MainActivity)
+                    ?.refreshFragment(this@QuranFragment, QuranFragment())
             }
         }
         view.findViewById<View>(R.id.quran_page_header).riseIn()
@@ -411,10 +411,9 @@ class SurahFragment : Fragment() {
             .bindQuranClick { parentFragmentManager.popBackStack() }
         view.findViewById<View>(R.id.quran_surah_aa).bindQuranClick {
             ReadingSettings.showSheet(ctx, "Al-Qur'an") {
-                parentFragmentManager.beginTransaction()
-                    .replace(R.id.container,
-                        SurahFragment.newInstance(nomor, startAyat))
-                    .commit()
+                (activity as? MainActivity)?.refreshFragment(
+                    this@SurahFragment,
+                    SurahFragment.newInstance(nomor, startAyat))
             }
         }
 
@@ -939,10 +938,9 @@ class TafsirFragment : Fragment() {
             .bindQuranClick { parentFragmentManager.popBackStack() }
         backBar.findViewById<View>(R.id.quran_back_aa).bindQuranClick {
             ReadingSettings.showSheet(ctx, "tafsir", arab, latinTeks, arti) {
-                parentFragmentManager.beginTransaction()
-                    .replace(R.id.container, newInstance(
-                        surah, ayat, total, latin, arab, latinTeks, arti))
-                    .commit()
+                (activity as? MainActivity)?.refreshFragment(
+                    this@TafsirFragment,
+                    newInstance(surah, ayat, total, latin, arab, latinTeks, arti))
             }
         }
 

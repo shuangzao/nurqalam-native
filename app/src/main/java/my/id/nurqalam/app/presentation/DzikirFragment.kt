@@ -35,8 +35,8 @@ class DzikirFragment : Fragment() {
         binding.aaButton.pressScale()
         binding.aaButton.setOnClickListener {
             ReadingSettings.showSheet(ctx, "dzikir") {
-                parentFragmentManager.beginTransaction()
-                    .replace(R.id.container, DzikirFragment()).commit()
+                (activity as? MainActivity)
+                    ?.refreshFragment(this@DzikirFragment, DzikirFragment())
             }
         }
         binding.header.headerEyebrow.text = "TASBIH DIGITAL"

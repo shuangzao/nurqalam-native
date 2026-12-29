@@ -41,6 +41,11 @@ class NoorSheet(ctx: Context, title: String, body: String? = null) {
         val root = LayoutInflater.from(ctx)
             .inflate(R.layout.noor_sheet, null, false)
         scroll = root as NoorSheetScrollView
+        // JANGAN android:nestedScrollingEnabled di XML: View.<init>
+        // memanggil NestedScrollView.setNestedScrollingEnabled sebelum
+        // helper-nya terinisialisasi -> NPE InflateException
+        // (Sentry NURQALAM-ANDROID-A, v2.6.1). Set di sini aman.
+        scroll.isNestedScrollingEnabled = true
         content = root.findViewById(R.id.noor_sheet_content)
         root.findViewById<View>(R.id.noor_sheet_handle).background =
             ctx.noorBg(R.color.surface2, 999)
@@ -52,7 +57,10 @@ class NoorSheet(ctx: Context, title: String, body: String? = null) {
         }
     }
 
-    fun add(view: View): NoorSheet = apply { content.addView(view) }
+    fun add(view: View): NoorSheet = apply {
+        (view.parent as? android.view.ViewGroup)?.removeView(view)
+        content.addView(view)
+    }
 
     fun primary(label: String, onClick: () -> Unit): NoorSheet = apply {
         content.addView(NoorButton(content.context, label) {
@@ -146,4 +154,5 @@ class NoorSheet(ctx: Context, title: String, body: String? = null) {
         }
     }
     fun dismiss() = dialog.dismiss()
+    val isShowing: Boolean get() = dialog.isShowing
 }

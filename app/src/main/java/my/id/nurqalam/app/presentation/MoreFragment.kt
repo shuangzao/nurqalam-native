@@ -394,6 +394,7 @@ private fun addMoreGridRows(
     val colW = (screenW - ctx.dp(32 + gapDp * (columns - 1))) / columns
     val maxH = ctx.dp(330)
     views.forEach { view ->
+        (view.parent as? android.view.ViewGroup)?.removeView(view)
         view.measure(
             View.MeasureSpec.makeMeasureSpec(colW, View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))

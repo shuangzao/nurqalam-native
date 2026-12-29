@@ -12,6 +12,8 @@ import my.id.nurqalam.app.presentation.MainActivity
 import my.id.nurqalam.app.presentation.PengaturanFragment
 import my.id.nurqalam.app.presentation.QiblaFragment
 import my.id.nurqalam.app.presentation.RamadhanFragment
+import my.id.nurqalam.app.presentation.QuranFragment
+import my.id.nurqalam.app.presentation.components.NoorSheet
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -119,6 +121,71 @@ class MainActivityRobolectricTest {
                         "${f.javaClass.simpleName} parent bukan container",
                         container, f.view?.parent)
                 }
+            }
+        }
+    }
+
+    /** Regresi Sentry NURQALAM-ANDROID-A: inflate noor_sheet crash. */
+    @Test
+    fun noorSheet_inflateAndShow_noCrash() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            ShadowLooper.idleMainLooper()
+            scenario.onActivity { activity ->
+                val sheet = NoorSheet(activity, "Pembaruan 2.6.2", "catatan")
+                    .primary("Unduh & Pasang") {}
+                    .tonal("Nanti") {}
+                    .show()
+                ShadowLooper.idleMainLooper()
+                assertTrue("sheet update harus tampil", sheet.isShowing)
+                sheet.dismiss()
+            }
+        }
+    }
+
+    /** refreshFragment: tab + halaman push, back tetap benar. */
+    @Test
+    fun refreshFragment_tabAndPushed_noDesync() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            ShadowLooper.idleMainLooper()
+            scenario.onActivity { activity ->
+                val nav = activity.findViewById<ViewGroup>(
+                    R.id.bottom_nav_items)
+                // Tab Qur'an lalu refresh (jalur Aa).
+                ShadowSystemClock.advanceBy(Duration.ofMillis(500))
+                nav.getChildAt(1).performClick()
+                ShadowLooper.idleMainLooper()
+                val tab = activity.supportFragmentManager.fragments
+                    .single { it.isVisible }
+                activity.refreshFragment(tab, QuranFragment())
+                ShadowLooper.idleMainLooper()
+                var visible = activity.supportFragmentManager.fragments
+                    .filter { it.isVisible }
+                assertEquals(1, visible.size)
+                assertEquals("QuranFragment",
+                    visible[0].javaClass.simpleName)
+                // Push Qibla lalu refresh, back harus kembali ke tab.
+                activity.push(QiblaFragment())
+                ShadowLooper.idleMainLooper()
+                activity.supportFragmentManager
+                    .executePendingTransactions()
+                val pushed = activity.supportFragmentManager.fragments
+                    .single { it.isVisible }
+                activity.refreshFragment(pushed, QiblaFragment())
+                ShadowLooper.idleMainLooper()
+                activity.supportFragmentManager
+                    .executePendingTransactions()
+                visible = activity.supportFragmentManager.fragments
+                    .filter { it.isVisible }
+                assertEquals(1, visible.size)
+                assertEquals("QiblaFragment",
+                    visible[0].javaClass.simpleName)
+                activity.supportFragmentManager.popBackStackImmediate()
+                ShadowLooper.idleMainLooper()
+                visible = activity.supportFragmentManager.fragments
+                    .filter { it.isVisible }
+                assertEquals(1, visible.size)
+                assertEquals("QuranFragment",
+                    visible[0].javaClass.simpleName)
             }
         }
     }

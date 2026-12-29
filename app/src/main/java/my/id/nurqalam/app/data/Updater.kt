@@ -29,12 +29,19 @@ object Updater {
 
     private var lastAutoCheckMs = 0L
     private var sheetShowing = false
+    private var sheetRef: NoorSheet? = null
 
     fun check(activity: Activity, manual: Boolean) {
         // Cek otomatis di-throttle 60 detik (dipanggil dari onCreate +
         // onResume); cek manual selalu jalan. Popup tidak boleh dobel.
         val now = android.os.SystemClock.uptimeMillis()
         if (!manual && now - lastAutoCheckMs < 60_000) return
+        // sheetShowing bisa nyangkut true bila activity recreate /
+        // sheet gagal tampil: popup update hilang selamanya dalam
+        // proses ini. Verifikasi sheet benar-benar masih tampil.
+        if (sheetShowing && sheetRef?.isShowing != true) {
+            sheetShowing = false; sheetRef = null
+        }
         if (sheetShowing) return
         lastAutoCheckMs = now
         CoroutineScope(Dispatchers.Main).launch {
@@ -69,7 +76,8 @@ object Updater {
                             System.currentTimeMillis() - dismissedAt < 12 * 3600_000L
                         if (!snoozed && !activity.isFinishing && !sheetShowing) {
                             sheetShowing = true
-                            NoorSheet(
+                            try {
+                            sheetRef = NoorSheet(
                                 activity,
                                 "Pembaruan ${o.optString("versionName")}",
                                 o.optString("notes", "Versi baru NurQalam tersedia.")
@@ -83,7 +91,19 @@ object Updater {
                                     .putLong("update_dismissed_at",
                                         System.currentTimeMillis())
                                     .apply()
-                            }.onDismiss { sheetShowing = false }.show()
+                            }.onDismiss {
+                                sheetShowing = false; sheetRef = null
+                            }.show()
+                            } catch (e: Exception) {
+                                sheetShowing = false; sheetRef = null
+                                runCatching {
+                                    io.sentry.Sentry.captureException(e)
+                                }
+                                if (manual) Toast.makeText(
+                                    activity,
+                                    "Gagal menampilkan pembaruan: ${e.message}",
+                                    Toast.LENGTH_LONG).show()
+                            }
                         }
                     } else if (manual) Toast.makeText(
                         activity, "Sudah versi terbaru (${BuildConfig.VERSION_NAME})",

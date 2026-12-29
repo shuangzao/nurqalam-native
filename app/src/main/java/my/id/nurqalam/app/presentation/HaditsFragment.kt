@@ -256,6 +256,7 @@ private fun addHaditsGridRows(
     val colW = (screenW - ctx.dp(32 + gapDp * (columns - 1))) / columns
     val maxH = ctx.dp(330)
     views.forEach { view ->
+        (view.parent as? android.view.ViewGroup)?.removeView(view)
         view.measure(
             View.MeasureSpec.makeMeasureSpec(colW, View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
@@ -812,10 +813,9 @@ class HaditsDetailFragment : Fragment() {
         val arti = arguments?.getString("arti") ?: ""
         bindHaditsBackBar(binding.backBar, "KEMBALI") {
             ReadingSettings.showSheet(ctx, "hadits", arab, "", arti) {
-                parentFragmentManager.beginTransaction()
-                    .replace(R.id.container, newInstance(
-                        Repository.HadithItem(kitab, nomor, arab, arti)))
-                    .commit()
+                (activity as? MainActivity)?.refreshFragment(
+                    this@HaditsDetailFragment,
+                    newInstance(Repository.HadithItem(kitab, nomor, arab, arti)))
             }
         }
         val hero = binding.heroCard
