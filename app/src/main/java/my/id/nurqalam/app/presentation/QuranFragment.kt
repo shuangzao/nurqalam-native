@@ -45,7 +45,7 @@ class QuranFragment : Fragment() {
         val basmalah = ctx.heroCard()
         basmalah.addView(TextView(ctx).apply {
             text = "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ"
-            textSize = 30f; gravity = Gravity.CENTER; typeface = ctx.arabTypeface(); setLineSpacing(0f, 1.28f)
+            textSize = ReadingSettings.scaledArab(ctx, 30f); gravity = Gravity.CENTER; typeface = ReadingSettings.typeface(ctx); setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
             setTextColor(ctx.color(R.color.text))
         })
         basmalah.addView(TextView(ctx).apply {
@@ -229,7 +229,9 @@ class QuranFragment : Fragment() {
                 })
             })
             addView(TextView(ctx).apply {
-                text = s.nama; textSize = 24f
+                text = s.nama; textSize = ReadingSettings.scaledArab(ctx, 24f)
+                typeface = ReadingSettings.typeface(ctx)
+                setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
                 setTextColor(ctx.color(R.color.text))
             })
         }
@@ -454,8 +456,9 @@ class SurahFragment : Fragment() {
                 headBox.clear()
                 val hero = ctx.heroCard()
                 hero.addView(TextView(ctx).apply {
-                    text = surah.nama; textSize = 38f; gravity = Gravity.CENTER
-                    setLineSpacing(0f, 1.38f); setTextColor(ctx.color(R.color.text))
+                    text = surah.nama; textSize = ReadingSettings.scaledArab(ctx, 38f); gravity = Gravity.CENTER
+                    typeface = ReadingSettings.typeface(ctx)
+                    setLineSpacing(0f, ReadingSettings.lineHeight(ctx)); setTextColor(ctx.color(R.color.text))
                 })
                 hero.addView(TextView(ctx).apply {
                     text = surah.latin; textSize = 21f; gravity = Gravity.CENTER
@@ -488,73 +491,18 @@ class SurahFragment : Fragment() {
                             .apply { topMargin = ctx.dp(12) }
                     }
                 )
-                // Pengaturan baca global (berlaku semua surat)
+                // Pengaturan visual Arab global (semua fitur)
                 headBox.addView(
                     my.id.nurqalam.app.presentation.components.NoorButton(
-                        ctx, "Aa  Pengaturan Baca",
+                        ctx, "Aa  Pengaturan Visual Arab",
                         my.id.nurqalam.app.presentation.components.NoorButtonStyle.TONAL
                     ) {
-                        var arab = ReadingSettings.arabSize(ctx).toInt()
-                        var latin = ReadingSettings.latinSize(ctx).toInt()
-                        var arti = ReadingSettings.artiSize(ctx).toInt()
-                        var latinOn = ReadingSettings.showLatin(ctx)
-                        var artiOn = ReadingSettings.showArti(ctx)
-                        var tajwidOn = ReadingSettings.tajwid(ctx)
-                        val preview = ctx.arabText(
-                            "بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ", arab.toFloat())
-                        fun refreshPreview() {
-                            preview.textSize = arab.toFloat()
-                            preview.text = if (tajwidOn)
-                                ReadingSettings.tajwidColorize(ctx,
-                                    "بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ")
-                            else "بِسْمِ ٱللَّهِ ٱلرَّحْمَـٰنِ ٱلرَّحِيمِ"
+                        ReadingSettings.showSheet(ctx, "Al-Qur'an") {
+                            parentFragmentManager.beginTransaction()
+                                .replace(R.id.container,
+                                    SurahFragment.newInstance(nomor, startAyat))
+                                .commit()
                         }
-                        refreshPreview()
-                        fun rowLabel(t: String) = TextView(ctx).apply {
-                            text = t; textSize = 14.5f
-                            setTextColor(ctx.color(R.color.text))
-                            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-                        }
-                        fun switchRow(label: String, init: Boolean,
-                                      on: (Boolean) -> Unit) =
-                            LinearLayout(ctx).apply {
-                                orientation = LinearLayout.HORIZONTAL
-                                gravity = Gravity.CENTER_VERTICAL
-                                setPadding(0, ctx.dp(8), 0, ctx.dp(8))
-                                addView(rowLabel(label))
-                                addView(my.id.nurqalam.app.presentation
-                                    .components.NoorSwitch(ctx, init) {
-                                        on(it); refreshPreview()
-                                    })
-                            }
-                        my.id.nurqalam.app.presentation.components
-                            .NoorSheet(ctx, "Pengaturan Baca",
-                                "Berlaku sama di semua surat.")
-                            .add(preview)
-                            .add(my.id.nurqalam.app.presentation.components.NoorSlider(ctx, "Ukuran huruf Arab", arab, 22, 42) { arab = it; refreshPreview() })
-                            .add(my.id.nurqalam.app.presentation.components.NoorSlider(ctx, "Ukuran latin", latin, 11, 22) { latin = it })
-                            .add(my.id.nurqalam.app.presentation.components.NoorSlider(ctx, "Ukuran terjemahan", arti, 11, 22) { arti = it })
-                            .add(switchRow("Tampilkan latin", latinOn) { latinOn = it })
-                            .add(switchRow("Tampilkan terjemahan", artiOn) { artiOn = it })
-                            .add(switchRow("Warna tajwid", tajwidOn) { tajwidOn = it })
-                            .add(TextView(ctx).apply {
-                                text = "Hijau ghunnah • merah qalqalah • " +
-                                    "emas mad • biru tanda waqaf"
-                                textSize = 12.5f
-                                setTextColor(ctx.color(R.color.muted))
-                                setPadding(0, ctx.dp(6), 0, ctx.dp(14))
-                            })
-                            .primary("Terapkan ke Semua Surat") {
-                                ReadingSettings.save(ctx, arab.toFloat(),
-                                    latin.toFloat(), arti.toFloat(),
-                                    latinOn, artiOn, tajwidOn)
-                                parentFragmentManager.beginTransaction()
-                                    .replace(R.id.container,
-                                        SurahFragment.newInstance(nomor, startAyat))
-                                    .commit()
-                            }
-                            .tonal("Batal")
-                            .show()
                     }.apply {
                         layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(52))
                             .apply { topMargin = ctx.dp(12); bottomMargin = ctx.dp(16) }
@@ -910,20 +858,17 @@ class SurahFragment : Fragment() {
                             }
                         })
                     })
-                    card.addView(ctx.arabText(a.arab, arabSize).apply {
-                        if (tajwid)
-                            text = ReadingSettings.tajwidColorize(ctx, a.arab)
-                    })
+                    card.addView(ctx.arabText(a.arab, 29f))
                     card.addView(ctx.ornament())
                     if (showLatin) card.addView(TextView(ctx).apply {
                         text = a.latin; textSize = latinSize
-                        setLineSpacing(0f, 1.38f)
+                        setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
                         typeface = Typeface.create("sans-serif", Typeface.ITALIC)
                         setTextColor(ctx.color(R.color.accent))
                     })
                     if (showArti) card.addView(TextView(ctx).apply {
                         text = a.arti; textSize = artiSize
-                        setLineSpacing(0f, 1.38f)
+                        setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
                         setTextColor(ctx.color(R.color.muted))
                         layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(6) }
                     })
@@ -1008,26 +953,40 @@ class TafsirFragment : Fragment() {
         val hero = ctx.heroCard()
         hero.transitionName = "tafsir_ayat"
         hero.addView(ctx.eyebrow("Tafsir Kemenag • $latin $surah:$ayat"))
-        hero.addView(ctx.arabText(arab, ReadingSettings.arabSize(ctx)).apply {
-            if (ReadingSettings.tajwid(ctx))
-                text = ReadingSettings.tajwidColorize(ctx, arab)
+        hero.addView(ctx.arabText(arab, 29f).apply {
             layoutParams = LinearLayout.LayoutParams(-1, -2)
                 .apply { topMargin = ctx.dp(14) }
         })
-        if (latinTeks.isNotBlank()) hero.addView(TextView(ctx).apply {
-            text = latinTeks; textSize = 14.5f; setLineSpacing(0f, 1.38f)
+        if (latinTeks.isNotBlank() && ReadingSettings.showLatin(ctx))
+            hero.addView(TextView(ctx).apply {
+            text = latinTeks; textSize = ReadingSettings.latinSize(ctx)
+            setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
             typeface = Typeface.create("sans-serif", Typeface.ITALIC)
             setTextColor(ctx.color(R.color.accent))
             layoutParams = LinearLayout.LayoutParams(-1, -2)
                 .apply { topMargin = ctx.dp(16) }
         })
-        if (arti.isNotBlank()) hero.addView(TextView(ctx).apply {
-            text = arti; textSize = 15.5f; setLineSpacing(0f, 1.38f)
+        if (arti.isNotBlank() && ReadingSettings.showArti(ctx))
+            hero.addView(TextView(ctx).apply {
+            text = arti; textSize = ReadingSettings.scaledArti(ctx, 15.5f)
+            setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
             setTextColor(ctx.color(R.color.text))
             layoutParams = LinearLayout.LayoutParams(-1, -2)
                 .apply { topMargin = ctx.dp(10) }
         })
         root.addView(hero)
+        root.addView(NoorButton(ctx, "Aa  Pengaturan Visual Arab",
+            NoorButtonStyle.TONAL) {
+            ReadingSettings.showSheet(ctx, "tafsir", arab, latinTeks, arti) {
+                parentFragmentManager.beginTransaction()
+                    .replace(R.id.container, newInstance(
+                        surah, ayat, total, latin, arab, latinTeks, arti))
+                    .commit()
+            }
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(50))
+                .apply { topMargin = ctx.dp(12); bottomMargin = ctx.dp(12) }
+        })
 
         val card = ctx.card()
         card.inner.setPadding(ctx.dp(22), ctx.dp(22), ctx.dp(22), ctx.dp(22))
@@ -1055,8 +1014,9 @@ class TafsirFragment : Fragment() {
                     .map { it.trim() }.filter { it.isNotBlank() }
                     .forEachIndexed { pi, p ->
                         isiBox.addView(TextView(ctx).apply {
-                            text = p; textSize = 16.5f
-                            setLineSpacing(0f, 1.38f)
+                            text = p
+                            textSize = ReadingSettings.scaledArti(ctx, 16.5f)
+                            setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
                             if (android.os.Build.VERSION.SDK_INT >= 29)
                                 justificationMode = android.graphics.text
                                     .LineBreaker.JUSTIFICATION_MODE_INTER_WORD
