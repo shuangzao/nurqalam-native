@@ -40,20 +40,16 @@ class QuranFragment : Fragment() {
         val root = view.findViewById<LinearLayout>(R.id.root)
         val ctx = requireContext(); val act = requireActivity() as MainActivity
 
-        root.addView(android.widget.ImageView(ctx).apply {
-            setImageResource(R.drawable.hero_isya); scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
-            alpha = 0.85f
-            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(170)).apply { bottomMargin = ctx.dp(14) }
-        })
-        root.addView(ctx.aaHeaderRow {
-            ReadingSettings.showSheet(ctx, "Al-Qur'an") {
-                (activity as? MainActivity)?.refreshFragment(
-                    this@QuranFragment, QuranFragment())
+        root.addView(ctx.sceneHeader(
+            R.drawable.scene_mosque, "Al-Qur'anul Karim", "Al-Qur'an",
+            "114 surah • Arab, latin & terjemahan", serifTitle = false,
+            pillText = "Kemenag", heightDp = 292,
+            topBar = ctx.aaHeaderRow {
+                ReadingSettings.showSheet(ctx, "Al-Qur'an") {
+                    (activity as? MainActivity)?.refreshFragment(
+                        this@QuranFragment, QuranFragment())
+                }
             }
-        })
-        root.addView(ctx.pageHeader(
-            "Al-Qur'anul Karim", "Al-Qur'an",
-            "114 surah • Arab, latin & terjemahan Kemenag", R.drawable.ic3d2_quran
         ))
 
         // Basmalah ornament card
@@ -63,6 +59,7 @@ class QuranFragment : Fragment() {
             textSize = ReadingSettings.scaledArab(ctx, 30f); gravity = Gravity.CENTER; typeface = ReadingSettings.typeface(ctx); setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
             setTextColor(ctx.color(R.color.text))
         })
+        basmalah.addView(ctx.ornament())
         basmalah.addView(TextView(ctx).apply {
             text = "Dengan nama Allah Yang Maha Pengasih, Maha Penyayang"
             textSize = 13f; gravity = Gravity.CENTER
@@ -107,12 +104,15 @@ class QuranFragment : Fragment() {
                     })
                 })
                 lanjut.addView(TextView(ctx).apply {
-                    text = "Ayat $sa"; textSize = 12f
+                    text = "Ayat $sa  ›"; textSize = 12.5f
                     fontFeatureSettings = "tnum"
                     typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                    setTextColor(ctx.color(R.color.accent))
-                    setBackgroundResource(R.drawable.bg_chip_pill)
-                    setPadding(ctx.dp(12), ctx.dp(6), ctx.dp(12), ctx.dp(6))
+                    setTextColor(ctx.color(R.color.on_accent))
+                    background = android.graphics.drawable.GradientDrawable(
+                        android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                        intArrayOf(0xFFF6DC9A.toInt(), 0xFFE8C476.toInt(), 0xFFC99B3F.toInt())
+                    ).apply { cornerRadius = ctx.dp(999).toFloat() }
+                    setPadding(ctx.dp(14), ctx.dp(8), ctx.dp(14), ctx.dp(8))
                 })
                 lanjut.addView(ImageView(ctx).apply {
                     setImageResource(R.drawable.ic_lucide_chevron_right)
@@ -128,7 +128,7 @@ class QuranFragment : Fragment() {
         // Search pill + cari ayat
         val search = NoorSearchField(ctx, "Cari surah…")
         root.addView(search)
-        root.addView(ctx.tonalButton("Cari Ayat dari Kata Kunci") { act.push(CariAyatFragment()) })
+        root.addView(ctx.goldButton("Cari Ayat dari Kata Kunci") { act.push(CariAyatFragment()) })
 
         // Juz: horizontal scroll chips
         root.addView(ctx.sectionHeader("Per Juz", "Ketuk untuk lompat ke awal juz"))
