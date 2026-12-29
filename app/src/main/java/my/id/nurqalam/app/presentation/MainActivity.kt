@@ -277,11 +277,13 @@ class MainActivity : AppCompatActivity() {
         val target = if (cached == null ||
             (index in visitedTabs && cached !in supportFragmentManager.fragments))
             tabs[index].make().also { tabCache[index] = it } else cached
+        // Tanpa custom animation pada hide/show tab: SpecialEffects
+        // AndroidX bisa menahan view tab tujuan invisible/alpha saat
+        // animasi tidak berjalan sempurna di HP low-end (klik nav
+        // tidak pindah halaman). Switch tab instan ala Threads;
+        // indikator + ikon tetap beranimasi.
         val tx = supportFragmentManager.beginTransaction()
             .setReorderingAllowed(true)
-            .setCustomAnimations(
-                if (forward) R.anim.slide_in_right else R.anim.slide_in_left,
-                android.R.anim.fade_out)
         // Sembunyikan SEMUA fragment lain yang added, bukan hanya
         // currentFragment: tracking bisa desync dan halaman lama yang
         // masih terlihat menutupi tab tujuan (klik nav tidak berubah).
@@ -293,8 +295,11 @@ class MainActivity : AppCompatActivity() {
         tx.commitNow()
         // Verifikasi hasil: target harus benar-benar terlihat di depan.
         target.view?.apply {
+            clearAnimation()
+            animate().cancel()
             visibility = View.VISIBLE
-            if (alpha < 1f) alpha = 1f
+            alpha = 1f
+            translationX = 0f; translationY = 0f
             bringToFront()
         }
         // selected hanya pindah setelah transaksi berhasil, supaya
