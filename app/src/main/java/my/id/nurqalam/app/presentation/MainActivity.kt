@@ -95,6 +95,18 @@ class MainActivity : AppCompatActivity() {
         binding.root.postDelayed({ Updater.check(this, manual = false) }, 2500)
         binding.root.postDelayed({ maybeShowAssetsPopup() }, 3000)
         binding.root.postDelayed({ my.id.nurqalam.app.NurQalamApp.checkCrash(this) }, 1200)
+        // Clarity: masking strict di sisi app — seluruh root view dimask,
+        // input/chat pribadi tidak terekam. Init ditunda + runCatching
+        // supaya SDK analitik tidak pernah memblokir/menjatuhkan startup.
+        binding.root.postDelayed({
+            runCatching {
+                com.microsoft.clarity.Clarity.initialize(
+                    this,
+                    com.microsoft.clarity.models.ClarityConfig("100juwj7ek4")
+                )
+                com.microsoft.clarity.Clarity.maskView(binding.root)
+            }
+        }, 5000)
         // Prewarm parse/index konten + Qur'an/hadits offline saat idle,
         // supaya buka fitur data besar tidak lag di main thread.
         binding.root.postDelayed({

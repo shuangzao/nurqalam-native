@@ -8,7 +8,7 @@ android {
     compileSdk = 35
     defaultConfig {
         applicationId = "my.id.nurqalam.app"
-        minSdk = 26; targetSdk = 35; versionCode = 44; versionName = "2.5.8"
+        minSdk = 26; targetSdk = 35; versionCode = 45; versionName = "2.5.9"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
     }
@@ -30,6 +30,7 @@ android {
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { viewBinding = true; buildConfig = true }
+    testOptions { unitTests { isIncludeAndroidResources = true } }
     splits { abi { isEnable = false } }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
 }
@@ -43,7 +44,11 @@ dependencies {
     implementation(libs.retrofit); implementation(libs.retrofit.gson); implementation(libs.coil)
     implementation(libs.okhttp)
     implementation(libs.androidx.media)
+    implementation(libs.sentry.android.core)
+    implementation(libs.clarity)
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.androidx.test.runner)
