@@ -1,12 +1,7 @@
 package my.id.nurqalam.app.presentation
 
-import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.LinearGradient
 import android.graphics.Paint
-import android.graphics.Path
-import android.graphics.RectF
-import android.graphics.Shader
 import android.graphics.Typeface
 import android.os.Bundle
 import android.view.Gravity
@@ -50,13 +45,23 @@ class RadioPlayerFragment : Fragment() {
     ): View {
         val ctx = requireContext()
         val act = requireActivity() as MainActivity
-        act.setBottomNavVisible(false)
+        act.setBottomNavVisible(false, instant = true)
+        postponeEnterTransition()
 
         val root = FrameLayout(ctx).apply {
             transitionName = "radio_player"
             setBackgroundColor(Color.rgb(5, 18, 13))
         }
-        root.addView(MosqueNightView(ctx), FrameLayout.LayoutParams(-1, -1))
+        root.addView(ImageView(ctx).apply {
+            setImageResource(R.drawable.bg_radio_player)
+            scaleType = ImageView.ScaleType.CENTER_CROP
+        }, FrameLayout.LayoutParams(-1, -1))
+        root.addView(View(ctx).apply {
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(0x8C04120D.toInt(), 0x4004120D, 0xE604120D.toInt())
+            )
+        }, FrameLayout.LayoutParams(-1, -1))
 
         val content = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
@@ -64,12 +69,23 @@ class RadioPlayerFragment : Fragment() {
             layoutParams = FrameLayout.LayoutParams(-1, -1)
         }
         root.addView(content)
+        root.viewTreeObserver.addOnPreDrawListener(
+            object : android.view.ViewTreeObserver.OnPreDrawListener {
+                override fun onPreDraw(): Boolean {
+                    root.viewTreeObserver.removeOnPreDrawListener(this)
+                    startPostponedEnterTransition()
+                    return true
+                }
+            })
 
         fun circleBtn(icon: Int, desc: String, size: Int = 46,
                       gold: Boolean = false, onTap: () -> Unit): FrameLayout =
             FrameLayout(ctx).apply {
-                background = if (gold) ctx.noorBg(R.color.accent, 999)
-                    else ctx.noorBg(R.color.surface, 999, R.color.hairline)
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setColor(ctx.color(if (gold) R.color.accent else R.color.surface))
+                    if (!gold) setStroke(maxOf(1, ctx.dp(1) / 2), ctx.color(R.color.hairline))
+                }
                 alpha = if (gold) 1f else 0.92f
                 isClickable = true; isFocusable = true; pressScale()
                 contentDescription = desc
@@ -177,38 +193,37 @@ class RadioPlayerFragment : Fragment() {
         }
         content.addView(meta)
 
-        // Qari + equalizer kecil
-        val qariRow = LinearLayout(ctx).apply {
+        // Qari, lalu equalizer di area sendiri (tidak overlap apa pun)
+        content.addView(TextView(ctx).apply {
+            text = "Mishary Rashid Al-Afasi"; textSize = 14f; gravity = Gravity.CENTER
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(ctx.color(R.color.text))
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(14) }
+        })
+        val eqRow = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
-                topMargin = ctx.dp(14)
+            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(20)).apply {
+                topMargin = ctx.dp(8)
             }
         }
         val eqBars = (0 until 5).map {
             View(ctx).apply {
                 background = ctx.noorBg(R.color.accent, 999)
                 layoutParams = LinearLayout.LayoutParams(ctx.dp(3), ctx.dp(16)).apply {
-                    rightMargin = ctx.dp(3)
+                    leftMargin = ctx.dp(2); rightMargin = ctx.dp(2)
+                    gravity = Gravity.BOTTOM
                 }
                 scaleY = 0.3f; pivotY = ctx.dp(16).toFloat()
-            }.also { qariRow.addView(it) }
+            }.also { eqRow.addView(it) }
         }
-        qariRow.addView(TextView(ctx).apply {
-            text = "Mishary Rashid Al-Afasi"; textSize = 14f
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setTextColor(ctx.color(R.color.text))
-            layoutParams = LinearLayout.LayoutParams(-2, -2).apply {
-                leftMargin = ctx.dp(8)
-            }
-        })
-        content.addView(qariRow)
+        content.addView(eqRow)
 
         val ayatStatus = TextView(ctx).apply {
             textSize = 13f; gravity = Gravity.CENTER
             setTextColor(ctx.color(R.color.accent))
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
-                topMargin = ctx.dp(18)
+                topMargin = ctx.dp(12)
             }
         }
         content.addView(ayatStatus)
@@ -253,75 +268,69 @@ class RadioPlayerFragment : Fragment() {
         timeRow.addView(elapsed); timeRow.addView(remaining)
         content.addView(timeRow)
 
-        // Kontrol: repeat / prev / play-pause / next / stop
+        // Kontrol simetris: 5 kolom sama lebar, area tombol sama tinggi
+        // (pusat tombol sejajar), label di bawah ikon, tengah persis.
         val controls = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
-                topMargin = ctx.dp(16)
+                topMargin = ctx.dp(14)
             }
         }
-        lateinit var repeatIcon: ImageView
-        lateinit var repeatLabelView: TextView
-        val repeatWrap = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
-            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-            val btn = circleBtn(R.drawable.ic_lucide_repeat, "Mode ulang", 48) {
-                RadioService.send(ctx, RadioService.ACTION_REPEAT)
-            }
-            repeatIcon = btn.getChildAt(0) as ImageView
-            addView(btn)
-            repeatLabelView = TextView(ctx).apply {
-                textSize = 10.5f; gravity = Gravity.CENTER
+        fun controlColumn(btn: FrameLayout, label: String): Pair<LinearLayout, TextView> {
+            val labelView = TextView(ctx).apply {
+                text = label; textSize = 10.5f; gravity = Gravity.CENTER
+                maxLines = 1; includeFontPadding = false
                 setTextColor(ctx.color(R.color.muted))
-                layoutParams = LinearLayout.LayoutParams(-2, -2).apply {
-                    topMargin = ctx.dp(4)
+                layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(14)).apply {
+                    topMargin = ctx.dp(6)
                 }
             }
-            addView(repeatLabelView)
+            val col = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+                addView(FrameLayout(ctx).apply {
+                    layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(76))
+                    addView(btn.apply {
+                        layoutParams = FrameLayout.LayoutParams(
+                            (layoutParams as LinearLayout.LayoutParams).width,
+                            (layoutParams as LinearLayout.LayoutParams).height,
+                            Gravity.CENTER
+                        )
+                    })
+                })
+                addView(labelView)
+            }
+            return col to labelView
         }
-        controls.addView(repeatWrap)
-        controls.addView(LinearLayout(ctx).apply {
-            gravity = Gravity.CENTER
-            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-            addView(circleBtn(R.drawable.ic_lucide_skip_back,
-                "Ayat sebelumnya", 56) {
+        lateinit var repeatIcon: ImageView
+        val repeatBtn = circleBtn(R.drawable.ic_lucide_repeat, "Mode ulang", 48) {
+            RadioService.send(ctx, RadioService.ACTION_REPEAT)
+        }
+        repeatIcon = repeatBtn.getChildAt(0) as ImageView
+        val (repeatCol, repeatLabelView) = controlColumn(repeatBtn, "Ulang mati")
+        controls.addView(repeatCol)
+        controls.addView(controlColumn(
+            circleBtn(R.drawable.ic_lucide_skip_back, "Ayat sebelumnya", 56) {
                 RadioService.send(ctx, RadioService.ACTION_PREV)
-            })
-        })
+            }, "Sebelumnya").first)
         lateinit var playBtn: FrameLayout
-        playBtn = circleBtn(R.drawable.ic_lucide_play, "Putar atau jeda", 78, gold = true) {
+        playBtn = circleBtn(R.drawable.ic_lucide_play, "Putar atau jeda", 72, gold = true) {
             if (RadioState.active) RadioService.send(ctx, RadioService.ACTION_TOGGLE)
             else RadioService.playSurah(ctx, shownNomor)
         }
         val playIcon = playBtn.getChildAt(0) as ImageView
-        controls.addView(LinearLayout(ctx).apply {
-            gravity = Gravity.CENTER
-            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-            addView(playBtn)
-        })
-        controls.addView(LinearLayout(ctx).apply {
-            gravity = Gravity.CENTER
-            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-            addView(circleBtn(R.drawable.ic_lucide_skip_forward,
-                "Ayat berikutnya", 56) {
+        val (playCol, playLabelView) = controlColumn(playBtn, "Putar")
+        controls.addView(playCol)
+        controls.addView(controlColumn(
+            circleBtn(R.drawable.ic_lucide_skip_forward, "Ayat berikutnya", 56) {
                 RadioService.send(ctx, RadioService.ACTION_NEXT)
-            })
-        })
-        controls.addView(LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
-            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-            addView(circleBtn(R.drawable.ic_lucide_square, "Berhenti", 48) {
+            }, "Berikutnya").first)
+        controls.addView(controlColumn(
+            circleBtn(R.drawable.ic_lucide_square, "Berhenti", 48) {
                 RadioService.send(ctx, RadioService.ACTION_STOP)
-            })
-            addView(TextView(ctx).apply {
-                text = "Berhenti"; textSize = 10.5f; gravity = Gravity.CENTER
-                setTextColor(ctx.color(R.color.muted))
-                layoutParams = LinearLayout.LayoutParams(-2, -2).apply {
-                    topMargin = ctx.dp(4)
-                }
-            })
-        })
+            }, "Berhenti").first)
         content.addView(controls)
 
         // Metadata awal bila belum ada yang diputar.
@@ -379,6 +388,7 @@ class RadioPlayerFragment : Fragment() {
                             android.view.animation.OvershootInterpolator(2f)).start()
                 }
                 repeatLabelView.text = repeatLabel(st.repeatMode)
+                playLabelView.text = if (st.playing) "Jeda" else "Putar"
                 repeatIcon.setColorFilter(ctx.color(
                     if (st.repeatMode == 0) R.color.muted else R.color.accent))
                 eqBars.forEachIndexed { i, bar ->
@@ -396,7 +406,10 @@ class RadioPlayerFragment : Fragment() {
     }
 
     override fun onDestroyView() {
-        (activity as? MainActivity)?.setBottomNavVisible(true)
+        // Nav muncul setelah return transition selesai agar container
+        // tidak menyusut di tengah animasi balik ke mini player.
+        val act = activity as? MainActivity
+        act?.window?.decorView?.postDelayed({ act.setBottomNavVisible(true) }, 380)
         super.onDestroyView()
     }
 
@@ -409,104 +422,5 @@ class RadioPlayerFragment : Fragment() {
     private fun formatTime(ms: Int): String {
         val total = (ms / 1000).coerceAtLeast(0)
         return "%d:%02d".format(total / 60, total % 60)
-    }
-}
-
-/** Latar malam masjid/minaret gambar sendiri (canvas), tanpa aset luar. */
-private class MosqueNightView(context: android.content.Context) : View(context) {
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-
-    override fun onDraw(canvas: Canvas) {
-        super.onDraw(canvas)
-        val w = width.toFloat(); val h = height.toFloat()
-        paint.shader = LinearGradient(0f, 0f, 0f, h,
-            intArrayOf(Color.rgb(4, 22, 16), Color.rgb(8, 42, 29),
-                Color.rgb(5, 18, 13)),
-            floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP)
-        paint.style = Paint.Style.FILL
-        canvas.drawRect(0f, 0f, w, h, paint)
-        paint.shader = null
-
-        // Bintang deterministik
-        paint.color = Color.argb(150, 247, 243, 234)
-        for (i in 0 until 70) {
-            val x = ((i * 137) % 1000) / 1000f * w
-            val y = ((i * 89) % 520) / 1000f * h
-            val r = if (i % 7 == 0) 2.2f else 1.2f
-            canvas.drawCircle(x, y, r, paint)
-        }
-        // Bulan sabit
-        paint.color = Color.rgb(214, 178, 94)
-        canvas.drawCircle(w * 0.82f, h * 0.13f, w * 0.045f, paint)
-        paint.color = Color.rgb(6, 30, 20)
-        canvas.drawCircle(w * 0.845f, h * 0.118f, w * 0.04f, paint)
-
-        // Lengkung mihrab tipis
-        paint.style = Paint.Style.STROKE
-        paint.strokeWidth = 1.4f
-        paint.color = Color.argb(70, 214, 178, 94)
-        val arch = Path().apply {
-            moveTo(w * 0.07f, h * 0.96f)
-            lineTo(w * 0.07f, h * 0.34f)
-            cubicTo(w * 0.07f, h * 0.16f, w * 0.30f, h * 0.10f, w * 0.5f, h * 0.045f)
-            cubicTo(w * 0.70f, h * 0.10f, w * 0.93f, h * 0.16f, w * 0.93f, h * 0.34f)
-            lineTo(w * 0.93f, h * 0.96f)
-        }
-        canvas.drawPath(arch, paint)
-
-        // Siluet masjid + dua minaret
-        paint.style = Paint.Style.FILL
-        paint.color = Color.argb(235, 3, 14, 10)
-        val base = h * 0.98f
-        val bodyTop = h * 0.78f
-        canvas.drawRect(w * 0.20f, bodyTop, w * 0.80f, base, paint)
-        // Kubah tengah
-        val dome = Path().apply {
-            moveTo(w * 0.31f, bodyTop)
-            cubicTo(w * 0.34f, h * 0.63f, w * 0.42f, h * 0.58f, w * 0.5f, h * 0.545f)
-            cubicTo(w * 0.58f, h * 0.58f, w * 0.66f, h * 0.63f, w * 0.69f, bodyTop)
-            close()
-        }
-        canvas.drawPath(dome, paint)
-        canvas.drawRect(w * 0.494f, h * 0.50f, w * 0.506f, h * 0.55f, paint)
-        canvas.drawCircle(w * 0.5f, h * 0.492f, w * 0.012f, paint)
-        // Kubah kecil
-        listOf(0.26f, 0.74f).forEach { cx ->
-            val small = Path().apply {
-                moveTo(w * (cx - 0.055f), bodyTop)
-                cubicTo(w * (cx - 0.04f), h * 0.70f, w * (cx - 0.015f),
-                    h * 0.68f, w * cx, h * 0.655f)
-                cubicTo(w * (cx + 0.015f), h * 0.68f, w * (cx + 0.04f),
-                    h * 0.70f, w * (cx + 0.055f), bodyTop)
-                close()
-            }
-            canvas.drawPath(small, paint)
-        }
-        // Minaret
-        listOf(0.12f, 0.88f).forEach { cx ->
-            canvas.drawRect(w * (cx - 0.018f), h * 0.52f, w * (cx + 0.018f), base, paint)
-            canvas.drawRect(w * (cx - 0.034f), h * 0.60f, w * (cx + 0.034f), h * 0.625f, paint)
-            val spire = Path().apply {
-                moveTo(w * (cx - 0.032f), h * 0.52f)
-                lineTo(w * cx, h * 0.40f)
-                lineTo(w * (cx + 0.032f), h * 0.52f)
-                close()
-            }
-            canvas.drawPath(spire, paint)
-            canvas.drawCircle(w * cx, h * 0.392f, w * 0.009f, paint)
-        }
-        // Jendela lengkung menyala
-        paint.color = Color.argb(190, 214, 178, 94)
-        for (i in 0 until 5) {
-            val cx = w * (0.32f + i * 0.09f)
-            val win = RectF(cx - w * 0.016f, h * 0.84f, cx + w * 0.016f, h * 0.93f)
-            canvas.drawRoundRect(win, w * 0.016f, w * 0.016f, paint)
-        }
-        // Gradasi bawah agar kontrol terbaca
-        paint.shader = LinearGradient(0f, h * 0.55f, 0f, h,
-            intArrayOf(Color.TRANSPARENT, Color.argb(215, 4, 16, 11)),
-            null, Shader.TileMode.CLAMP)
-        canvas.drawRect(0f, h * 0.55f, w, h, paint)
-        paint.shader = null
     }
 }
