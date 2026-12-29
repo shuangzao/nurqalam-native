@@ -558,7 +558,7 @@ class HomePrayerArcView : View {
             fill.alpha = 90
             canvas.drawCircle(dx, dy, context.dp(5).toFloat(), fill)
             fill.alpha = 255
-            canvas.drawCircle(dx, dy, context.dp(2.6f).toFloat(), fill)
+            canvas.drawCircle(dx, dy, context.dp(3).toFloat() * 0.87f, fill)
         }
         if (phase.nightAlpha > 0.55f) {
             fill.color = 0xFFF2DFA7.toInt(); fill.alpha = 110
@@ -716,7 +716,7 @@ class HomeSilhouetteView : View {
         minaret(0.205f, 0.78f, 0xFF0B1424.toInt())
         minaret(0.795f, 0.78f, 0xFF0B1424.toInt())
         dome(0.30f, 0.40f, 0.045f, 0xFF0B1424.toInt())
-        dome(0.70f, 0.40f, 0xFF0B1424.toInt())
+        dome(0.70f, 0.40f, 0.045f, 0xFF0B1424.toInt())
 
         buildings(frontBuildings, 0xFF04070D.toInt())
 
