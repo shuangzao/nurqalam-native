@@ -48,6 +48,7 @@ class MainActivity : AppCompatActivity() {
     private var currentFragment: Fragment? = null
     private val tabCache = mutableMapOf<Int, Fragment>()
     private val visitedTabs = mutableSetOf<Int>()
+    private var lastTabClickMs = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         setTheme(R.style.Theme_NurQalam)
@@ -150,6 +151,21 @@ class MainActivity : AppCompatActivity() {
                 com.microsoft.clarity.Clarity.maskView(binding.root)
             }
         }, 15000)
+        // Prewarm fragment tab saat idle: inflate berat tersebar setelah
+        // startup, klik bottom nav tinggal show (tidak lag/crash).
+        tabs.indices.filter { it != selected }.forEachIndexed { n, idx ->
+            binding.root.postDelayed({
+                runCatching {
+                    if (supportFragmentManager.isStateSaved) return@runCatching
+                    if (supportFragmentManager.backStackEntryCount > 0) return@runCatching
+                    if (tabCache[idx] != null) return@runCatching
+                    val frag = tabs[idx].make()
+                    tabCache[idx] = frag
+                    supportFragmentManager.beginTransaction()
+                        .add(R.id.container, frag).hide(frag).commitNow()
+                }.onFailure { runCatching { io.sentry.Sentry.captureException(it) } }
+            }, 6000L + n * 1500L)
+        }
         // Prewarm parse/index konten + Qur'an/hadits offline saat idle,
         // supaya buka fitur data besar tidak lag di main thread.
         binding.root.postDelayed({
@@ -203,6 +219,21 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun selectTab(index: Int, force: Boolean = false) {
+        // Klik bottom nav beruntun saat transisi/inflate fragment berat
+        // membuat main thread menumpuk kerja -> lag lalu crash/ANR di HP
+        // low-end. Abaikan klik <400ms dari klik sebelumnya.
+        val nowMs = android.os.SystemClock.uptimeMillis()
+        if (!force && nowMs - lastTabClickMs < 400) return
+        lastTabClickMs = nowMs
+        try {
+            selectTabInner(index, force)
+        } catch (e: Throwable) {
+            runCatching { io.sentry.Sentry.captureException(e) }
+            runCatching { io.sentry.Sentry.flush(3000) }
+        }
+    }
+
+    private fun selectTabInner(index: Int, force: Boolean = false) {
         if (supportFragmentManager.isStateSaved) return
         // Selesaikan transaksi tertunda dulu: klik tab cepat tidak boleh
         // hide/show fragment yang belum added (force close).
@@ -229,13 +260,28 @@ class MainActivity : AppCompatActivity() {
             tabs[index].make().also { tabCache[index] = it } else cached
         visitedTabs += index
         val tx = supportFragmentManager.beginTransaction()
+            .setReorderingAllowed(true)
             .setCustomAnimations(
                 if (forward) R.anim.slide_in_right else R.anim.slide_in_left,
                 android.R.anim.fade_out)
-        currentFragment?.let { if (it !== target) tx.hide(it) }
-        if (target.isAdded) tx.show(target) else tx.add(R.id.container, target)
+        currentFragment?.let { if (it !== target && it.isAdded) tx.hide(it) }
+        if (target.isAdded) tx.show(target)
+        else { detachFragmentView(target); tx.add(R.id.container, target) }
         tx.commitNow()
         currentFragment = target
+    }
+
+
+    /**
+     * IllegalStateException "child already has a parent" (Sentry):
+     * instance fragment yang pernah di-remove (popBackStack/animasi
+     * keluar belum selesai) view-nya masih menempel di container lama.
+     * Lepaskan dulu sebelum fragment di-add lagi.
+     */
+    private fun detachFragmentView(f: Fragment) {
+        runCatching {
+            (f.view?.parent as? android.view.ViewGroup)?.removeView(f.view)
+        }
     }
 
     private fun paintNav() {
@@ -295,9 +341,11 @@ class MainActivity : AppCompatActivity() {
         if (supportFragmentManager.isStateSaved) return
         supportFragmentManager.executePendingTransactions()
         if (currentFragment != null && currentFragment !in supportFragmentManager.fragments) currentFragment = null
+        detachFragmentView(f)
         val tx = supportFragmentManager.beginTransaction()
+            .setReorderingAllowed(true)
             .setCustomAnimations(R.anim.slide_in_right, android.R.anim.fade_out)
-        currentFragment?.let { tx.hide(it) }
+        currentFragment?.let { if (it.isAdded) tx.hide(it) }
         tx.add(R.id.container, f).commit()
         currentFragment = f
     }
@@ -308,10 +356,12 @@ class MainActivity : AppCompatActivity() {
         val top = currentFragment
         if (top != null && top::class == f::class &&
             top.arguments?.toString() == f.arguments?.toString()) return
+        detachFragmentView(f)
         val tx = supportFragmentManager.beginTransaction()
+            .setReorderingAllowed(true)
             .setCustomAnimations(R.anim.slide_in_right, android.R.anim.fade_out,
                 android.R.anim.fade_in, R.anim.slide_out_right)
-        top?.let { tx.hide(it) }
+        top?.let { if (it.isAdded) tx.hide(it) }
         tx.add(R.id.container, f).addToBackStack(null).commit()
         currentFragment = f
     }
@@ -351,7 +401,8 @@ class MainActivity : AppCompatActivity() {
         val tx = supportFragmentManager.beginTransaction()
             .setReorderingAllowed(true)
             .addSharedElement(shared, name)
-        currentFragment?.let { tx.hide(it) }
+        detachFragmentView(f)
+        currentFragment?.let { if (it.isAdded) tx.hide(it) }
         tx.add(R.id.container, f).addToBackStack(null).commit()
         currentFragment = f
     }
