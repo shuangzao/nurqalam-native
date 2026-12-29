@@ -52,6 +52,32 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         setTheme(R.style.Theme_NurQalam)
         super.onCreate(savedInstanceState)
+        try {
+            createMain(savedInstanceState)
+        } catch (e: Throwable) {
+            // Startup tidak boleh force-close tanpa jejak: catat ke
+            // Sentry dan tampilkan layar aman, bukan proses mati.
+            runCatching { io.sentry.Sentry.captureException(e) }
+            runCatching { io.sentry.Sentry.flush(3000) }
+            showStartupFallback(e)
+        }
+    }
+
+    private fun showStartupFallback(e: Throwable) {
+        val tv = android.widget.TextView(this).apply {
+            text = "NurQalam gagal dibuka.\n\n" +
+                "Laporan error sudah dikirim. Tutup lalu buka lagi aplikasi.\n\n" +
+                (e.message ?: e.javaClass.simpleName)
+            setTextColor(0xFFF7F3EA.toInt())
+            setBackgroundColor(0xFF121212.toInt())
+            textSize = 16f
+            val pad = (24 * resources.displayMetrics.density).toInt()
+            setPadding(pad, pad, pad, pad)
+        }
+        setContentView(tv)
+    }
+
+    private fun createMain(savedInstanceState: Bundle?) {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
         selected = savedInstanceState?.getInt("tab", 0)?.coerceIn(0, tabs.lastIndex) ?: 0
@@ -95,18 +121,35 @@ class MainActivity : AppCompatActivity() {
         binding.root.postDelayed({ runCatching { Updater.check(this, manual = false) } }, 2500)
         binding.root.postDelayed({ runCatching { maybeShowAssetsPopup() } }, 3000)
         binding.root.postDelayed({ runCatching { my.id.nurqalam.app.NurQalamApp.checkCrash(this) } }, 1200)
+        // Ping diagnostik sekali per versi: membuktikan jalur Sentry
+        // hidup dari HP pengguna (event info, bukan crash).
+        binding.root.postDelayed({
+            runCatching {
+                val prefs = getSharedPreferences("nurqalam", MODE_PRIVATE)
+                val vc = packageManager.getPackageInfo(packageName, 0).longVersionCode
+                if (prefs.getLong("sentry_ping_vc", 0L) != vc) {
+                    prefs.edit().putLong("sentry_ping_vc", vc).apply()
+                    io.sentry.Sentry.captureMessage(
+                        "NurQalam startup OK v" +
+                            packageManager.getPackageInfo(packageName, 0).versionName,
+                        io.sentry.SentryLevel.INFO)
+                }
+            }
+        }, 2000)
         // Clarity: masking strict di sisi app — seluruh root view dimask,
         // input/chat pribadi tidak terekam. Init ditunda + runCatching
         // supaya SDK analitik tidak pernah memblokir/menjatuhkan startup.
         binding.root.postDelayed({
             runCatching {
+                val am = getSystemService(android.app.ActivityManager::class.java)
+                if (am?.isLowRamDevice == true) return@runCatching
                 com.microsoft.clarity.Clarity.initialize(
                     this,
                     com.microsoft.clarity.ClarityConfig("100juwj7ek4")
                 )
                 com.microsoft.clarity.Clarity.maskView(binding.root)
             }
-        }, 5000)
+        }, 15000)
         // Prewarm parse/index konten + Qur'an/hadits offline saat idle,
         // supaya buka fitur data besar tidak lag di main thread.
         binding.root.postDelayed({

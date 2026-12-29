@@ -56,6 +56,21 @@ import kotlin.math.sin
 class HomeFragment : Fragment() {
     override fun onCreateView(
         inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
+    ): View = try {
+        createHomeView(inflater, container)
+    } catch (e: Throwable) {
+        runCatching { io.sentry.Sentry.captureException(e) }
+        runCatching { io.sentry.Sentry.flush(3000) }
+        android.widget.TextView(requireContext()).apply {
+            text = "Beranda gagal dimuat. Laporan error sudah dikirim."
+            setTextColor(0xFFF7F3EA.toInt()); textSize = 16f
+            val pad = (24 * resources.displayMetrics.density).toInt()
+            setPadding(pad, pad, pad, pad)
+        }
+    }
+
+    private fun createHomeView(
+        inflater: LayoutInflater, container: ViewGroup?
     ): View {
         val view = inflater.inflate(R.layout.home_fragment, container, false)
         val ctx = requireContext()
