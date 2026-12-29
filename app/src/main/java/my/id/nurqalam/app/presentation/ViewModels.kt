@@ -54,6 +54,12 @@ class CariAyatViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             _state.value = try {
                 UiState.Success(withContext(Dispatchers.IO) {
+                    val repo = Repository(getApplication())
+                    if (repo.hasOfflineQuran()) {
+                        return@withContext repo.searchAyat(keyword).map {
+                            AyatHit(it.surah, it.ayat, it.nama, it.teks)
+                        }
+                    }
                     val url = java.net.URL("https://api.alquran.cloud/v1/search/" +
                         java.net.URLEncoder.encode(keyword, "UTF-8") + "/all/id.indonesian")
                     val raw = (url.openConnection() as java.net.HttpURLConnection).apply {

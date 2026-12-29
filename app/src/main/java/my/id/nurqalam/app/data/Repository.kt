@@ -102,8 +102,12 @@ class Repository @javax.inject.Inject constructor(
         // parse ulang tiap klik (penyebab lag parah).
         val stamp = quranFile.length() to quranFile.lastModified()
         cachedQuran?.let { if (cachedStamp == stamp) return it }
-        return JSONObject(quranFile.readText()).also {
-            cachedQuran = it; cachedStamp = stamp; cachedSurahs = null
+        return synchronized(parseLock) {
+            cachedQuran?.takeIf { cachedStamp == stamp }
+                ?: JSONObject(quranFile.readText()).also {
+                    cachedQuran = it; cachedStamp = stamp
+                    cachedSurahs = null; cachedAyat.clear(); cachedSearchIndex = null
+                }
         }
     }
 
@@ -175,12 +179,73 @@ class Repository @javax.inject.Inject constructor(
     fun hadithList(): List<HadithItem> {
         cachedHadith?.let { return it }
         if (!hasOfflineHadith()) downloadHadith { _, _ -> }
-        val arr = JSONObject(haditsFile.readText()).getJSONArray("hadits")
-        return (0 until arr.length()).map {
-            val o = arr.getJSONObject(it)
-            HadithItem(o.getString("kitab"), o.getInt("nomor"),
-                o.optString("arab"), o.optString("arti"))
-        }.also { cachedHadith = it }
+        return synchronized(parseLock) {
+            cachedHadith ?: run {
+                val arr = JSONObject(haditsFile.readText()).getJSONArray("hadits")
+                (0 until arr.length()).map {
+                    val o = arr.getJSONObject(it)
+                    HadithItem(o.getString("kitab"), o.getInt("nomor"),
+                        o.optString("arab"), o.optString("arti"))
+                }.also {
+                    cachedHadith = it
+                    cachedHadithIndex = it.map { h ->
+                        "${h.arti} ${h.kitab} ${h.nomor}".lowercase()
+                    }
+                }
+            }
+        }
+    }
+
+    fun hadithIndex(): List<String> {
+        hadithList()
+        return cachedHadithIndex ?: emptyList()
+    }
+
+    /** Prewarm parse/index data besar yang sudah offline; tidak mengunduh. */
+    fun prewarmData() {
+        runCatching { if (hasOfflineQuran()) { surahList(); searchIndex() } }
+        runCatching { if (hasOfflineHadith()) hadithList() }
+    }
+
+    data class AyatHitData(
+        val surah: Int, val ayat: Int, val nama: String, val teks: String,
+        val cari: String = ""
+    )
+
+    private fun searchIndex(): List<AyatHitData> {
+        cachedSearchIndex?.let { return it }
+        return synchronized(parseLock) {
+            cachedSearchIndex ?: run {
+                val arr = quranJson().getJSONArray("surah")
+                val out = ArrayList<AyatHitData>(6236)
+                for (i in 0 until arr.length()) {
+                    val o = arr.getJSONObject(i)
+                    val nomor = o.getInt("nomor")
+                    val nama = o.getString("namaLatin")
+                    val ayat = o.getJSONArray("ayat")
+                    for (j in 0 until ayat.length()) {
+                        val a = ayat.getJSONArray(j)
+                        out += AyatHitData(nomor, a.getInt(0), nama, a.getString(3),
+                            (nama + " " + a.getString(2) + " " + a.getString(3)).lowercase())
+                    }
+                }
+                out.also { cachedSearchIndex = it }
+            }
+        }
+    }
+
+    /** Cari ayat offline dari index memori, hasil dibatasi 50. */
+    fun searchAyat(keyword: String): List<AyatHitData> {
+        val q = keyword.trim().lowercase()
+        if (q.length < 2) return emptyList()
+        val out = ArrayList<AyatHitData>(50)
+        for (hit in searchIndex()) {
+            if (hit.cari.contains(q)) {
+                out += hit
+                if (out.size >= 50) break
+            }
+        }
+        return out
     }
 
     fun surahList(): List<Surah> {
@@ -196,6 +261,7 @@ class Repository @javax.inject.Inject constructor(
     }.getOrNull()
 
     fun ayatList(nomor: Int): Pair<Surah, List<Ayat>> {
+        synchronized(parseLock) { cachedAyat[nomor]?.let { return it } }
         val arr = quranJson().getJSONArray("surah")
         val o = (0 until arr.length()).map { arr.getJSONObject(it) }
             .first { it.getInt("nomor") == nomor }
@@ -205,7 +271,16 @@ class Repository @javax.inject.Inject constructor(
             Ayat(a.getInt(0), a.getString(1), a.getString(2), a.getString(3),
                 a.optString(4))
         }
-        return parseSurah(o) to ayat
+        return (parseSurah(o) to ayat).also {
+            synchronized(parseLock) {
+                cachedAyat[nomor] = it
+                while (cachedAyat.size > 4) {
+                    val first = cachedAyat.keys.firstOrNull() ?: break
+                    if (first == nomor) break
+                    cachedAyat.remove(first)
+                }
+            }
+        }
     }
 
     /**
@@ -213,6 +288,7 @@ class Repository @javax.inject.Inject constructor(
      * lalu cache offline di folder app-private.
      */
     fun tafsirAyat(surahNomor: Int, ayatNomor: Int): String {
+        cachedTafsir["$surahNomor:$ayatNomor"]?.let { return it }
         val file = java.io.File(assetsDir, "tafsir_$surahNomor.json")
         val raw = if (file.exists() && file.length() > 200) file.readText()
             else get("https://equran.id/api/v2/tafsir/$surahNomor")
@@ -221,7 +297,11 @@ class Repository @javax.inject.Inject constructor(
             .getJSONArray("tafsir")
         for (i in 0 until arr.length()) {
             val o = arr.getJSONObject(i)
-            if (o.optInt("ayat") == ayatNomor) return o.optString("teks")
+            if (o.optInt("ayat") == ayatNomor) {
+                return o.optString("teks").also {
+                    cachedTafsir["$surahNomor:$ayatNomor"] = it
+                }
+            }
         }
         return ""
     }
@@ -319,6 +399,11 @@ class Repository @javax.inject.Inject constructor(
         @Volatile private var cachedStamp: Pair<Long, Long>? = null
         @Volatile private var cachedSurahs: List<Surah>? = null
         @Volatile private var cachedHadith: List<HadithItem>? = null
+        @Volatile private var cachedHadithIndex: List<String>? = null
+        @Volatile private var cachedSearchIndex: List<AyatHitData>? = null
+        private val parseLock = Any()
+        private val cachedAyat = LinkedHashMap<Int, Pair<Surah, List<Ayat>>>()
+        private val cachedTafsir = java.util.concurrent.ConcurrentHashMap<String, String>()
         val ADHAN_CATALOG = listOf(
             AdhanItem("makkah", "Makkah — Masjidil Haram", false, 698),
             AdhanItem("mesir", "Mesir", false, 695),

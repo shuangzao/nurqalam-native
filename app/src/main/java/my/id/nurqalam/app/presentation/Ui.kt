@@ -5,6 +5,12 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.TextPaint
+import android.text.style.MetricAffectingSpan
+import android.text.style.RelativeSizeSpan
+import android.text.style.StyleSpan
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -82,6 +88,73 @@ fun Context.sub(text: String): TextView = TextView(this).apply {
 fun Context.bodyText(text: String, size: Float = 15f): TextView = TextView(this).apply {
     this.text = text; textSize = size; setLineSpacing(0f, 1.38f)
     setTextColor(color(R.color.text))
+}
+
+/** Span font Arab untuk potongan Arab/salawat di tengah teks Latin. */
+private class ContentArabicSpan(private val face: Typeface) : MetricAffectingSpan() {
+    override fun updateDrawState(p: TextPaint) { p.typeface = face }
+    override fun updateMeasureState(p: TextPaint) { p.typeface = face }
+}
+
+/** Rapikan teks konten: kapital awal, spasi tanda baca, tanpa marker "-". */
+fun normalizeContentText(raw: String): String {
+    var s = raw.replace(Regex("[ \\t]+"), " ")
+        .replace(Regex("\\s+([,.!?;:])"), "$1")
+        .trim().removePrefix("- ").removePrefix("• ").trim()
+    val first = s.indexOfFirst { it.isLetter() }
+    if (first >= 0 && s[first].isLowerCase()) {
+        s = s.substring(0, first) + s[first].uppercaseChar() + s.substring(first + 1)
+    }
+    return s
+}
+
+/**
+ * Pecah isi jadi paragraf ringkas (maks ±280 karakter), bukan per kalimat.
+ * Semicolon tidak lagi memotong kalimat jadi fragmen kecil.
+ */
+fun contentParagraphs(raw: String): List<String> {
+    val clean = normalizeContentText(raw)
+    val sentences = clean.split(Regex("(?<=[.!?])\\s+(?=[A-Z0-9\"“])"))
+        .map { it.trim() }.filter { it.isNotBlank() }
+    if (sentences.size <= 1) return listOf(clean)
+    val out = mutableListOf<String>()
+    var current = ""
+    for (sentence in sentences) {
+        current = when {
+            current.isBlank() -> sentence
+            current.length + sentence.length + 1 <= 280 -> "$current $sentence"
+            else -> { out += current; sentence }
+        }
+    }
+    if (current.isNotBlank()) out += current
+    return out
+}
+
+/** Teks konten bersih: Arab + ﷺ memakai Amiri dan sedikit lebih besar. */
+fun Context.contentText(raw: String, size: Float = 15.5f): TextView {
+    val clean = normalizeContentText(raw)
+    val styled = SpannableString(clean)
+    val arab = Regex(
+        "[\\u0600-\\u06FF\\u0750-\\u077F\\u08A0-\\u08FF" +
+            "\\uFB50-\\uFDFF\\uFE70-\\uFEFF]+(?:[\\s،؛؟]+[\\u0600-\\u06FF" +
+            "\\u0750-\\u077F\\u08A0-\\u08FF\\uFB50-\\uFDFF\\uFE70-\\uFEFF]+)*"
+    )
+    for (m in arab.findAll(clean)) {
+        val salawat = m.value.contains('ﷺ')
+        styled.setSpan(ContentArabicSpan(arabTypeface()), m.range.first,
+            m.range.last + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        styled.setSpan(RelativeSizeSpan(if (salawat) 1.45f else 1.22f),
+            m.range.first, m.range.last + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+    }
+    Regex("\\b(Artinya|Dalil|Catatan|Perhatian):").findAll(clean).forEach { m ->
+        styled.setSpan(StyleSpan(Typeface.BOLD), m.range.first,
+            m.range.last + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+    }
+    return TextView(this).apply {
+        text = styled; textSize = size; setLineSpacing(0f, 1.38f)
+        includeFontPadding = true
+        setTextColor(color(R.color.text))
+    }
 }
 
 /** Font Arab Amiri Quran terbundel: glyph Qur'ani lengkap, tidak ada

@@ -20,6 +20,7 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import my.id.nurqalam.app.data.NurQalamWidget
 import my.id.nurqalam.app.data.Repository
 import my.id.nurqalam.app.data.Updater
 import my.id.nurqalam.app.presentation.components.NoorButton
@@ -59,7 +60,10 @@ class MainActivity : AppCompatActivity() {
             ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         selected = savedInstanceState?.getInt("tab", 0)?.coerceIn(0, tabs.lastIndex) ?: 0
         buildBottomNav()
-        if (savedInstanceState == null) show(HomeFragment())
+        if (savedInstanceState == null) {
+            show(HomeFragment())
+            binding.root.post { handleWidgetIntent(intent) }
+        }
         onBackPressedDispatcher.addCallback(this,
             object : androidx.activity.OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() {
@@ -74,6 +78,29 @@ class MainActivity : AppCompatActivity() {
         binding.bottomBar.post { moveIndicator(selected, animate = false) }
         Updater.check(this, manual = false)
         binding.root.postDelayed({ maybeShowAssetsPopup() }, 900)
+        // Prewarm parse/index konten + Qur'an/hadits offline saat idle,
+        // supaya buka fitur data besar tidak lag di main thread.
+        binding.root.postDelayed({
+            lifecycleScope.launch(Dispatchers.IO) {
+                my.id.nurqalam.app.domain.Content.prewarm(this@MainActivity)
+                repo.prewarmData()
+            }
+        }, 1600)
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleWidgetIntent(intent)
+    }
+
+    private fun handleWidgetIntent(intent: android.content.Intent?) {
+        when (intent?.getStringExtra(NurQalamWidget.EXTRA_OPEN)) {
+            "quran" -> selectTab(1)
+            "kiblat" -> push(QiblaFragment())
+            "nura" -> push(AiChatFragment())
+        }
+        intent?.removeExtra(NurQalamWidget.EXTRA_OPEN)
     }
 
     private fun buildBottomNav() {

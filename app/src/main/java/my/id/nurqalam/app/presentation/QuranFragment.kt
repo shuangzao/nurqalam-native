@@ -16,6 +16,7 @@ import android.widget.TextView
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -44,7 +45,7 @@ class QuranFragment : Fragment() {
         val basmalah = ctx.heroCard()
         basmalah.addView(TextView(ctx).apply {
             text = "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ"
-            textSize = 30f; gravity = Gravity.CENTER; setLineSpacing(0f, 1.45f)
+            textSize = 30f; gravity = Gravity.CENTER; typeface = ctx.arabTypeface(); setLineSpacing(0f, 1.28f)
             setTextColor(ctx.color(R.color.text))
         })
         basmalah.addView(TextView(ctx).apply {
@@ -142,20 +143,42 @@ class QuranFragment : Fragment() {
         lifecycleScope.launch {
             try {
                 val surahs = withContext(Dispatchers.IO) { Repository(ctx).surahList() }
+                val indeks = withContext(Dispatchers.Default) {
+                    surahs.map { "${it.latin} ${it.arti} ${it.nama}".lowercase() }
+                }
+                var generasi = 0
                 fun render(filter: String) {
-                    listBox.clear()
-                    val shown = surahs.filter {
-                        it.latin.contains(filter, true) || it.arti.contains(filter, true)
+                    val gen = ++generasi
+                    lifecycleScope.launch {
+                        val shown = withContext(Dispatchers.Default) {
+                            val q = filter.trim().lowercase()
+                            if (q.isBlank()) surahs
+                            else surahs.indices.filter { indeks[it].contains(q) }
+                                .map { surahs[it] }
+                        }
+                        if (gen != generasi || !isAdded) return@launch
+                        listBox.clear()
+                        shown.forEachIndexed { i, s ->
+                            if (gen != generasi || !isAdded) return@launch
+                            if (i > 0) listBox.addView(ctx.hairline())
+                            listBox.addView(surahRow(s) {
+                                act.push(SurahFragment.newInstance(s.nomor, 1))
+                            })
+                            if (i % 16 == 15) delay(16)
+                        }
+                        if (shown.isEmpty()) listBox.addView(ctx.sub("Tidak ada surah cocok."))
                     }
-                    shown.forEachIndexed { i, s ->
-                        if (i > 0) listBox.addView(ctx.hairline())
-                        listBox.addView(surahRow(s) { act.push(SurahFragment.newInstance(s.nomor, 1)) })
-                    }
-                    if (shown.isEmpty()) listBox.addView(ctx.sub("Tidak ada surah cocok."))
                 }
                 render("")
+                var debounce: Job? = null
                 search.addTextChangedListener(object : TextWatcher {
-                    override fun afterTextChanged(e: Editable?) = render(e?.toString() ?: "")
+                    override fun afterTextChanged(e: Editable?) {
+                        debounce?.cancel()
+                        debounce = lifecycleScope.launch {
+                            delay(200)
+                            if (isAdded) render(e?.toString() ?: "")
+                        }
+                    }
                     override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
                     override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
                 })
@@ -316,15 +339,19 @@ class SurahFragment : Fragment() {
                     if (idx < 0) setProgress(0f)
                 }
 
+                var highlighted = -1
+                fun paintCard(i: Int, active: Boolean) {
+                    val card = cards.getOrNull(i) ?: return
+                    card.strokeColor = ctx.color(if (active) R.color.accent else R.color.hairline)
+                    card.strokeWidth = ctx.dp(if (active) 2 else 1)
+                    card.setCardBackgroundColor(
+                        ctx.color(if (active) R.color.accent_soft else R.color.surface))
+                }
                 fun highlight(index: Int, scrollTo: Boolean) {
-                    cards.forEachIndexed { i, cardOrNull ->
-                        val card = cardOrNull ?: return@forEachIndexed
-                        val active = i == index
-                        card.strokeColor = ctx.color(if (active) R.color.accent else R.color.hairline)
-                        card.strokeWidth = ctx.dp(if (active) 2 else 1)
-                        card.setCardBackgroundColor(
-                            ctx.color(if (active) R.color.accent_soft else R.color.surface)
-                        )
+                    if (highlighted != index) {
+                        paintCard(highlighted, false)
+                        paintCard(index, true)
+                        highlighted = index
                     }
                     if (scrollTo && index in cards.indices) {
                         val card = cards[index] ?: return
@@ -806,9 +833,15 @@ class SurahFragment : Fragment() {
                 val bookmarkSet = withContext(Dispatchers.IO) {
                     Repository(ctx).bookmarkKeys().toHashSet()
                 }
+                val arabSize = ReadingSettings.arabSize(ctx)
+                val latinSize = ReadingSettings.latinSize(ctx)
+                val artiSize = ReadingSettings.artiSize(ctx)
+                val showLatin = ReadingSettings.showLatin(ctx)
+                val showArti = ReadingSettings.showArti(ctx)
+                val tajwid = ReadingSettings.tajwid(ctx)
                 for ((index, a) in ayat.withIndex()) {
                     if (!isAdded) break
-                    if (index > 0 && index % 12 == 0) delay(16)
+                    if (index > 0 && index % 8 == 0) delay(16)
                     val card = ctx.card()
                     cards[index] = card
                     card.addView(LinearLayout(ctx).apply {
@@ -877,19 +910,19 @@ class SurahFragment : Fragment() {
                             }
                         })
                     })
-                    card.addView(ctx.arabText(a.arab, ReadingSettings.arabSize(ctx)).apply {
-                        if (ReadingSettings.tajwid(ctx))
+                    card.addView(ctx.arabText(a.arab, arabSize).apply {
+                        if (tajwid)
                             text = ReadingSettings.tajwidColorize(ctx, a.arab)
                     })
                     card.addView(ctx.ornament())
-                    if (ReadingSettings.showLatin(ctx)) card.addView(TextView(ctx).apply {
-                        text = a.latin; textSize = ReadingSettings.latinSize(ctx)
+                    if (showLatin) card.addView(TextView(ctx).apply {
+                        text = a.latin; textSize = latinSize
                         setLineSpacing(0f, 1.38f)
                         typeface = Typeface.create("sans-serif", Typeface.ITALIC)
                         setTextColor(ctx.color(R.color.accent))
                     })
-                    if (ReadingSettings.showArti(ctx)) card.addView(TextView(ctx).apply {
-                        text = a.arti; textSize = ReadingSettings.artiSize(ctx)
+                    if (showArti) card.addView(TextView(ctx).apply {
+                        text = a.arti; textSize = artiSize
                         setLineSpacing(0f, 1.38f)
                         setTextColor(ctx.color(R.color.muted))
                         layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(6) }
@@ -976,20 +1009,20 @@ class TafsirFragment : Fragment() {
         hero.transitionName = "tafsir_ayat"
         hero.addView(ctx.eyebrow("Tafsir Kemenag • $latin $surah:$ayat"))
         hero.addView(ctx.arabText(arab, ReadingSettings.arabSize(ctx)).apply {
-            if (ReadingSettings.tajwid(ctx))
+            if (tajwid)
                 text = ReadingSettings.tajwidColorize(ctx, arab)
             layoutParams = LinearLayout.LayoutParams(-1, -2)
                 .apply { topMargin = ctx.dp(14) }
         })
         if (latinTeks.isNotBlank()) hero.addView(TextView(ctx).apply {
-            text = latinTeks; textSize = 14.5f; setLineSpacing(0f, 1.45f)
+            text = latinTeks; textSize = 14.5f; setLineSpacing(0f, 1.38f)
             typeface = Typeface.create("sans-serif", Typeface.ITALIC)
             setTextColor(ctx.color(R.color.accent))
             layoutParams = LinearLayout.LayoutParams(-1, -2)
                 .apply { topMargin = ctx.dp(16) }
         })
         if (arti.isNotBlank()) hero.addView(TextView(ctx).apply {
-            text = arti; textSize = 15.5f; setLineSpacing(0f, 1.45f)
+            text = arti; textSize = 15.5f; setLineSpacing(0f, 1.38f)
             setTextColor(ctx.color(R.color.text))
             layoutParams = LinearLayout.LayoutParams(-1, -2)
                 .apply { topMargin = ctx.dp(10) }
@@ -1023,7 +1056,7 @@ class TafsirFragment : Fragment() {
                     .forEachIndexed { pi, p ->
                         isiBox.addView(TextView(ctx).apply {
                             text = p; textSize = 16.5f
-                            setLineSpacing(0f, 1.45f)
+                            setLineSpacing(0f, 1.38f)
                             if (android.os.Build.VERSION.SDK_INT >= 29)
                                 justificationMode = android.graphics.text
                                     .LineBreaker.JUSTIFICATION_MODE_INTER_WORD

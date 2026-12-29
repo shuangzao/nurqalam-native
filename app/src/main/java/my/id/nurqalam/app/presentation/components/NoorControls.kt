@@ -66,14 +66,14 @@ class NoorButton(
         )
         isClickable = true; isFocusable = true; pressScale()
         minimumHeight = ctx.dp(54)
-        setPadding(ctx.dp(20), 0, ctx.dp(20), 0) // teks center vertikal persis
+        setPadding(ctx.dp(14), 0, ctx.dp(14), 0) // teks center vertikal persis
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
             bottomMargin = ctx.dp(10)
         }
         labelView.apply {
-            text = label; textSize = 15f; gravity = Gravity.CENTER
+            text = label; textSize = 14.5f; gravity = Gravity.CENTER
             includeFontPadding = false
-            maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END
+            maxLines = 1; isSingleLine = true; ellipsize = android.text.TextUtils.TruncateAt.END
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             setTextColor(ctx.color(fg))
             layoutParams = LayoutParams(-1, -1, Gravity.CENTER)

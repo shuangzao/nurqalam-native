@@ -18,6 +18,8 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import my.id.nurqalam.app.R
@@ -114,7 +116,19 @@ class LibraryFragment : Fragment() {
         val box = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
         root.addView(box)
 
+        var guidesCache: List<Guide>? = null
+        var renderJob: Job? = null
         fun render(filter: String) {
+            val guides = guidesCache ?: run {
+                box.clear(); repeat(4) { box.addView(ctx.skeleton(90)) }
+                act.loading(true)
+                lifecycleScope.launch {
+                    guidesCache = withContext(Dispatchers.IO) { Content.guides(ctx) }
+                    act.loading(false)
+                    if (isAdded) render(filter)
+                }
+                return
+            }
             box.clear()
             fun match(s: String) = filter.isBlank() || s.contains(filter, true)
             data class Item(val icon: Int, val label: String, val keys: String, val open: () -> Unit)
@@ -156,7 +170,7 @@ class LibraryFragment : Fragment() {
                     box.addView(ctx.featureGrid(shown.map { Feature(it.icon, it.label, it.open) }))
                 }
             }
-            Content.guides(ctx)
+            guides
                 .filter { Repository(ctx).ramadhanVisible() || it.id != "itikaf" }
                 .groupBy { it.kategori }.forEach { (kategori, guides) ->
                 val shown = guides.filter { match(it.judul + " " + it.desc) }
@@ -170,7 +184,13 @@ class LibraryFragment : Fragment() {
             if (box.childCount == 0) box.addView(ctx.sub("Tidak ada fitur cocok."))
         }
         render("")
-        search.onTextChanged = { render(it) }
+        search.onTextChanged = { teks ->
+            renderJob?.cancel()
+            renderJob = lifecycleScope.launch {
+                delay(200)
+                if (isAdded) render(teks)
+            }
+        }
         return view
     }
     private fun iconFor(g: Guide): Int = guideIcon(g)
@@ -240,8 +260,8 @@ class GuideFragment : Fragment() {
                 snack("Ukuran huruf ${fontSp.toInt()}sp")
             }
         }
-        kontrol.addView(fontBtn("A− Kecilkan", -1f))
-        kontrol.addView(fontBtn("A+ Besarkan", 1f))
+        kontrol.addView(fontBtn("A−", -1f))
+        kontrol.addView(fontBtn("A+", 1f))
         kontrol.addView(NoorButton(ctx, "Bagikan", NoorButtonStyle.TONAL).apply {
             layoutParams = LinearLayout.LayoutParams(0, ctx.dp(46), 1f)
                 .apply { bottomMargin = 0 }
@@ -273,6 +293,7 @@ class GuideFragment : Fragment() {
         val sectionViews = mutableListOf<View>()
         val sectionBodies = mutableListOf<View>()
         val sectionChevrons = mutableListOf<ImageView>()
+        val bodyBuilders = mutableListOf<() -> Unit>()
         lateinit var focusSection: (Int) -> Unit
         // Daftar isi chips, ketuk lompat ke bagian
         root.addView(ctx.sectionHeader("Daftar Isi"))
@@ -347,28 +368,16 @@ class GuideFragment : Fragment() {
                 }
             }
             card.addView(header)
-            // Isi dipecah jadi poin-poin enak dibaca, bukan satu paragraf
-            val poin = isiBagian(paragraf)
-                .split(Regex("(?<=\\.)\\s+|;\\s+"))
-                .map { it.trim() }.filter { it.isNotBlank() }
-            poin.forEach { p ->
-                val rowPoin = LinearLayout(ctx).apply {
-                    orientation = LinearLayout.HORIZONTAL
+            var bodyBuilt = false
+            val buildBody = {
+                if (!bodyBuilt) {
+                    bodyBuilt = true
+                    // Paragraf ringkas bersih, tanpa strip/bullet kuning.
+                    contentParagraphs(isiBagian(paragraf)).forEachIndexed { pi, p ->
+                body.addView(ctx.contentText(p, fontSp).apply {
                     layoutParams = LinearLayout.LayoutParams(-1, -2)
-                        .apply { topMargin = ctx.dp(12) }
-                    addView(View(ctx).apply {
-                        setBackgroundResource(R.drawable.bg_nav_indicator)
-                        layoutParams = LinearLayout.LayoutParams(ctx.dp(14), ctx.dp(3))
-                            .apply { topMargin = ctx.dp(9); rightMargin = ctx.dp(12) }
-                    })
-                    addView(TextView(ctx).apply {
-                        text = p; textSize = fontSp
-                        setLineSpacing(0f, 1.45f)
-                        setTextColor(ctx.color(R.color.text))
-                        layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-                    }.also { bodyViews += it })
-                }
-                body.addView(rowPoin)
+                        .apply { topMargin = ctx.dp(if (pi == 0) 12 else 8) }
+                }.also { bodyViews += it })
             }
             body.addView(ctx.hairline().apply {
                 // Divider jangan mepet konten atas/bawah
@@ -384,7 +393,11 @@ class GuideFragment : Fragment() {
                 if (v && guide.isi.indices.all {
                         repo.trackerGet("guide_${guide.id}_$it")
                     }) card.snack("Panduan tuntas dibaca")
-            })
+                    })
+                }
+            }
+            bodyBuilders += buildBody
+            if (i == 0) buildBody()
             card.addView(body)
             card.riseIn()
             sectionViews += card
@@ -405,6 +418,7 @@ class GuideFragment : Fragment() {
             root.addView(card)
         }
         focusSection = { i ->
+            bodyBuilders.getOrNull(i)?.invoke()
             // Akordeon fokus: yang dituju langsung terbuka,
             // yang lain menutup, scroll ke nomor + highlight sementara.
             sectionBodies.forEachIndexed { j, b ->
@@ -959,8 +973,8 @@ class KuisFragment : Fragment() {
             soalBox.clear()
             val (soal, pilihan, benar) = soalList[index]
             val soalView = TextView(ctx).apply {
-                text = soal; textSize = 24f
-                setLineSpacing(0f, 1.35f)
+                text = soal; textSize = 22f
+                setLineSpacing(0f, 1.32f)
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 setTextColor(ctx.color(R.color.text))
                 layoutParams = LinearLayout.LayoutParams(-1, -2)
@@ -974,7 +988,7 @@ class KuisFragment : Fragment() {
                     gravity = Gravity.CENTER
                     minimumHeight = ctx.dp(64)
                     setBackgroundResource(R.drawable.bg_card)
-                    setPadding(ctx.dp(14), ctx.dp(14), ctx.dp(14), ctx.dp(14))
+                    setPadding(ctx.dp(12), ctx.dp(12), ctx.dp(12), ctx.dp(12))
                     isClickable = true
                     contentDescription = "Pilihan ${"ABCD"[i]}: $teks"
                     layoutParams = LinearLayout.LayoutParams(-1, -2)
@@ -1156,23 +1170,61 @@ class HijaiyahFragment : Fragment() {
 class NamaBayiFragment : Fragment() {
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         val (view, root) = scrollRoot(inflater, container)
-        val ctx = requireContext()
+        val ctx = requireContext(); val act = requireActivity() as MainActivity
         root.addView(ctx.backBar("KEMBALI") { parentFragmentManager.popBackStack() })
         root.addView(ctx.pageHeader("NurQalam", "Nama Bayi Islami", null, R.drawable.ic3d2_bayi))
         val search = NoorSearchField(ctx, "Cari nama…")
         root.addView(search)
         val box = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }; root.addView(box)
-        fun render(f: String) {
-            box.clear()
-            Content.namaBayi(ctx).filter { it.contains(f, true) }.forEach { nama ->
-                val card = ctx.card()
-                card.addView(TextView(ctx).apply { text = nama; textSize = 16f; setTextColor(ContextCompat.getColor(ctx, R.color.text)) })
-                box.addView(card)
-            }
-            if (box.childCount == 0) box.addView(ctx.sub("Tidak ada nama cocok."))
+        repeat(5) { box.addView(ctx.skeleton(56)) }
+        act.loading(true)
+        var tampil = 40; var debounce: Job? = null
+        lifecycleScope.launch {
+            try {
+                val semua = withContext(Dispatchers.IO) { Content.namaBayi(ctx) }
+                val indeks = Content.namaIndex
+                var generasi = 0
+                fun render(f: String) {
+                    val gen = ++generasi
+                    lifecycleScope.launch {
+                        val hasil = withContext(Dispatchers.Default) {
+                            val q = f.trim().lowercase()
+                            if (q.isBlank()) semua
+                            else semua.indices.filter {
+                                indeks.getOrElse(it) { "" }.contains(q)
+                            }.map { semua[it] }
+                        }
+                        if (gen != generasi || !isAdded) return@launch
+                        box.clear()
+                        for ((idx, nama) in hasil.take(tampil).withIndex()) {
+                            if (gen != generasi || !isAdded) return@launch
+                            val card = ctx.card()
+                            card.addView(TextView(ctx).apply {
+                                text = nama; textSize = 16f
+                                setTextColor(ContextCompat.getColor(ctx, R.color.text))
+                            })
+                            box.addView(card)
+                            if (idx % 12 == 11) delay(16)
+                        }
+                        if (hasil.isEmpty()) box.addView(ctx.sub("Tidak ada nama cocok."))
+                        if (hasil.size > tampil) box.addView(ctx.tonalButton(
+                            "Tampilkan Lagi (${hasil.size - tampil} tersisa)"
+                        ) { tampil += 40; render(f) })
+                    }
+                }
+                render("")
+                search.onTextChanged = { teks ->
+                    tampil = 40
+                    debounce?.cancel()
+                    debounce = lifecycleScope.launch {
+                        delay(200)
+                        if (isAdded) render(teks)
+                    }
+                }
+            } catch (e: Exception) {
+                box.clear(); box.addView(ctx.sub("Nama belum bisa dimuat. Coba lagi."))
+            } finally { act.loading(false) }
         }
-        render("")
-        search.onTextChanged = { render(it) }
         return view
     }
 }
@@ -1323,12 +1375,20 @@ class RadioFragment : Fragment() {
             val surahs = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 runCatching { Repository(ctx).surahList() }.getOrDefault(emptyList())
             }
+            val indeks = surahs.map { "${it.latin} ${it.arti}".lowercase() }
+            var generasi = 0
             fun render(filter: String) {
-                listBox.clear(); rowViews.clear()
-                val shown = surahs.filter {
-                    it.latin.contains(filter, true) || it.arti.contains(filter, true)
-                }
-                shown.forEachIndexed { i, s ->
+                val gen = ++generasi
+                lifecycleScope.launch {
+                    val shown = withContext(Dispatchers.Default) {
+                        val q = filter.trim().lowercase()
+                        if (q.isBlank()) surahs
+                        else surahs.indices.filter { indeks[it].contains(q) }
+                            .map { surahs[it] }
+                    }
+                    if (gen != generasi || !isAdded) return@launch
+                    listBox.clear(); rowViews.clear()
+                    shown.forEachIndexed { i, s ->
                     if (i > 0) listBox.addView(ctx.hairline())
                     val row = LinearLayout(ctx).apply {
                         orientation = LinearLayout.HORIZONTAL
@@ -1384,13 +1444,22 @@ class RadioFragment : Fragment() {
                     }
                     rowViews[s.nomor] = row
                     listBox.addView(row)
+                    if (i % 16 == 15) delay(16)
+                    }
+                    if (shown.isEmpty()) listBox.addView(ctx.sub(
+                        if (surahs.isEmpty()) "Data Qur'an belum terunduh, buka menu Qur'an dulu."
+                        else "Tidak ada surah cocok."))
                 }
-                if (shown.isEmpty()) listBox.addView(ctx.sub(
-                    if (surahs.isEmpty()) "Data Qur'an belum terunduh, buka menu Qur'an dulu."
-                    else "Tidak ada surah cocok."))
             }
             render("")
-            search.onTextChanged = { render(it) }
+            var debounce: Job? = null
+            search.onTextChanged = { teks ->
+                debounce?.cancel()
+                debounce = lifecycleScope.launch {
+                    delay(200)
+                    if (isAdded) render(teks)
+                }
+            }
         }
 
         // Sinkron UI dengan keadaan service + animasi equalizer
@@ -1530,7 +1599,8 @@ class BookmarkFragment : Fragment() {
                         card.addView(TextView(ctx).apply {
                             text = ayat.arab; textSize = 24f
                             gravity = Gravity.END
-                            setLineSpacing(0f, 1.45f)
+                            typeface = ctx.arabTypeface()
+                            setLineSpacing(0f, 1.32f)
                             maxLines = 2
                             ellipsize = android.text.TextUtils.TruncateAt.END
                             setTextColor(ctx.color(R.color.text))
@@ -1613,7 +1683,8 @@ class AsmaFragment : Fragment() {
         val hero = ctx.heroCard()
         val heroArab = TextView(ctx).apply {
             textSize = 52f; gravity = Gravity.CENTER
-            setLineSpacing(0f, 1.38f)
+            typeface = ctx.arabTypeface()
+            setLineSpacing(0f, 1.22f)
             setTextColor(ctx.color(R.color.text))
         }
         val heroLatin = TextView(ctx).apply {
@@ -1723,7 +1794,7 @@ class AsmaFragment : Fragment() {
                         text = asma.arab; textSize = 25f
                         gravity = Gravity.CENTER
                         typeface = ctx.arabTypeface()
-                        setLineSpacing(0f, 1.45f); maxLines = 1
+                        setLineSpacing(0f, 1.25f); maxLines = 1
                         ellipsize = android.text.TextUtils.TruncateAt.END
                         setTextColor(ctx.color(R.color.text))
                     })
@@ -2304,31 +2375,18 @@ class GuideDetailFragment : Fragment() {
         root.addView(hero)
 
         val card = ctx.card()
-        isi.split(Regex("(?<=\\.)\\s+|;\\s+"))
-            .map { it.trim() }.filter { it.isNotBlank() }
-            .forEachIndexed { pi, p ->
-                if (pi > 0) card.addView(ctx.hairline())
-                card.addView(LinearLayout(ctx).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    setPadding(0, ctx.dp(12), 0, ctx.dp(12))
-                    addView(View(ctx).apply {
-                        setBackgroundResource(R.drawable.bg_nav_indicator)
-                        layoutParams = LinearLayout.LayoutParams(ctx.dp(14), ctx.dp(3))
-                            .apply { topMargin = ctx.dp(10); rightMargin = ctx.dp(12) }
-                    })
-                    addView(TextView(ctx).apply {
-                        text = p; textSize = 16.5f; setLineSpacing(0f, 1.45f)
-                        setTextColor(ctx.color(R.color.text))
-                        layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-                    })
-                    alpha = 0f; translationY = ctx.dp(14).toFloat()
-                    animate().alpha(1f).translationY(0f)
-                        .setStartDelay(80L + pi * 70L).setDuration(360)
-                        .setInterpolator(
-                            android.view.animation.DecelerateInterpolator())
-                        .start()
-                })
-            }
+        contentParagraphs(isi).forEachIndexed { pi, p ->
+            card.addView(ctx.contentText(p, 16f).apply {
+                layoutParams = LinearLayout.LayoutParams(-1, -2)
+                    .apply { topMargin = ctx.dp(if (pi == 0) 2 else 10) }
+                alpha = 0f; translationY = ctx.dp(10).toFloat()
+                animate().alpha(1f).translationY(0f)
+                    .setStartDelay(60L + pi * 55L).setDuration(320)
+                    .setInterpolator(
+                        android.view.animation.DecelerateInterpolator())
+                    .start()
+            })
+        }
         root.addView(card)
         val checkCard = ctx.card()
         checkCard.addView(NoorCheckRow(

@@ -10,6 +10,12 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import my.id.nurqalam.app.BuildConfig
 import my.id.nurqalam.app.R
 import my.id.nurqalam.app.data.Repository
@@ -65,7 +71,7 @@ class MoreFragment : Fragment() {
             Kategori(R.drawable.ic3d2_zakat, "Kalkulator Zakat",
                 "Zakat mal, profesi & fitrah") { act.push(ZakatFragment()) },
             Kategori(R.drawable.ic3d2_doa, "Doa Harian",
-                "${Content.doa(ctx).size} doa Arab, latin & arti per kategori") { act.push(DoaFragment()) },
+                "Doa Arab, latin & arti per kategori") { act.push(DoaFragment()) },
             Kategori(R.drawable.ic3d3_pengaturan, "Pengaturan",
                 "Ramadhan otomatis, notifikasi, lokasi, konten offline & data") {
                 act.push(PengaturanFragment())
@@ -204,47 +210,94 @@ class ZakatFragment : Fragment() {
 
 class DoaFragment : Fragment() {
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
-        val semua = Content.doa(requireContext())
         return moreScreen(inflater, container, "Doa", "Doa Harian",
-            "${semua.size} doa Arab, latin & arti per kategori", R.drawable.ic3d2_doa) { box, _ ->
+            "Arab, latin & arti per kategori", R.drawable.ic3d2_doa) { box, act ->
             val ctx = requireContext()
-            val kategori = listOf("Semua") + semua.map { it.kategori }.distinct()
-            var kat = "Semua"; var cari = ""
-            val list = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
-            fun render() {
-                list.removeAllViews()
-                val hasil = semua.filter {
-                    (kat == "Semua" || it.kategori == kat) &&
-                        (cari.isBlank() || it.judul.contains(cari, true) || it.arti.contains(cari, true))
-                }
-                hasil.groupBy { it.kategori }.forEach { (k, items) ->
-                    list.addView(ctx.sectionHeader(k, "${items.size} doa"))
-                    items.forEach { doa ->
-                        val card = ctx.card()
-                        card.addView(ctx.eyebrow(doa.judul))
-                        card.addView(ctx.arabText(doa.arab, 26f))
-                        card.addView(ctx.ornament())
-                        card.addView(TextView(ctx).apply {
-                            text = doa.latin; textSize = 14f; setLineSpacing(0f, 1.32f)
-                            typeface = Typeface.create("sans-serif", Typeface.ITALIC)
-                            setTextColor(ctx.color(R.color.accent))
-                        })
-                        card.addView(TextView(ctx).apply {
-                            text = doa.arti; textSize = 14f; setLineSpacing(0f, 1.32f)
-                            setTextColor(ctx.color(R.color.muted))
-                            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(6) }
-                        })
-                        list.addView(card)
-                    }
-                }
-                if (hasil.isEmpty()) list.addView(ctx.sub("Tidak ada doa yang cocok."))
-            }
             val search = my.id.nurqalam.app.presentation.components.NoorSearchField(ctx, "Cari doa…")
-            search.onTextChanged = { cari = it; render() }
             box.addView(search)
-            box.addView(ctx.chipRow(kategori) { i -> kat = kategori[i]; render() })
+            val chipBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+            box.addView(chipBox)
+            val list = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
             box.addView(list)
-            render()
+            repeat(4) { list.addView(ctx.skeleton(110)) }
+            act.loading(true)
+            var kat = "Semua"; var cari = ""; var tampil = 20
+            var debounce: Job? = null
+            lifecycleScope.launch {
+                try {
+                    val semua = withContext(Dispatchers.IO) { Content.doa(ctx) }
+                    val indeks = Content.doaIndex
+                    val kategori = listOf("Semua") + semua.map { it.kategori }.distinct()
+                    var generasi = 0
+                    fun render() {
+                        val gen = ++generasi
+                        lifecycleScope.launch {
+                            val hasil = withContext(Dispatchers.Default) {
+                                val q = cari.trim().lowercase()
+                                semua.indices.filter { i ->
+                                    (kat == "Semua" || semua[i].kategori == kat) &&
+                                        (q.isBlank() || indeks.getOrElse(i) { "" }.contains(q))
+                                }.map { semua[it] }
+                            }
+                            if (gen != generasi || !isAdded) return@launch
+                            list.clear()
+                            if (hasil.isEmpty()) {
+                                list.addView(ctx.sub("Tidak ada doa yang cocok."))
+                                return@launch
+                            }
+                            var lastKat = ""
+                            for ((idx, doa) in hasil.take(tampil).withIndex()) {
+                                if (gen != generasi || !isAdded) return@launch
+                                if (doa.kategori != lastKat) {
+                                    lastKat = doa.kategori
+                                    list.addView(ctx.sectionHeader(
+                                        lastKat,
+                                        "${hasil.count { it.kategori == lastKat }} doa"))
+                                }
+                                val card = ctx.card()
+                                card.addView(ctx.title(doa.judul, 17f))
+                                card.addView(ctx.arabText(doa.arab, 26f))
+                                card.addView(ctx.ornament())
+                                card.addView(TextView(ctx).apply {
+                                    text = normalizeContentText(doa.latin); textSize = 14f
+                                    setLineSpacing(0f, 1.32f)
+                                    typeface = Typeface.create("sans-serif", Typeface.ITALIC)
+                                    setTextColor(ctx.color(R.color.accent))
+                                })
+                                card.addView(TextView(ctx).apply {
+                                    text = normalizeContentText(doa.arti); textSize = 14f
+                                    setLineSpacing(0f, 1.32f)
+                                    setTextColor(ctx.color(R.color.muted))
+                                    layoutParams = LinearLayout.LayoutParams(-1, -2)
+                                        .apply { topMargin = ctx.dp(6) }
+                                })
+                                list.addView(card)
+                                if (idx % 5 == 4) delay(16)
+                            }
+                            if (hasil.size > tampil) {
+                                list.addView(ctx.tonalButton(
+                                    "Tampilkan Lagi (${hasil.size - tampil} tersisa)"
+                                ) { tampil += 20; render() })
+                            }
+                        }
+                    }
+                    chipBox.addView(ctx.chipRow(kategori) { i ->
+                        kat = kategori[i]; tampil = 20; render()
+                    })
+                    search.onTextChanged = { teks ->
+                        cari = teks; tampil = 20
+                        debounce?.cancel()
+                        debounce = lifecycleScope.launch {
+                            delay(220)
+                            if (isAdded) render()
+                        }
+                    }
+                    render()
+                } catch (e: Exception) {
+                    list.clear()
+                    list.addView(ctx.sub("Doa belum bisa dimuat. Coba lagi."))
+                } finally { act.loading(false) }
+            }
         }
     }
 }
