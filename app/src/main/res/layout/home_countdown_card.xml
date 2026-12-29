@@ -3,42 +3,42 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/home_countdown_card"
     android:layout_width="match_parent" android:layout_height="wrap_content"
-    android:layout_marginStart="16dp" android:layout_marginEnd="16dp"
-    app:cardBackgroundColor="@color/surface" app:cardCornerRadius="22dp"
+    android:layout_marginStart="12dp" android:layout_marginEnd="12dp"
+    app:cardBackgroundColor="@color/surface" app:cardCornerRadius="18dp"
     app:cardElevation="0dp" app:rippleColor="@color/surface2"
     app:strokeColor="@color/hairline" app:strokeWidth="1dp">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:gravity="center_vertical" android:orientation="horizontal"
-        android:paddingStart="16dp" android:paddingTop="14dp"
-        android:paddingEnd="16dp" android:paddingBottom="14dp">
-        <FrameLayout android:layout_width="58dp" android:layout_height="58dp"
+        android:paddingStart="13dp" android:paddingTop="11dp"
+        android:paddingEnd="13dp" android:paddingBottom="11dp">
+        <FrameLayout android:layout_width="50dp" android:layout_height="50dp"
             android:background="@drawable/bg_circle_gold_ring">
-            <ImageView android:layout_width="42dp" android:layout_height="42dp"
+            <ImageView android:layout_width="36dp" android:layout_height="36dp"
                 android:layout_gravity="center" android:scaleType="fitCenter"
                 android:src="@drawable/ic_ref_masjid" />
         </FrameLayout>
         <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
-            android:layout_marginStart="14dp" android:layout_weight="1"
+            android:layout_marginStart="12dp" android:layout_weight="1"
             android:orientation="vertical">
             <TextView android:id="@+id/home_countdown_label"
                 android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:maxLines="1" android:textColor="@color/muted" android:textSize="13sp" />
+                android:maxLines="1" android:textColor="@color/muted" android:textSize="12sp" />
             <TextView android:id="@+id/home_countdown_time"
                 android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:fontFeatureSettings="tnum" android:includeFontPadding="false"
                 android:maxLines="1" android:textColor="@color/accent"
-                android:textSize="30sp" android:textStyle="bold" />
+                android:textSize="26sp" android:textStyle="bold" />
         </LinearLayout>
-        <View android:layout_width="1dp" android:layout_height="44dp"
-            android:layout_marginEnd="14dp" android:background="@color/hairline" />
+        <View android:layout_width="1dp" android:layout_height="38dp"
+            android:layout_marginEnd="12dp" android:background="@color/hairline" />
         <LinearLayout android:id="@+id/home_countdown_detail"
             android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:background="@drawable/bg_chip_pill" android:clickable="true"
             android:focusable="true" android:gravity="center_vertical"
-            android:orientation="horizontal" android:paddingStart="16dp"
-            android:paddingTop="10dp" android:paddingEnd="12dp" android:paddingBottom="10dp">
+            android:orientation="horizontal" android:paddingStart="13dp"
+            android:paddingTop="8dp" android:paddingEnd="12dp" android:paddingBottom="8dp">
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:text="Lihat Detail" android:textColor="@color/text" android:textSize="13sp" />
+                android:text="Lihat Detail" android:textColor="@color/text" android:textSize="12sp" />
             <ImageView android:layout_width="16dp" android:layout_height="16dp"
                 android:layout_marginStart="4dp" android:src="@drawable/ic_lucide_chevron_right"
                 app:tint="@color/text" />

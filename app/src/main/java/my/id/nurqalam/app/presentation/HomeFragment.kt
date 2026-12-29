@@ -116,7 +116,7 @@ class HomeFragment : Fragment() {
                     }
                     val days = diff / 86400
                     ringDays.text = "$days\nhari"
-                    ringDays.textSize = 15f
+                    ringDays.textSize = 13.5f
                     ring.progress = (1f - days / 30f).coerceIn(0.02f, 1f)
                     cdBig.text = "%02d:%02d:%02d lagi".format(
                         diff % 86400 / 3600, diff % 3600 / 60, diff % 60)
@@ -269,6 +269,10 @@ class HomeFragment : Fragment() {
                     sceneB.animate().alpha(phase.fraction)
                         .setDuration(1800).start()
                     tint.setBackgroundColor(phase.tint)
+                    view.findViewById<android.widget.ImageView>(
+                        R.id.home_top_scene)?.setImageResource(phase.fromRes)
+                    sceneA.visibility = View.GONE
+                    sceneB.visibility = View.GONE
                     arc.update(day, phase)
                     delay(20_000)
                 }
@@ -352,7 +356,7 @@ class HomeFragment : Fragment() {
                 }
                 item.findViewById<TextView>(R.id.home_timeline_time).apply {
                     text = hm
-                    textSize = 15f
+                    textSize = 13.5f
                     setTextColor(0xFFFFFFFF.toInt())
                 }
                 timeline.addView(item)

@@ -10,13 +10,13 @@
         android:layout_height="0dp" android:layout_weight="1"/>
     <!-- Bottom bar Threads: flat full-bleed, hairline atas, garis emas tipis meluncur -->
     <FrameLayout android:id="@+id/bottom_bar" android:layout_width="match_parent"
-        android:layout_height="74dp" android:background="@drawable/bg_bottom_bar">
-        <View android:id="@+id/nav_indicator" android:layout_width="44dp" android:layout_height="3dp"
+        android:layout_height="62dp" android:background="@drawable/bg_bottom_bar">
+        <View android:id="@+id/nav_indicator" android:layout_width="36dp" android:layout_height="2.5dp"
             android:layout_gravity="bottom|start"
-            android:layout_marginBottom="4dp"
+            android:layout_marginBottom="3dp"
             android:background="@drawable/bg_nav_indicator"/>
         <LinearLayout android:id="@+id/bottom_nav_items" android:layout_width="match_parent"
             android:layout_height="match_parent" android:orientation="horizontal"
-            android:paddingLeft="6dp" android:paddingRight="6dp" android:paddingBottom="6dp"/>
+            android:paddingLeft="6dp" android:paddingRight="6dp" android:paddingBottom="4dp"/>
     </FrameLayout>
 </LinearLayout>

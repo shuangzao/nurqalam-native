@@ -179,16 +179,16 @@ class MainActivity : AppCompatActivity() {
                 isClickable = true; isFocusable = true
                 contentDescription = tab.label
                 setBackgroundResource(R.drawable.bg_nav_ripple)
-                setPadding(0, dp(10), 0, dp(4))
+                setPadding(0, dp(7), 0, dp(3))
                 layoutParams = LinearLayout.LayoutParams(0, -1, 1f)
                 addView(ImageView(context).apply {
                     setImageResource(tab.icon)
-                    layoutParams = LinearLayout.LayoutParams(dp(24), dp(24))
+                    layoutParams = LinearLayout.LayoutParams(dp(22), dp(22))
                 })
                 addView(TextView(context).apply {
-                    text = tab.label; textSize = 11f; gravity = Gravity.CENTER
+                    text = tab.label; textSize = 10.5f; gravity = Gravity.CENTER
                     maxLines = 1
-                    layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(5) }
+                    layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(3) }
                 })
                 setOnClickListener { selectTab(index) }
             }

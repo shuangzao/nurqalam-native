@@ -5,30 +5,30 @@
     android:layout_weight="1" android:gravity="center_horizontal"
     android:orientation="vertical">
     <View android:id="@+id/home_timeline_dot"
-        android:layout_width="7dp" android:layout_height="7dp"
+        android:layout_width="6dp" android:layout_height="6dp"
         android:background="@drawable/bg_pill_gold" />
     <ImageView android:id="@+id/home_timeline_icon"
-        android:layout_width="24dp" android:layout_height="24dp"
-        android:layout_marginTop="7dp" app:tint="@color/accent" />
+        android:layout_width="21dp" android:layout_height="21dp"
+        android:layout_marginTop="4dp" app:tint="@color/accent" />
     <TextView android:id="@+id/home_timeline_name"
         android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginTop="4dp" android:gravity="center"
+        android:layout_marginTop="3dp" android:gravity="center"
         android:includeFontPadding="false" android:maxLines="1"
         android:shadowColor="#CC000000" android:shadowDx="0" android:shadowDy="1"
-        android:shadowRadius="4" android:textColor="#FFFFFFFF" android:textSize="12.5sp" />
+        android:shadowRadius="4" android:textColor="#FFFFFFFF" android:textSize="11.5sp" />
     <TextView android:id="@+id/home_timeline_time"
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_marginTop="2dp" android:fontFamily="sans-serif-medium"
         android:fontFeatureSettings="tnum" android:gravity="center"
         android:includeFontPadding="false" android:maxLines="1"
         android:shadowColor="#CC000000" android:shadowDx="0" android:shadowDy="1"
-        android:shadowRadius="4" android:textColor="#FFFFFFFF" android:textSize="15sp"
+        android:shadowRadius="4" android:textColor="#FFFFFFFF" android:textSize="13.5sp"
         android:textStyle="bold" />
     <TextView android:id="@+id/home_timeline_soon"
         android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:layout_marginTop="5dp" android:background="@drawable/bg_pill_gold"
-        android:fontFamily="sans-serif-medium" android:paddingStart="10dp"
-        android:paddingTop="2dp" android:paddingEnd="10dp" android:paddingBottom="2dp"
+        android:layout_marginTop="4dp" android:background="@drawable/bg_pill_gold"
+        android:fontFamily="sans-serif-medium" android:paddingStart="8dp"
+        android:paddingTop="2dp" android:paddingEnd="8dp" android:paddingBottom="2dp"
         android:text="Segera" android:textColor="@color/on_accent"
-        android:textSize="10.5sp" android:visibility="gone" />
+        android:textSize="9.5sp" android:visibility="gone" />
 </LinearLayout>

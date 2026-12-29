@@ -289,7 +289,7 @@ class HomeRingView : View {
             val r = (width - inset * 2) / 2f
             val cx = width / 2f + (r * cos(a)).toFloat()
             val cy = height / 2f + (r * sin(a)).toFloat()
-            glow.alpha = 70
+            glow.alpha = 45
             canvas.drawCircle(cx, cy, stroke * 1.15f, glow)
             glow.alpha = 255
             canvas.drawCircle(cx, cy, stroke * 0.62f, glow)
@@ -431,9 +431,9 @@ class HomePrayerArcView : View {
     private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
-        strokeWidth = context.dp(5).toFloat()
+        strokeWidth = context.dp(4).toFloat()
         color = 0xFFE3B95C.toInt()
-        alpha = 70
+        alpha = 45
     }
     private val midPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -489,37 +489,33 @@ class HomePrayerArcView : View {
             }
         }
 
-        // Arc emas tipis persis referensi: puncak di lingkaran masjid
-        // tengah, ujung turun ke titik Subuh/Isya di kolom timeline.
+        // Arc emas dangkal persis referensi: dome lebar, puncak di
+        // lingkaran masjid tengah (y 64dp), ujung turun ke titik
+        // Subuh/Isya (y 150dp) di kolom timeline. Quadratic bezier,
+        // bukan ellipse curam.
         val cx = w / 2f
-        val pad = context.dp(16).toFloat()
+        val pad = context.dp(14).toFloat()
         val colW = (w - pad * 2) / 5f
         val firstX = pad + colW / 2f
-        val cy = h - context.dp(112).toFloat()
-        val rx = (cx - firstX).coerceAtLeast(context.dp(60).toFloat())
-        val peakY = context.dp(86).toFloat()
-        val ry = (cy - peakY).coerceAtLeast(context.dp(40).toFloat())
-        val rect = RectF(cx - rx, cy - ry, cx + rx, cy + ry)
-        canvas.drawArc(rect, 180f, 180f, false, glowPaint)
-        canvas.drawArc(rect, 180f, 180f, false, midPaint)
-        canvas.drawArc(rect, 180f, 180f, false, corePaint)
+        val lastX = w - firstX
+        val peakY = context.dp(64).toFloat()
+        val endY = context.dp(150).toFloat()
+        val ctrlY = 2f * peakY - endY
+        val arcPath = android.graphics.Path().apply {
+            moveTo(firstX, endY)
+            quadTo(cx, ctrlY, lastX, endY)
+        }
+        canvas.drawPath(arcPath, glowPaint)
+        canvas.drawPath(arcPath, midPaint)
+        canvas.drawPath(arcPath, corePaint)
 
         fun pointAt(frac: Float): Pair<Float, Float> {
-            val a = Math.PI * (1 - frac.coerceIn(0f, 1f))
-            return (cx + rx * cos(a)).toFloat() to
-                (cy - ry * sin(a)).toFloat()
+            val t = frac.coerceIn(0f, 1f)
+            val u = 1f - t
+            val x = u * u * firstX + 2f * u * t * cx + t * t * lastX
+            val y = u * u * endY + 2f * u * t * ctrlY + t * t * endY
+            return x to y
         }
-        // Titik emas kecil di arc, sejajar kolom tiap waktu sholat.
-        for (i in 0 until 5) {
-            val x = pad + colW * (i + 0.5f)
-            val t = ((x - cx) / rx).coerceIn(-1f, 1f)
-            val y = cy - ry * kotlin.math.sqrt(1f - t * t)
-            fill.color = 0xFFE3B95C.toInt(); fill.alpha = 90
-            canvas.drawCircle(x, y, context.dp(6).toFloat(), fill)
-            fill.alpha = 255
-            canvas.drawCircle(x, y, context.dp(3).toFloat(), fill)
-        }
-
         fun fracOf(minute: Int): Float =
             (minute - subuh).toFloat() / maxOf(1, isya - subuh)
 
@@ -535,7 +531,7 @@ class HomePrayerArcView : View {
         val (mx, my) = pointAt(markerFrac)
         if (phase.nightAlpha > 0.55f) {
             fill.color = 0xFFF2DFA7.toInt(); fill.alpha = 110
-            canvas.drawCircle(mx, my, context.dp(8).toFloat(), fill)
+            canvas.drawCircle(mx, my, context.dp(7).toFloat(), fill)
             fill.alpha = 255
             canvas.drawCircle(mx, my, context.dp(5).toFloat(), fill)
             fill.color = 0xCC0A1426.toInt()
@@ -544,7 +540,7 @@ class HomePrayerArcView : View {
                 context.dp(5).toFloat(), fill)
         } else {
             fill.color = 0xFFFFC456.toInt(); fill.alpha = 110
-            canvas.drawCircle(mx, my, context.dp(11).toFloat(), fill)
+            canvas.drawCircle(mx, my, context.dp(9).toFloat(), fill)
             fill.alpha = 170
             canvas.drawCircle(mx, my, context.dp(7).toFloat(), fill)
             fill.color = 0xFFFFD98A.toInt(); fill.alpha = 255

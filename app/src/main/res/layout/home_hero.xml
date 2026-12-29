@@ -27,15 +27,15 @@
     <LinearLayout android:id="@+id/home_hero_content"
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingStart="16dp" android:paddingTop="10dp"
-        android:paddingEnd="16dp" android:paddingBottom="18dp">
+        android:paddingStart="14dp" android:paddingTop="6dp"
+        android:paddingEnd="14dp" android:paddingBottom="10dp">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
             android:gravity="center_vertical" android:orientation="horizontal">
             <my.id.nurqalam.app.presentation.HomeGlassPillLayout
                 android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:gravity="center_vertical" android:orientation="horizontal"
-                android:paddingStart="13dp" android:paddingTop="8dp"
-                android:paddingEnd="13dp" android:paddingBottom="8dp">
+                android:paddingStart="11dp" android:paddingTop="6dp"
+                android:paddingEnd="11dp" android:paddingBottom="6dp">
                 <ImageView android:layout_width="16dp" android:layout_height="16dp"
                     android:layout_marginEnd="6dp" android:src="@drawable/ic_lucide_map_pin"
                     app:tint="@color/accent" />
@@ -44,7 +44,7 @@
                     android:fontFamily="sans-serif-medium" android:maxLines="1"
                     android:shadowColor="#CC000000" android:shadowDx="0"
                     android:shadowDy="1" android:shadowRadius="4"
-                    android:textColor="#FFFFFFFF" android:textSize="13sp" />
+                    android:textColor="#FFFFFFFF" android:textSize="12sp" />
                 <ImageView android:layout_width="15dp" android:layout_height="15dp"
                     android:layout_marginStart="4dp"
                     android:src="@drawable/ic_lucide_chevron_down" app:tint="@color/text" />
@@ -53,8 +53,8 @@
             <my.id.nurqalam.app.presentation.HomeGlassPillLayout
                 android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:gravity="center_vertical" android:orientation="horizontal"
-                android:paddingStart="13dp" android:paddingTop="8dp"
-                android:paddingEnd="13dp" android:paddingBottom="8dp">
+                android:paddingStart="11dp" android:paddingTop="6dp"
+                android:paddingEnd="11dp" android:paddingBottom="6dp">
                 <ImageView android:layout_width="17dp" android:layout_height="17dp"
                     android:layout_marginEnd="7dp" android:src="@drawable/ic_prayer_moon"
                     app:tint="@color/accent" />
@@ -63,31 +63,31 @@
                     android:fontFamily="sans-serif-medium" android:maxLines="1"
                     android:shadowColor="#CC000000" android:shadowDx="0"
                     android:shadowDy="1" android:shadowRadius="4"
-                    android:textColor="#FFFFFFFF" android:textSize="13sp" />
+                    android:textColor="#FFFFFFFF" android:textSize="12sp" />
             </my.id.nurqalam.app.presentation.HomeGlassPillLayout>
         </LinearLayout>
-        <FrameLayout android:layout_width="44dp" android:layout_height="44dp"
-            android:layout_gravity="center_horizontal" android:layout_marginTop="16dp"
+        <FrameLayout android:layout_width="36dp" android:layout_height="36dp"
+            android:layout_gravity="center_horizontal" android:layout_marginTop="12dp"
             android:background="@drawable/bg_circle_gold_ring">
-            <ImageView android:layout_width="30dp" android:layout_height="30dp"
+            <ImageView android:layout_width="24dp" android:layout_height="24dp"
                 android:layout_gravity="center" android:scaleType="fitCenter"
                 android:src="@drawable/ic_ref_masjid" />
         </FrameLayout>
         <TextView android:id="@+id/home_hero_date"
             android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="10dp" android:gravity="center" android:maxLines="1"
+            android:layout_marginTop="7dp" android:gravity="center" android:maxLines="1"
             android:shadowColor="#CC000000" android:shadowDx="0" android:shadowDy="1"
-            android:shadowRadius="4" android:textColor="#FFFFFFFF" android:textSize="14.5sp" />
+            android:shadowRadius="4" android:textColor="#FFFFFFFF" android:textSize="13sp" />
         <TextView android:id="@+id/home_hero_label"
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="2dp" android:fontFamily="sans-serif-medium"
             android:gravity="center" android:maxLines="1"
             android:shadowColor="#CC000000" android:shadowDx="0" android:shadowDy="1"
             android:shadowRadius="4" android:text="Jadwal Hari Ini"
-            android:textColor="@color/accent" android:textSize="17sp"
+            android:textColor="@color/accent" android:textSize="15sp"
             android:textStyle="bold" />
         <LinearLayout android:id="@+id/home_hero_timeline"
             android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="26dp" android:orientation="horizontal" />
+            android:layout_marginTop="18dp" android:orientation="horizontal" />
     </LinearLayout>
 </FrameLayout>
