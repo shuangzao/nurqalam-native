@@ -104,7 +104,10 @@ object AiHarness {
         val block = buildString {
             if (picked.isEmpty()) {
                 append("KONTEKS: tidak ditemukan konten NurQalam yang cocok. ")
-                append("Jawab umum tanpa mengarang dalil.\n")
+                append("Gunakan pengetahuanmu sendiri tentang Islam untuk menjawab " +
+                    "dengan benar dan membantu; jangan menolak hanya karena konteks kosong. " +
+                    "Hati-hati dalil: jangan mengarang nomor ayat/hadits, bila tidak yakin " +
+                    "sebutkan maknanya tanpa nomor.\n")
             } else {
                 append("KONTEKS dari konten NurQalam (kutip labelnya persis):\n")
                 picked.forEach { r ->
