@@ -275,7 +275,7 @@ fun Context.noorMarkdown(
         for ((label, click) in inlineActions) {
             seg.append(" ")
             val start = seg.length
-            val text = "› $label"
+            val text = label
             seg.append(text)
             seg.span(
                 CitationPillSpan(
