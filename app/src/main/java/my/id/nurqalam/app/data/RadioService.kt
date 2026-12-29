@@ -114,9 +114,20 @@ class RadioService : Service() {
                 if (gen != playGen) return@execute
                 surah = s
                 val v = Murottal.selected(this)
+                if (!Murottal.available(v, nomor)) {
+                    RadioState.apply {
+                        surahNomor = s.nomor; surahLatin = s.latin; surahArab = s.nama
+                        surahArti = s.arti; surahTurun = s.turun
+                        totalAyat = s.ayat; loading = false; playing = false
+                        qari = v.qari; versionSlug = v.slug
+                        error = "Surah ini tidak ada di versi Anak (61 file). " +
+                            "Pilih surah lain atau ganti versi."
+                    }
+                    surah = s; updateSession(); updateNotification(); return@execute
+                }
                 val local = Murottal.localFile(this, v, nomor)
-                val source = if (local.exists() && local.length() > 10_000)
-                    local.absolutePath else Murottal.streamUrl(v, nomor)
+                val sources = if (local.exists() && local.length() > 10_000)
+                    listOf(local.absolutePath) else Murottal.streamUrls(v, nomor)
                 RadioState.apply {
                     surahNomor = s.nomor; surahLatin = s.latin; surahArab = s.nama
                     surahArti = s.arti; surahTurun = s.turun
@@ -125,35 +136,51 @@ class RadioService : Service() {
                     qari = v.qari; versionSlug = v.slug
                 }
                 updateSession(); updateNotification()
-                player?.release()
-                val mp = MediaPlayer()
-                player = mp
-                mp.setDataSource(source)
-                mp.setOnPreparedListener {
-                    if (gen != playGen || player !== mp) return@setOnPreparedListener
-                    RadioState.durationMs = runCatching { it.duration }
-                        .getOrDefault(0).coerceAtLeast(0)
-                    it.start()
-                    RadioState.loading = false; RadioState.playing = true
-                    updateSession(); updateNotification()
-                }
-                mp.setOnCompletionListener {
-                    if (player !== mp || gen != playGen) return@setOnCompletionListener
-                    if (RadioState.repeatMode == 1) playSurah(nomor)
-                    else playSurah(if (nomor >= 114) 1 else nomor + 1)
-                }
-                mp.setOnErrorListener { _, _, _ ->
-                    if (player === mp && gen == playGen) {
+                fun attempt(index: Int) {
+                    if (gen != playGen) return
+                    if (index >= sources.size) {
                         RadioState.loading = false; RadioState.playing = false
-                        RadioState.error = "Streaming gagal. Periksa koneksi lalu coba lagi."
-                        updateNotification()
+                        RadioState.error = "Audio belum bisa dimuat. " +
+                            "Periksa koneksi, lalu ketuk putar lagi."
+                        updateNotification(); return
                     }
-                    true
+                    player?.release()
+                    val mp = MediaPlayer(); player = mp
+                    runCatching {
+                        mp.setAudioAttributes(
+                            android.media.AudioAttributes.Builder()
+                                .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                                .setContentType(
+                                    android.media.AudioAttributes.CONTENT_TYPE_MUSIC)
+                                .build())
+                        mp.setDataSource(sources[index])
+                    }.onFailure { attempt(index + 1); return }
+                    mp.setOnPreparedListener {
+                        if (gen != playGen || player !== mp) return@setOnPreparedListener
+                        RadioState.durationMs = runCatching { it.duration }
+                            .getOrDefault(0).coerceAtLeast(0)
+                        it.start()
+                        RadioState.loading = false; RadioState.playing = true
+                        RadioState.error = null
+                        updateSession(); updateNotification()
+                    }
+                    mp.setOnCompletionListener {
+                        if (player !== mp || gen != playGen) return@setOnCompletionListener
+                        val vv = Murottal.selected(this@RadioService)
+                        playSurah(if (RadioState.repeatMode == 1) nomor
+                            else Murottal.nextAvailable(vv, nomor, 1))
+                    }
+                    mp.setOnErrorListener { _, _, _ ->
+                        if (player === mp && gen == playGen) attempt(index + 1)
+                        true
+                    }
+                    runCatching { mp.prepareAsync() }
+                        .onFailure { attempt(index + 1) }
                 }
-                mp.prepareAsync()
+                attempt(0)
             } catch (e: Exception) {
                 RadioState.loading = false
-                RadioState.error = "Gagal memuat surah. Periksa koneksi lalu coba lagi."
+                RadioState.error = "Audio belum bisa dimuat. Periksa koneksi, lalu ketuk putar lagi."
                 updateNotification()
             }
         }
@@ -188,7 +215,7 @@ class RadioService : Service() {
     private fun step(delta: Int) {
         val cur = RadioState.surahNomor
         if (cur <= 0) return
-        playSurah((cur + delta).coerceIn(1, 114))
+        playSurah(Murottal.nextAvailable(Murottal.selected(this), cur, delta))
     }
 
     private fun stopRadio() {

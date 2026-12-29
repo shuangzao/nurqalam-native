@@ -1310,7 +1310,7 @@ class RadioFragment : Fragment() {
         root.setPadding(ctx.dp(12), ctx.dp(14), ctx.dp(12), ctx.dp(132))
         root.addView(ctx.backBar("KEMBALI", { parentFragmentManager.popBackStack() }))
         root.addView(ctx.pageHeader("NurQalam", "Radio Murottal",
-            "114 surah utuh • streaming • lanjut otomatis", R.drawable.ic3d2_radio))
+            "Surah utuh • streaming • lanjut otomatis", R.drawable.ic3d2_radio))
 
         // ── Hero player: equalizer animated ──────────────────────────────
         val hero = ctx.heroCard()
@@ -1374,20 +1374,20 @@ class RadioFragment : Fragment() {
             val done = murottal.downloadedCount(ctx, v)
             val state = murottal.state(ctx, v.slug)
             val bytes = murottal.downloadedBytes(ctx, v)
-            dlBar.progress = done * 100 / 114
+            dlBar.progress = done * 100 / v.total
             dlStatus.text = when {
-                done >= 114 -> "${v.qari} • 114/114 surah • " +
+                done >= v.total -> "${v.qari} • ${v.total}/${v.total} file • " +
                     "%.0f MB • siap offline".format(bytes / 1048576.0)
-                state == "running" -> "Mengunduh ${v.qari} • $done/114 surah • " +
+                state == "running" -> "Mengunduh ${v.qari} • $done/${v.total} file • " +
                     "%.0f MB".format(bytes / 1048576.0)
-                state == "paused" -> "Dijeda • $done/114 surah tersimpan, lanjut kapan saja"
-                state == "failed" -> "Unduhan gagal • $done/114 surah, ketuk Lanjut"
-                done > 0 -> "$done/114 surah terunduh • ketuk Lanjut untuk meneruskan"
-                else -> "${v.qari} • belum diunduh, streaming saja"
+                state == "paused" -> "Dijeda • $done/${v.total} file tersimpan, lanjut kapan saja"
+                state == "failed" -> "Unduhan gagal • $done/${v.total} file, ketuk Lanjut"
+                done > 0 -> "$done/${v.total} file terunduh • ketuk Lanjut untuk meneruskan"
+                else -> "${v.qari} • ${v.total} file • belum diunduh, streaming saja"
             }
             dlBtnRow.removeAllViews()
             when {
-                done >= 114 -> dlBtnRow.addView(dlButton("Hapus Unduhan", false) {
+                done >= v.total -> dlBtnRow.addView(dlButton("Hapus Unduhan", false) {
                     murottal.cancel(ctx, v); murottal.delete(ctx, v)
                 })
                 state == "running" -> {
@@ -1404,6 +1404,19 @@ class RadioFragment : Fragment() {
                     })
                 }
             }
+            singleBtnRow.removeAllViews()
+            val cur = my.id.nurqalam.app.data.RadioState.surahNomor
+            val curFile = if (cur > 0) murottal.localFile(ctx, v, cur) else null
+            val curDone = curFile?.let { it.exists() && it.length() > 10_000 } == true
+            val pct = if (cur > 0) murottal.surahPct(ctx, v, cur) else -1
+            singleBtnRow.addView(dlButton(when {
+                cur <= 0 -> "Download Surah Ini"
+                curDone -> "Surah Ini Tersimpan Offline"
+                pct in 0..99 -> "Mengunduh Surah Ini $pct%"
+                else -> "Download Surah Ini"
+            }, false) {
+                if (cur > 0 && !curDone) murottal.enqueueSurah(ctx, v, cur)
+            })
             chipRow.removeAllViews()
             murottal.versions.forEach { ver ->
                 val active = ver.slug == v.slug
@@ -1416,6 +1429,10 @@ class RadioFragment : Fragment() {
                 })
             }
         }
+        val singleBtnRow = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(8) }
+        }
         val dlCard = ctx.card()
         dlCard.addView(chipRow)
         dlCard.addView(dlStatus)
@@ -1424,6 +1441,7 @@ class RadioFragment : Fragment() {
                 .apply { topMargin = ctx.dp(8) }
         })
         dlCard.addView(dlBtnRow)
+        dlCard.addView(singleBtnRow)
         root.addView(dlCard)
         refreshDl()
         lifecycleScope.launch {

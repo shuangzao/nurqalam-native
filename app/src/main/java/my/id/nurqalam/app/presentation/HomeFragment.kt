@@ -317,7 +317,7 @@ class HomeFragment : Fragment() {
             val veil = View(ctx).apply {
                 background = GradientDrawable(
                     GradientDrawable.Orientation.TOP_BOTTOM,
-                    intArrayOf(0x66000000, 0x1A000000, 0x99000000.toInt())
+                    intArrayOf(0xB3000000.toInt(), 0x73000000, 0xCC000000.toInt())
                 )
                 layoutParams = FrameLayout.LayoutParams(-1, -1)
             }
@@ -325,11 +325,11 @@ class HomeFragment : Fragment() {
             hero.addLayer(sceneB, 1)
             hero.addLayer(tint, 2)
             hero.addLayer(PatternView(ctx), 3)
-            hero.addLayer(veil, 4)
+            hero.addLayer(veil, 5)
             val arc = PrayerArcView(ctx).apply {
                 layoutParams = FrameLayout.LayoutParams(-1, -1)
             }
-            hero.addLayer(arc, 5)
+            hero.addLayer(arc, 4)
             sceneJob?.cancel()
             sceneJob = lifecycleScope.launch {
                 while (isAdded) {
@@ -389,7 +389,7 @@ class HomeFragment : Fragment() {
                 else "JADWAL HARI INI SELESAI"
                 textSize = 11f; letterSpacing = 0.18f; gravity = Gravity.CENTER
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                setTextColor(ctx.color(R.color.accent))
+                setTextColor(0xFFFFD98A.toInt()); setShadowLayer(6f, 0f, 2f, 0xCC000000.toInt())
                 layoutParams = LinearLayout.LayoutParams(-1, -2)
                     .apply { topMargin = ctx.dp(10) }
             })
@@ -398,7 +398,7 @@ class HomeFragment : Fragment() {
                 letterSpacing = -0.02f; gravity = Gravity.CENTER
                 fontFeatureSettings = "tnum"; includeFontPadding = false
                 typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
-                setTextColor(0xFFF7F3EA.toInt())
+                setTextColor(0xFFFFFFFF.toInt()); setShadowLayer(10f, 0f, 3f, 0xE6000000.toInt())
                 layoutParams = LinearLayout.LayoutParams(-1, -2)
                     .apply { topMargin = ctx.dp(2) }
             })
@@ -407,7 +407,7 @@ class HomeFragment : Fragment() {
                 setTextColor(0xFFF7F3EA.toInt())
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 fontFeatureSettings = "tnum"
-                background = glassBg(ctx, 999, 0x66000000)
+                background = glassBg(ctx, 999, 0xB3000000.toInt()); setShadowLayer(5f, 0f, 2f, 0xCC000000.toInt())
                 maxLines = 1
                 setPadding(ctx.dp(14), ctx.dp(6), ctx.dp(14), ctx.dp(6))
                 layoutParams = LinearLayout.LayoutParams(-2, -2).apply {
@@ -434,7 +434,7 @@ class HomeFragment : Fragment() {
             // Bawah: glass timeline 5 waktu
             hero.addView(LinearLayout(ctx).apply {
                 orientation = LinearLayout.HORIZONTAL
-                background = glassBg(ctx, 18, 0xB30B2019.toInt())
+                background = glassBg(ctx, 18, 0xD90A0F0D.toInt())
                 setPadding(ctx.dp(6), ctx.dp(9), ctx.dp(6), ctx.dp(9))
                 layoutParams = LinearLayout.LayoutParams(-1, -2)
                     .apply { topMargin = ctx.dp(11) }
@@ -717,12 +717,12 @@ private fun circleButton(
     })
 }
 
-private fun glassBg(ctx: Context, radiusDp: Int, color: Int = 0x59000000): GradientDrawable =
+private fun glassBg(ctx: Context, radiusDp: Int, color: Int = 0xA6000000.toInt()): GradientDrawable =
     GradientDrawable().apply {
         shape = GradientDrawable.RECTANGLE
         cornerRadius = ctx.dp(radiusDp).toFloat()
         setColor(color)
-        setStroke(maxOf(1, ctx.dp(1) / 2), 0x33F7F3EA)
+        setStroke(maxOf(1, ctx.dp(1) / 2), 0x66F7F3EA)
     }
 
 private fun glassPill(ctx: Context): LinearLayout = LinearLayout(ctx).apply {
@@ -1399,9 +1399,9 @@ private class PrayerArcView(ctx: Context) : View(ctx) {
 
         // Arc: elips lebar di sepertiga atas hero
         val cx = w / 2f
-        val cy = h * 0.80f
+        val cy = h * 0.99f
         val rx = w * 0.43f
-        val ry = h * 0.44f
+        val ry = h * 0.33f
         val rect = RectF(cx - rx, cy - ry, cx + rx, cy + ry)
         canvas.drawArc(rect, 180f, 180f, false, arcPaint)
 
@@ -1441,9 +1441,9 @@ private class PrayerArcView(ctx: Context) : View(ctx) {
             )
         } else {
             fill.color = 0xFFFFC456.toInt(); fill.alpha = 70
-            canvas.drawCircle(mx, my, context.dp(11).toFloat(), fill)
+            canvas.drawCircle(mx, my, context.dp(8).toFloat(), fill)
             fill.color = 0xFFFFD98A.toInt(); fill.alpha = 255
-            canvas.drawCircle(mx, my, context.dp(6).toFloat(), fill)
+            canvas.drawCircle(mx, my, context.dp(4).toFloat(), fill)
             fill.color = 0xFFFFF3D6.toInt()
             canvas.drawCircle(mx, my, context.dp(4).toFloat() * 0.9f, fill)
         }

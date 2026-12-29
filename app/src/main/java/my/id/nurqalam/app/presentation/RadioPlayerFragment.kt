@@ -59,7 +59,7 @@ class RadioPlayerFragment : Fragment() {
         root.addView(View(ctx).apply {
             background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(0x8C04120D.toInt(), 0x4004120D, 0xE604120D.toInt())
+                intArrayOf(0xB304120D.toInt(), 0x6604120D, 0xF204120D.toInt())
             )
         }, FrameLayout.LayoutParams(-1, -1))
 
@@ -116,11 +116,11 @@ class RadioPlayerFragment : Fragment() {
                 text = "RADIO MUROTTAL"; textSize = 11f; letterSpacing = 0.22f
                 gravity = Gravity.CENTER
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                setTextColor(ctx.color(R.color.accent))
+                setTextColor(0xFFFFD98A.toInt()); setShadowLayer(6f,0f,2f,0xCC000000.toInt())
             })
             addView(TextView(ctx).apply {
                 text = "NurQalam"; textSize = 13f; gravity = Gravity.CENTER
-                setTextColor(ctx.color(R.color.muted))
+                setTextColor(0xE6FFFFFF.toInt()); setShadowLayer(6f,0f,2f,0xCC000000.toInt())
             })
         })
         lateinit var menuBtn: FrameLayout
@@ -152,7 +152,7 @@ class RadioPlayerFragment : Fragment() {
             textSize = 12f; gravity = Gravity.CENTER
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             setTextColor(ctx.color(R.color.accent))
-            background = ctx.noorBg(R.color.emerald_deep, 999, R.color.accent)
+            background = ctx.noorBg(R.color.surface, 999, R.color.accent)
             setPadding(ctx.dp(14), ctx.dp(6), ctx.dp(14), ctx.dp(6))
             layoutParams = LinearLayout.LayoutParams(-2, -2).apply {
                 gravity = Gravity.CENTER_HORIZONTAL
@@ -164,7 +164,7 @@ class RadioPlayerFragment : Fragment() {
             textSize = 58f; gravity = Gravity.CENTER
             typeface = ctx.arabTypeface()
             setLineSpacing(0f, 1.15f)
-            setTextColor(ctx.color(R.color.text))
+            setTextColor(0xFFFFFFFF.toInt()); setShadowLayer(12f,0f,3f,0xE6000000.toInt())
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
                 topMargin = ctx.dp(8)
             }
@@ -174,13 +174,13 @@ class RadioPlayerFragment : Fragment() {
         val latin = TextView(ctx).apply {
             textSize = 34f; gravity = Gravity.CENTER
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setTextColor(ctx.color(R.color.text))
+            setTextColor(0xFFFFFFFF.toInt()); setShadowLayer(10f,0f,3f,0xE6000000.toInt())
         }
         content.addView(latin)
 
         val arti = TextView(ctx).apply {
             textSize = 15f; gravity = Gravity.CENTER
-            setTextColor(Color.rgb(191, 227, 210))
+            setTextColor(0xFFF2E7CF.toInt()); setShadowLayer(7f,0f,2f,0xCC000000.toInt())
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
                 topMargin = ctx.dp(3)
             }
@@ -189,7 +189,7 @@ class RadioPlayerFragment : Fragment() {
 
         val meta = TextView(ctx).apply {
             textSize = 13f; gravity = Gravity.CENTER
-            setTextColor(ctx.color(R.color.muted))
+            setTextColor(0xE6FFFFFF.toInt()); setShadowLayer(6f,0f,2f,0xCC000000.toInt())
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
                 topMargin = ctx.dp(10)
             }
@@ -197,12 +197,14 @@ class RadioPlayerFragment : Fragment() {
         content.addView(meta)
 
         // Qari, lalu equalizer di area sendiri (tidak overlap apa pun)
-        content.addView(TextView(ctx).apply {
+        val qariView = TextView(ctx).apply {
             text = my.id.nurqalam.app.data.Murottal.selected(ctx).qari; textSize = 14f; gravity = Gravity.CENTER
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             setTextColor(ctx.color(R.color.text))
+            setShadowLayer(7f,0f,2f,0xCC000000.toInt())
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(14) }
-        })
+        }
+        content.addView(qariView)
         val eqRow = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
@@ -259,13 +261,13 @@ class RadioPlayerFragment : Fragment() {
         }
         val elapsed = TextView(ctx).apply {
             text = "0:00"; textSize = 12f; fontFeatureSettings = "tnum"
-            setTextColor(ctx.color(R.color.muted))
+            setTextColor(0xE6FFFFFF.toInt()); setShadowLayer(5f,0f,2f,0xCC000000.toInt())
             layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
         }
         val remaining = TextView(ctx).apply {
             text = "-0:00"; textSize = 12f; fontFeatureSettings = "tnum"
             gravity = Gravity.END
-            setTextColor(ctx.color(R.color.muted))
+            setTextColor(0xE6FFFFFF.toInt()); setShadowLayer(5f,0f,2f,0xCC000000.toInt())
             layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
         }
         timeRow.addView(elapsed); timeRow.addView(remaining)
@@ -284,7 +286,7 @@ class RadioPlayerFragment : Fragment() {
             val labelView = TextView(ctx).apply {
                 text = label; textSize = 10.5f; gravity = Gravity.CENTER
                 maxLines = 1; includeFontPadding = false
-                setTextColor(ctx.color(R.color.muted))
+                setTextColor(0xE6FFFFFF.toInt()); setShadowLayer(5f,0f,2f,0xCC000000.toInt())
                 layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(14)).apply {
                     topMargin = ctx.dp(6)
                 }
@@ -335,6 +337,37 @@ class RadioPlayerFragment : Fragment() {
                 RadioService.send(ctx, RadioService.ACTION_STOP)
             }, "Berhenti").first)
         content.addView(controls)
+
+        val downloadBtn = TextView(ctx).apply {
+            gravity = Gravity.CENTER; textSize = 13.5f; maxLines = 1
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(0xFFFFFFFF.toInt())
+            setShadowLayer(5f,0f,2f,0x99000000.toInt())
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                cornerRadius = ctx.dp(999).toFloat()
+                setColor(0xB3121212.toInt())
+                setStroke(maxOf(1, ctx.dp(1) / 2), 0x66F7F3EA)
+            }
+            setPadding(ctx.dp(18), ctx.dp(11), ctx.dp(18), ctx.dp(11))
+            isClickable = true; pressScale()
+            contentDescription = "Download surah ini untuk offline"
+            layoutParams = LinearLayout.LayoutParams(-2, -2).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                topMargin = ctx.dp(10)
+            }
+            setOnClickListener {
+                val v = my.id.nurqalam.app.data.Murottal.selected(ctx)
+                val f = my.id.nurqalam.app.data.Murottal.localFile(ctx, v, shownNomor)
+                if (!f.exists() || f.length() <= 10_000) {
+                    my.id.nurqalam.app.data.Murottal.enqueueSurah(ctx, v, shownNomor)
+                    animate().scaleX(0.96f).scaleY(0.96f).setDuration(90)
+                        .withEndAction { animate().scaleX(1f).scaleY(1f).duration = 180 }
+                        .start()
+                }
+            }
+        }
+        content.addView(downloadBtn)
 
         // Metadata awal bila belum ada yang diputar.
         if (!RadioState.active) {
@@ -389,6 +422,16 @@ class RadioPlayerFragment : Fragment() {
                     playBtn.animate().scaleX(1f).scaleY(1f).setDuration(220)
                         .setInterpolator(
                             android.view.animation.OvershootInterpolator(2f)).start()
+                }
+                qariView.text = st.qari.ifBlank {
+                    my.id.nurqalam.app.data.Murottal.selected(ctx).qari }
+                val mv = my.id.nurqalam.app.data.Murottal.selected(ctx)
+                val mf = my.id.nurqalam.app.data.Murottal.localFile(ctx, mv, shownNomor)
+                val mpct = my.id.nurqalam.app.data.Murottal.surahPct(ctx, mv, shownNomor)
+                downloadBtn.text = when {
+                    mf.exists() && mf.length() > 10_000 -> "Surah Ini Tersimpan Offline"
+                    mpct in 0..99 -> "Mengunduh Surah Ini  $mpct%"
+                    else -> "Download Surah Ini"
                 }
                 repeatLabelView.text = repeatLabel(st.repeatMode)
                 playLabelView.text = if (st.playing) "Jeda" else "Putar"
