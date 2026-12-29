@@ -213,6 +213,13 @@ class DoaFragment : Fragment() {
         return moreScreen(inflater, container, "Doa", "Doa Harian",
             "Arab, latin & arti per kategori", R.drawable.ic3d2_doa) { box, act ->
             val ctx = requireContext()
+            var rerender: () -> Unit = {}
+            box.addView(ctx.tonalButton("Aa  Pengaturan Visual Arab") {
+                ReadingSettings.showSheet(ctx, "doa") { rerender() }
+            }.apply {
+                layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(50))
+                    .apply { bottomMargin = ctx.dp(12) }
+            })
             val search = my.id.nurqalam.app.presentation.components.NoorSearchField(ctx, "Cari doa…")
             box.addView(search)
             val chipBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
@@ -258,19 +265,23 @@ class DoaFragment : Fragment() {
                                 card.addView(ctx.title(doa.judul, 17f))
                                 card.addView(ctx.arabText(doa.arab, 26f))
                                 card.addView(ctx.ornament())
-                                card.addView(TextView(ctx).apply {
-                                    text = normalizeContentText(doa.latin); textSize = 14f
-                                    setLineSpacing(0f, 1.32f)
-                                    typeface = Typeface.create("sans-serif", Typeface.ITALIC)
-                                    setTextColor(ctx.color(R.color.accent))
-                                })
-                                card.addView(TextView(ctx).apply {
-                                    text = normalizeContentText(doa.arti); textSize = 14f
-                                    setLineSpacing(0f, 1.32f)
-                                    setTextColor(ctx.color(R.color.muted))
-                                    layoutParams = LinearLayout.LayoutParams(-1, -2)
-                                        .apply { topMargin = ctx.dp(6) }
-                                })
+                                if (ReadingSettings.showLatin(ctx))
+                                    card.addView(TextView(ctx).apply {
+                                        text = normalizeContentText(doa.latin)
+                                        textSize = ReadingSettings.scaledLatin(ctx, 14f)
+                                        setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
+                                        typeface = Typeface.create("sans-serif", Typeface.ITALIC)
+                                        setTextColor(ctx.color(R.color.accent))
+                                    })
+                                if (ReadingSettings.showArti(ctx))
+                                    card.addView(TextView(ctx).apply {
+                                        text = normalizeContentText(doa.arti)
+                                        textSize = ReadingSettings.scaledArti(ctx, 14f)
+                                        setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
+                                        setTextColor(ctx.color(R.color.muted))
+                                        layoutParams = LinearLayout.LayoutParams(-1, -2)
+                                            .apply { topMargin = ctx.dp(6) }
+                                    })
                                 list.addView(card)
                                 if (idx % 5 == 4) delay(16)
                             }
@@ -281,6 +292,7 @@ class DoaFragment : Fragment() {
                             }
                         }
                     }
+                    rerender = { render() }
                     chipBox.addView(ctx.chipRow(kategori) { i ->
                         kat = kategori[i]; tampil = 20; render()
                     })
