@@ -309,6 +309,8 @@ class HaditsFragment : Fragment() {
         var cacheList: List<Repository.HadithItem> = all
         var searchJob: Job? = null
         var generasi = 0
+        var renderedKey = ""; var renderedCount = 0
+        var moreBtn: View? = null
 
         suspend fun filtered(): List<Repository.HadithItem> {
             val key = "$kategori|${query.trim().lowercase()}"
@@ -345,7 +347,11 @@ class HaditsFragment : Fragment() {
             searchJob = lifecycleScope.launch {
                 val list = filtered()
                 if (gen != generasi || !isAdded) return@launch
-                listBox.clear()
+                val rKey = "$kategori|${query.trim().lowercase()}|$gridMode"
+                val appendOnly = rKey == renderedKey && tampil > renderedCount &&
+                    renderedCount > 0
+                if (!appendOnly) { listBox.clear(); renderedCount = 0 }
+                else moreBtn?.let { listBox.removeView(it) }
                 if (list.isEmpty()) {
                     listBox.addView(ctx.sub(
                         if (kategori == "Favorit")
@@ -354,7 +360,7 @@ class HaditsFragment : Fragment() {
                     return@launch
                 }
                 // Render bertahap per frame supaya scroll/ketik tetap mulus.
-                val slice = list.take(tampil)
+                val slice = list.subList(renderedCount, minOf(tampil, list.size))
                 if (gridMode) {
                     slice.chunked(6).forEach { chunk ->
                         if (gen != generasi) return@launch
@@ -363,14 +369,18 @@ class HaditsFragment : Fragment() {
                     }
                 } else for ((idx, h) in slice.withIndex()) {
                     if (gen != generasi) return@launch
-                    listBox.addView(hadithCard(h))
+                    val card = hadithCard(h); listBox.addView(card)
+                    if (appendOnly) { card.alpha = 0f; card.translationY = ctx.dp(12).toFloat()
+                        card.animate().alpha(1f).translationY(0f).setDuration(280).start() }
                     if (idx % 5 == 4) delay(16)
                 }
+                renderedKey = rKey; renderedCount = minOf(tampil, list.size)
                 if (list.size > tampil) {
-                    listBox.addView(ctx.tonalButton(
+                    moreBtn = ctx.tonalButton(
                         "Tampilkan Lagi (${list.size - tampil} tersisa)"
-                    ) { tampil += 15; renderList() })
-                }
+                    ) { tampil += 15; renderList() }
+                    listBox.addView(moreBtn)
+                } else moreBtn = null
             }
         }
 
