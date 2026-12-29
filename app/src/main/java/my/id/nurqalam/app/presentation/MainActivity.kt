@@ -127,7 +127,7 @@ class MainActivity : AppCompatActivity() {
         binding.root.postDelayed({
             runCatching {
                 val prefs = getSharedPreferences("nurqalam", MODE_PRIVATE)
-                val vc = packageManager.getPackageInfo(packageName, 0).longVersionCode
+                val vc = packageManager.getPackageInfo(packageName, 0).versionCode.toLong()
                 if (prefs.getLong("sentry_ping_vc", 0L) != vc) {
                     prefs.edit().putLong("sentry_ping_vc", vc).apply()
                     io.sentry.Sentry.captureMessage(
