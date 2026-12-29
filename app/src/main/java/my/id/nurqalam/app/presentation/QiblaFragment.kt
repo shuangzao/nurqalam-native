@@ -96,7 +96,7 @@ class QiblaFragment : Fragment(), SensorEventListener {
                 ?.vibrate(android.os.VibrationEffect.createOneShot(120, android.os.VibrationEffect.DEFAULT_AMPLITUDE)) } catch (_: Exception) {}
         }
         wasAligned = aligned
-        label?.text = if (aligned) "Sudah menghadap kiblat ✓"
+        label?.text = if (aligned) "Sudah menghadap kiblat"
             else "Putar ${if (diff > 0) "kanan" else "kiri"} ${kotlin.math.abs(diff).toInt()}° • arah HP ${azimuth.toInt()}°"
     }
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
