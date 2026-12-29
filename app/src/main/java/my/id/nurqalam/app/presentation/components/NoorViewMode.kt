@@ -9,6 +9,8 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.graphics.drawable.GradientDrawable
+import android.graphics.Color
 import my.id.nurqalam.app.R
 import my.id.nurqalam.app.presentation.color
 import my.id.nurqalam.app.presentation.dp
@@ -115,28 +117,62 @@ class NoorViewModeToggle(
     }
 }
 
-/** Susun view jadi baris grid rapi; sisa kolom diisi spacer. */
+/**
+ * Masonry/staggered: kolom vertikal, tinggi mengikuti isi.
+ * Item panjang dipotong elegan (maks 330dp) dengan fade di bawah;
+ * klik tetap membuka detail. Distribusi ke kolom terpendek (ukur nyata).
+ */
 fun LinearLayout.addGridRows(views: List<View>, columns: Int = 2, gapDp: Int = 10) {
     val ctx = context
-    views.chunked(columns).forEach { chunk ->
-        val row = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(-1, -2)
-        }
-        chunk.forEachIndexed { i, view ->
-            view.layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply {
-                if (i < columns - 1) rightMargin = ctx.dp(gapDp)
-                bottomMargin = ctx.dp(gapDp)
-            }
-            row.addView(view)
-        }
-        repeat(columns - chunk.size) {
-            row.addView(View(ctx).apply {
-                layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
-            })
-        }
-        addView(row)
+    val row = LinearLayout(ctx).apply {
+        orientation = LinearLayout.HORIZONTAL
+        layoutParams = LinearLayout.LayoutParams(-1, -2)
     }
+    val cols = (0 until columns).map { i ->
+        LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply {
+                if (i < columns - 1) rightMargin = ctx.dp(gapDp)
+            }
+        }.also { row.addView(it) }
+    }
+    val heights = IntArray(columns)
+    val screenW = ctx.resources.displayMetrics.widthPixels
+    val colW = (screenW - ctx.dp(32 + gapDp * (columns - 1))) / columns
+    val maxH = ctx.dp(330)
+    views.forEach { view ->
+        view.measure(
+            View.MeasureSpec.makeMeasureSpec(colW, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
+        val measured = view.measuredHeight
+        val target = heights.indices.minByOrNull { heights[it] } ?: 0
+        val item: View = if (measured > maxH) {
+            // Preview terpotong + fade elegan; klik diteruskan ke kartu.
+            FrameLayout(ctx).apply {
+                clipChildren = true; clipToPadding = true
+                view.layoutParams = FrameLayout.LayoutParams(-1, measured)
+                addView(view)
+                addView(View(ctx).apply {
+                    background = GradientDrawable(
+                        GradientDrawable.Orientation.TOP_BOTTOM,
+                        intArrayOf(Color.TRANSPARENT,
+                            ctx.color(R.color.bg)))
+                    layoutParams = FrameLayout.LayoutParams(-1, ctx.dp(72))
+                        .apply { gravity = Gravity.BOTTOM }
+                    isClickable = false; isFocusable = false
+                })
+                layoutParams = LinearLayout.LayoutParams(-1, maxH)
+                    .apply { bottomMargin = ctx.dp(gapDp) }
+            }
+        } else {
+            view.layoutParams = LinearLayout.LayoutParams(-1, -2)
+                .apply { bottomMargin = ctx.dp(gapDp) }
+            view
+        }
+        cols[target].addView(item)
+        heights[target] += minOf(measured, maxH) + ctx.dp(gapDp)
+    }
+    addView(row)
 }
 
 /** Fade+geser halus saat layout daftar/grid berganti. */
