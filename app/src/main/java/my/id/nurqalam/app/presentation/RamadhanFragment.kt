@@ -80,7 +80,7 @@ private fun Fragment.ramadhanScreen(
         return view
     }
     val headBox = ctx.sectionBox(topDp = 14)
-    headBox.addView(ctx.backBar("Ramadhan") { parentFragmentManager.popBackStack() })
+    headBox.addView(ctx.backBar("Ramadhan", { parentFragmentManager.popBackStack() }))
     headBox.addView(ctx.pageHeader(eyebrow, title, sub, icon))
     root.addView(headBox)
     val box = ctx.sectionBox(bottomDp = 56)
