@@ -97,8 +97,15 @@ class MainActivityRobolectricTest {
                     activity.supportFragmentManager
                         .executePendingTransactions()
                     val f = make()
-                    activity.push(f)
-                    ShadowLooper.idleMainLooper()
+                    println("PUSHDIAG " + f.javaClass.simpleName)
+                    try {
+                        activity.push(f)
+                        ShadowLooper.idleMainLooper()
+                    } catch (e: Throwable) {
+                        e.printStackTrace()
+                        throw AssertionError(
+                            "push " + f.javaClass.simpleName + " gagal: " + e, e)
+                    }
                     activity.supportFragmentManager
                         .executePendingTransactions()
                     val container =
