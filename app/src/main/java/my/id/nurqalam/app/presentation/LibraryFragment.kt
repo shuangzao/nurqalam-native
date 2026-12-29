@@ -205,7 +205,14 @@ class GuideFragment : Fragment() {
         val repo = Repository(ctx)
         val guides = Content.guides(ctx)
         val guide = guides.firstOrNull { it.id == arguments?.getString("id") } ?: guides.first()
-        root.addView(ctx.backBar("KEMBALI") { parentFragmentManager.popBackStack() })
+        root.addView(ctx.backBar("KEMBALI",
+            { parentFragmentManager.popBackStack() }) {
+            ReadingSettings.showSheet(ctx, "panduan") {
+                parentFragmentManager.beginTransaction()
+                    .replace(R.id.container, GuideFragment.newInstance(guide.id))
+                    .commit()
+            }
+        })
         root.addView(ctx.pageHeader(guide.kategori, guide.judul, guide.desc, guideIcon(guide)))
 
         // Meta + progres baca interaktif
@@ -260,16 +267,6 @@ class GuideFragment : Fragment() {
                 snack("Ukuran huruf ${fontSp.toInt()}sp")
             }
         }
-        root.addView(ctx.tonalButton("Aa  Pengaturan Visual Arab") {
-            ReadingSettings.showSheet(ctx, "panduan") {
-                parentFragmentManager.beginTransaction()
-                    .replace(R.id.container, GuideFragment.newInstance(guide.id))
-                    .commit()
-            }
-        }.apply {
-            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(50))
-                .apply { bottomMargin = ctx.dp(10) }
-        })
         kontrol.addView(fontBtn("A−", -1f))
         kontrol.addView(fontBtn("A+", 1f))
         kontrol.addView(NoorButton(ctx, "Bagikan", NoorButtonStyle.TONAL).apply {
@@ -1113,19 +1110,16 @@ class KuisFragment : Fragment() {
 }
 
 class HijaiyahFragment : Fragment() {
+    private var rerenderHijaiyah: () -> Unit = {}
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         val (view, root) = scrollRoot(inflater, container)
         val ctx = requireContext()
-        root.addView(ctx.backBar("KEMBALI") { parentFragmentManager.popBackStack() })
+        root.addView(ctx.backBar("KEMBALI",
+            { parentFragmentManager.popBackStack() }) {
+            ReadingSettings.showSheet(ctx, "hijaiyah") { rerenderHijaiyah() }
+        })
         root.addView(ctx.pageHeader("NurQalam", "Mode Anak — Hijaiyah", null, R.drawable.ic3d3_hijaiyah))
         root.addView(ctx.sub("28 huruf"))
-        var rerenderHijaiyah: () -> Unit = {}
-        root.addView(ctx.tonalButton("Aa  Pengaturan Visual Arab") {
-            ReadingSettings.showSheet(ctx, "hijaiyah") { rerenderHijaiyah() }
-        }.apply {
-            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(50))
-                .apply { bottomMargin = ctx.dp(12) }
-        })
         // Layar huruf besar di kartu emerald
         val besarCard = ctx.heroCard()
         val besar = TextView(ctx).apply {
@@ -1544,19 +1538,16 @@ class RadioFragment : Fragment() {
 }
 
 class BookmarkFragment : Fragment() {
+    private var rerenderBookmark: () -> Unit = {}
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         val (view, root) = scrollRoot(inflater, container)
         val ctx = requireContext(); val act = requireActivity() as MainActivity
         val repo = Repository(ctx)
-        root.addView(ctx.backBar("KEMBALI") { parentFragmentManager.popBackStack() })
-        root.addView(ctx.pageHeader("NurQalam", "Bookmark Ayat", null, R.drawable.ic3d3_bookmark))
-        var rerenderBookmark: () -> Unit = {}
-        root.addView(ctx.tonalButton("Aa  Pengaturan Visual Arab") {
+        root.addView(ctx.backBar("KEMBALI",
+            { parentFragmentManager.popBackStack() }) {
             ReadingSettings.showSheet(ctx, "bookmark") { rerenderBookmark() }
-        }.apply {
-            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(50))
-                .apply { bottomMargin = ctx.dp(12) }
         })
+        root.addView(ctx.pageHeader("NurQalam", "Bookmark Ayat", null, R.drawable.ic3d3_bookmark))
         val box = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
         root.addView(box)
         fun render() {
@@ -1716,20 +1707,17 @@ class CariAyatFragment : Fragment() {
 }
 
 class AsmaFragment : Fragment() {
+    private var rerenderAsma: () -> Unit = {}
     private val vm: AsmaViewModel by viewModels()
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         val (view, root) = scrollRoot(inflater, container)
         val ctx = requireContext(); val act = requireActivity() as MainActivity
         val repo = Repository(ctx)
-        root.addView(ctx.backBar("KEMBALI") { parentFragmentManager.popBackStack() })
-        root.addView(ctx.pageHeader("NurQalam", "Asmaul Husna", null, R.drawable.ic3d3_asma))
-        var rerenderAsma: () -> Unit = {}
-        root.addView(ctx.tonalButton("Aa  Pengaturan Visual Arab") {
+        root.addView(ctx.backBar("KEMBALI",
+            { parentFragmentManager.popBackStack() }) {
             ReadingSettings.showSheet(ctx, "Asmaul Husna") { rerenderAsma() }
-        }.apply {
-            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(50))
-                .apply { bottomMargin = ctx.dp(12) }
         })
+        root.addView(ctx.pageHeader("NurQalam", "Asmaul Husna", null, R.drawable.ic3d3_asma))
         // Hero nama terpilih, ketuk grid untuk ganti
         val hero = ctx.heroCard()
         val heroArab = TextView(ctx).apply {
@@ -2437,7 +2425,15 @@ class GuideDetailFragment : Fragment() {
         val isi = if (sebelum.length in 3..42 && teks.contains(":"))
             teks.substringAfter(":").trim() else teks
 
-        root.addView(ctx.backBar("KEMBALI") { parentFragmentManager.popBackStack() })
+        root.addView(ctx.backBar("KEMBALI",
+            { parentFragmentManager.popBackStack() }) {
+            ReadingSettings.showSheet(ctx, "panduan") {
+                parentFragmentManager.beginTransaction()
+                    .replace(R.id.container,
+                        GuideDetailFragment.newInstance(guide.id, i))
+                    .commit()
+            }
+        })
         val hero = ctx.heroCard()
         hero.transitionName = "guide_section_$i"
         hero.addView(ctx.eyebrow("${guide.judul} • Bagian ${i + 1} dari ${guide.isi.size}"))
@@ -2453,17 +2449,6 @@ class GuideDetailFragment : Fragment() {
                 .apply { topMargin = ctx.dp(6) }
         })
         root.addView(hero)
-        root.addView(ctx.tonalButton("Aa  Pengaturan Visual Arab") {
-            ReadingSettings.showSheet(ctx, "panduan") {
-                parentFragmentManager.beginTransaction()
-                    .replace(R.id.container,
-                        GuideDetailFragment.newInstance(guide.id, i))
-                    .commit()
-            }
-        }.apply {
-            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(50))
-                .apply { topMargin = ctx.dp(12); bottomMargin = ctx.dp(12) }
-        })
 
         val card = ctx.card()
         contentParagraphs(isi).forEachIndexed { pi, p ->
