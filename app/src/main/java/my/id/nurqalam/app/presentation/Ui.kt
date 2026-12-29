@@ -133,7 +133,9 @@ fun contentParagraphs(raw: String): List<String> {
 /** Teks konten bersih: Arab + ﷺ memakai Amiri dan sedikit lebih besar. */
 fun Context.contentText(raw: String, size: Float = 15.5f): TextView {
     val clean = normalizeContentText(raw)
-    val styled = SpannableString(clean)
+    val styled = SpannableString(
+        if (ReadingSettings.tajwid(this))
+            ReadingSettings.tajwidColorize(this, clean) else clean)
     val arab = Regex(
         "[\\u0600-\\u06FF\\u0750-\\u077F\\u08A0-\\u08FF" +
             "\\uFB50-\\uFDFF\\uFE70-\\uFEFF]+(?:[\\s،؛؟]+[\\u0600-\\u06FF" +
@@ -141,9 +143,11 @@ fun Context.contentText(raw: String, size: Float = 15.5f): TextView {
     )
     for (m in arab.findAll(clean)) {
         val salawat = m.value.contains('ﷺ')
-        styled.setSpan(ContentArabicSpan(arabTypeface()), m.range.first,
+        styled.setSpan(ContentArabicSpan(ReadingSettings.typeface(this)), m.range.first,
             m.range.last + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        styled.setSpan(RelativeSizeSpan(if (salawat) 1.45f else 1.22f),
+        styled.setSpan(RelativeSizeSpan(
+            (if (salawat) 1.45f else 1.22f) *
+                ReadingSettings.arabSize(this) / 29f),
             m.range.first, m.range.last + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
     }
     Regex("\\b(Artinya|Dalil|Catatan|Perhatian):").findAll(clean).forEach { m ->
@@ -151,7 +155,8 @@ fun Context.contentText(raw: String, size: Float = 15.5f): TextView {
             m.range.last + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
     }
     return TextView(this).apply {
-        text = styled; textSize = size; setLineSpacing(0f, 1.38f)
+        text = styled; textSize = size
+        setLineSpacing(0f, ReadingSettings.lineHeight(this@contentText))
         includeFontPadding = true
         setTextColor(color(R.color.text))
     }
@@ -171,10 +176,13 @@ fun cleanGlyphs(s: String): String = s
     .replace(Regex("[ \\t]{2,}"), " ")
 
 fun Context.arabText(text: String, size: Float = 28f): TextView = TextView(this).apply {
-    this.text = text; textSize = size; gravity = Gravity.END
-    typeface = arabTypeface()
+    this.text = if (ReadingSettings.tajwid(this))
+        ReadingSettings.tajwidColorize(this, text) else text
+    textSize = ReadingSettings.scaledArab(this, size); gravity = Gravity.END
+    typeface = ReadingSettings.typeface(this)
     includeFontPadding = true
-    setLineSpacing(0f, 1.32f); setTextColor(color(R.color.text))
+    setLineSpacing(0f, ReadingSettings.lineHeight(this))
+    setTextColor(color(R.color.text))
     layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
         topMargin = dp(6); bottomMargin = dp(6)
     }
