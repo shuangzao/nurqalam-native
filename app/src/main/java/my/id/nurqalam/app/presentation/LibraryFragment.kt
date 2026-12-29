@@ -65,7 +65,7 @@ private fun LinearLayout.menuRow(icon: Int, judul: String, desc: String, onClick
         addView(TextView(ctx).apply { text = judul; textSize = 17f; setTextColor(ContextCompat.getColor(ctx, R.color.text)) })
         addView(TextView(ctx).apply { text = desc; textSize = 13f; setTextColor(ContextCompat.getColor(ctx, R.color.muted)) })
     })
-    card.addView(TextView(ctx).apply { text = "›"; textSize = 24f; setTextColor(ContextCompat.getColor(ctx, R.color.muted)) })
+    card.addView(ImageView(ctx).apply { setImageResource(R.drawable.ic_lucide_chevron_right); setColorFilter(ContextCompat.getColor(ctx, R.color.muted)); layoutParams = LinearLayout.LayoutParams(ctx.dp(20), ctx.dp(20)) })
     addView(card)
 }
 
@@ -1423,8 +1423,15 @@ class RadioFragment : Fragment() {
                 ctx, my.id.nurqalam.app.data.RadioService.ACTION_NEXT)
         })
         playerBar.setOnClickListener {
-            (requireActivity() as MainActivity)
-                .pushShared(RadioPlayerFragment(), playerBar, "radio_player")
+            val act = requireActivity() as MainActivity
+            // Sembunyikan nav dulu + relayout, baru transisi: tinggi
+            // container tidak berubah di tengah shared element.
+            playerBar.animate().cancel()
+            playerBar.scaleX = 1f; playerBar.scaleY = 1f
+            act.setBottomNavVisible(false, instant = true)
+            playerBar.post {
+                act.pushShared(RadioPlayerFragment(), playerBar, "radio_player")
+            }
         }
         frame.addView(playerBar)
         playerBar.alpha = 0f
@@ -2531,18 +2538,19 @@ class GuideDetailFragment : Fragment() {
         val nav = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
         }
-        fun navBtn(label: String, target: Int, enabled: Boolean) =
+        fun navBtn(label: String, target: Int, enabled: Boolean, icon: Int, atEnd: Boolean) =
             NoorButton(ctx, label, NoorButtonStyle.TONAL) {
                 act.push(GuideDetailFragment.newInstance(guide.id, target))
             }.apply {
                 isEnabled = enabled
+                setIcon(icon, atEnd)
                 layoutParams = LinearLayout.LayoutParams(0, ctx.dp(54), 1f)
                 .apply { bottomMargin = 0 }
             }
-        nav.addView(navBtn("‹ Sebelumnya", i - 1, i > 0).apply {
+        nav.addView(navBtn("Sebelumnya", i - 1, i > 0, R.drawable.ic_lucide_chevron_left, false).apply {
             (layoutParams as LinearLayout.LayoutParams).rightMargin = ctx.dp(5)
         })
-        nav.addView(navBtn("Berikutnya ›", i + 1, i < guide.isi.lastIndex)
+        nav.addView(navBtn("Berikutnya", i + 1, i < guide.isi.lastIndex, R.drawable.ic_lucide_chevron_right, true)
             .apply {
                 (layoutParams as LinearLayout.LayoutParams).leftMargin = ctx.dp(5)
             })
