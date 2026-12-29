@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Urutan layer wajib: background scene -> tint -> pattern -> arc ->
-     scrim/veil -> konten teks PALING ATAS. Scrim tidak pernah menimpa teks. -->
+<!-- Urutan layer wajib: background scene -> tint -> pattern -> scrim/veil -> arc ->
+     konten teks PALING ATAS. Scrim tidak pernah menimpa teks. -->
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/home_hero_card"
     android:layout_width="match_parent"
-    android:layout_height="268dp"
+    android:layout_height="wrap_content"
+    android:minHeight="268dp"
     android:layout_marginStart="12dp"
     android:layout_marginEnd="12dp"
     android:layout_marginBottom="2dp"
@@ -36,20 +37,21 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
-    <my.id.nurqalam.app.presentation.HomePrayerArcView
-        android:id="@+id/home_hero_arc"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent" />
-
     <my.id.nurqalam.app.presentation.HomeHeroVeilView
         android:id="@+id/home_hero_veil"
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
+    <my.id.nurqalam.app.presentation.HomePrayerArcView
+        android:id="@+id/home_hero_arc"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+
     <LinearLayout
         android:id="@+id/home_hero_content"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="wrap_content"
         android:orientation="vertical"
         android:paddingStart="16dp"
         android:paddingTop="14dp"

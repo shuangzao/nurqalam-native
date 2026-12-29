@@ -59,10 +59,19 @@ class MainActivity : AppCompatActivity() {
                 .lastOrNull { it.isVisible } ?: currentFragment
         }
         buildBottomNav()
-        if (savedInstanceState == null) {
-            selectTab(selected, force = true)
-            binding.root.post { handleWidgetIntent(intent) }
+        if (savedInstanceState != null) {
+            // Rotasi/process death: fragment pulih otomatis bisa tumpang
+            // dengan tabCache kosong. Bersihkan, lalu bangun tab terpilih.
+            val restored = supportFragmentManager.fragments.toList()
+            if (restored.isNotEmpty()) {
+                val tx = supportFragmentManager.beginTransaction()
+                restored.forEach { tx.remove(it) }
+                tx.commitNow()
+            }
+            tabCache.clear(); currentFragment = null
         }
+        selectTab(selected, force = true)
+        binding.root.post { handleWidgetIntent(intent) }
         onBackPressedDispatcher.addCallback(this,
             object : androidx.activity.OnBackPressedCallback(true) {
                 override fun handleOnBackPressed() {
@@ -84,6 +93,7 @@ class MainActivity : AppCompatActivity() {
         }, 1500)
         binding.root.postDelayed({ Updater.check(this, manual = false) }, 2500)
         binding.root.postDelayed({ maybeShowAssetsPopup() }, 3000)
+        binding.root.postDelayed({ my.id.nurqalam.app.NurQalamApp.checkCrash(this) }, 1200)
         // Prewarm parse/index konten + Qur'an/hadits offline saat idle,
         // supaya buka fitur data besar tidak lag di main thread.
         binding.root.postDelayed({
@@ -137,6 +147,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun selectTab(index: Int, force: Boolean = false) {
+        if (supportFragmentManager.isStateSaved) return
+        // Selesaikan transaksi tertunda dulu: klik tab cepat tidak boleh
+        // hide/show fragment yang belum added (force close).
+        supportFragmentManager.executePendingTransactions()
+        if (currentFragment?.isRemoved == true) currentFragment = null
         if (!force && index == selected && currentFragment != null && supportFragmentManager.backStackEntryCount == 0) {
             // Ketuk tab aktif: ikon memantul halus, layar tidak dibuat ulang.
             bounce(itemViews[index].navIcon)
@@ -152,14 +167,16 @@ class MainActivity : AppCompatActivity() {
         paintNav()
         moveIndicator(index, animate = true)
         bounce(itemViews[index].navIcon)
-        val target = tabCache.getOrPut(index) { tabs[index].make() }
+        val cached = tabCache[index]
+        val target = if (cached == null || cached.isRemoved)
+            tabs[index].make().also { tabCache[index] = it } else cached
         val tx = supportFragmentManager.beginTransaction()
             .setCustomAnimations(
                 if (forward) R.anim.slide_in_right else R.anim.slide_in_left,
                 android.R.anim.fade_out)
         currentFragment?.let { if (it !== target) tx.hide(it) }
         if (target.isAdded) tx.show(target) else tx.add(R.id.container, target)
-        if (force) tx.commitNow() else tx.commit()
+        tx.commitNow()
         currentFragment = target
     }
 
@@ -217,6 +234,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     fun show(f: Fragment) {
+        if (supportFragmentManager.isStateSaved) return
+        supportFragmentManager.executePendingTransactions()
+        if (currentFragment?.isRemoved == true) currentFragment = null
         val tx = supportFragmentManager.beginTransaction()
             .setCustomAnimations(R.anim.slide_in_right, android.R.anim.fade_out)
         currentFragment?.let { tx.hide(it) }
@@ -224,6 +244,9 @@ class MainActivity : AppCompatActivity() {
         currentFragment = f
     }
     fun push(f: Fragment) {
+        if (supportFragmentManager.isStateSaved) return
+        supportFragmentManager.executePendingTransactions()
+        if (currentFragment?.isRemoved == true) currentFragment = null
         val top = currentFragment
         if (top != null && top::class == f::class &&
             top.arguments?.toString() == f.arguments?.toString()) return
@@ -236,6 +259,9 @@ class MainActivity : AppCompatActivity() {
     }
     /** Pindah halaman dengan shared element animation dari view asal. */
     fun pushShared(f: Fragment, shared: android.view.View, name: String) {
+        if (supportFragmentManager.isStateSaved) return
+        supportFragmentManager.executePendingTransactions()
+        if (currentFragment?.isRemoved == true) currentFragment = null
         shared.transitionName = name
         val ease = androidx.interpolator.view.animation.FastOutSlowInInterpolator()
         f.sharedElementEnterTransition =

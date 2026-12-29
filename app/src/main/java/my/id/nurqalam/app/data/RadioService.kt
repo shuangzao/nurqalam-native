@@ -159,7 +159,11 @@ class RadioService : Service() {
                         if (gen != playGen || player !== mp) return@setOnPreparedListener
                         RadioState.durationMs = runCatching { it.duration }
                             .getOrDefault(0).coerceAtLeast(0)
-                        it.start()
+                        runCatching { it.start() }.onFailure { e ->
+                            RadioState.loading = false; RadioState.playing = false
+                            RadioState.error = "Audio belum bisa diputar. Ketuk putar lagi."
+                            updateNotification(); return@setOnPreparedListener
+                        }
                         RadioState.loading = false; RadioState.playing = true
                         RadioState.error = null
                         updateSession(); updateNotification()
@@ -203,11 +207,19 @@ class RadioService : Service() {
             if (RadioState.active) playSurah(RadioState.surahNomor)
             return
         }
-        val wantPlay = play ?: !p.isPlaying
-        if (wantPlay && !p.isPlaying) {
-            p.start(); paused = false; RadioState.playing = true
-        } else if (!wantPlay && p.isPlaying) {
-            p.pause(); paused = true; RadioState.playing = false
+        if (RadioState.loading) return // prepareAsync belum selesai
+        val playingNow = runCatching { p.isPlaying }.getOrDefault(false)
+        val wantPlay = play ?: !playingNow
+        runCatching {
+            if (wantPlay && !playingNow) {
+                p.start(); paused = false
+                RadioState.playing = true; RadioState.error = null
+            } else if (!wantPlay && playingNow) {
+                p.pause(); paused = true; RadioState.playing = false
+            }
+        }.onFailure {
+            RadioState.playing = false; RadioState.loading = false
+            RadioState.error = "Audio belum bisa diputar. Ketuk putar lagi."
         }
         updateSession(); updateNotification()
     }
@@ -222,7 +234,7 @@ class RadioService : Service() {
         playGen++
         player?.release(); player = null
         RadioState.apply {
-            surahNomor = 0; ayat = 0; playing = false; loading = false
+            surahNomor = 0; ayat = 0; playing = false; loading = false; error = null
             positionMs = 0; durationMs = 0
         }
         session?.isActive = false

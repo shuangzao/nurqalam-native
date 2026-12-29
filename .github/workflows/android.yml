@@ -21,7 +21,7 @@ jobs:
         run: |
           chmod +x gradlew
           set +e
-          ./gradlew testDebugUnitTest assembleRelease lintRelease > build.log 2>&1
+          ./gradlew testDebugUnitTest compileDebugAndroidTestKotlin assembleRelease lintRelease > build.log 2>&1
           code=$?
           tail -60 build.log
           if [ $code -ne 0 ]; then

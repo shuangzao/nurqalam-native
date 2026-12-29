@@ -60,7 +60,6 @@ class HomeFragment : Fragment() {
         val view = inflater.inflate(R.layout.home_fragment, container, false)
         val ctx = requireContext()
         val act = requireActivity() as MainActivity
-        NurQalamApp.checkCrash(act)
         val repo = Repository(ctx)
         val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
         val salam = when (hour) {
@@ -107,7 +106,7 @@ class HomeFragment : Fragment() {
             val ringDays = view.findViewById<TextView>(
                 R.id.home_ramadhan_ring_days)
             val cdBig = view.findViewById<TextView>(R.id.home_ramadhan_big)
-            lifecycleScope.launch {
+            viewLifecycleOwner.lifecycleScope.launch {
                 while (isAdded) {
                     val diff = (ramadhanStart.timeInMillis -
                         System.currentTimeMillis()) / 1000
@@ -179,7 +178,7 @@ class HomeFragment : Fragment() {
         bindAyatHariIni(view, act)
         val doaSlot = view.findViewById<LinearLayout>(R.id.home_doa_slot)
         view.findViewById<View>(R.id.home_skeleton_doa).pulseSkeleton()
-        lifecycleScope.launch {
+        viewLifecycleOwner.lifecycleScope.launch {
             val doa = withContext(Dispatchers.IO) {
                 runCatching { Content.doa(ctx) }.getOrNull()
             }
@@ -239,6 +238,7 @@ class HomeFragment : Fragment() {
         var refreshAction: () -> Unit = {}
 
         fun renderDay(day: PrayerDay) {
+            if (day == shownDay) return // hindari inflate ulang/kedip
             shownDay = day
             heroBox.clear()
             detailBox.clear()
@@ -263,7 +263,7 @@ class HomeFragment : Fragment() {
             val tint = hero.findViewById<View>(R.id.home_hero_tint)
             val arc = hero.findViewById<HomePrayerArcView>(R.id.home_hero_arc)
             sceneJob?.cancel()
-            sceneJob = lifecycleScope.launch {
+            sceneJob = viewLifecycleOwner.lifecycleScope.launch {
                 while (isAdded) {
                     val phase = heroPhase(day)
                     if (sceneA.tag != phase.fromRes) {
@@ -294,7 +294,7 @@ class HomeFragment : Fragment() {
                 next?.second ?: "—"
             val countdown = hero.findViewById<TextView>(
                 R.id.home_hero_countdown)
-            if (next != null) lifecycleScope.launch {
+            if (next != null) viewLifecycleOwner.lifecycleScope.launch {
                 while (isAdded) {
                     val target = Calendar.getInstance().apply {
                         set(Calendar.HOUR_OF_DAY,
@@ -400,7 +400,7 @@ class HomeFragment : Fragment() {
         }
 
         fun refreshInBackground(force: Boolean = false) {
-            lifecycleScope.launch {
+            viewLifecycleOwner.lifecycleScope.launch {
                 runCatching {
                     withContext(Dispatchers.IO) {
                         Repository(ctx).prayerDay(lat, lon, forceRefresh = force)
@@ -593,7 +593,7 @@ class HomeFragment : Fragment() {
                 detail.findViewById<TextView>(R.id.home_buka_maghrib).text =
                     "Maghrib $maghrib"
             }
-            lifecycleScope.launch {
+            viewLifecycleOwner.lifecycleScope.launch {
                 while (isAdded) {
                     val nowC = Calendar.getInstance()
                     val target = Calendar.getInstance().apply {
@@ -1148,21 +1148,21 @@ class HomePrayerArcView : View {
         strokeCap = Paint.Cap.ROUND
         strokeWidth = context.dp(7).toFloat()
         color = 0xFFFFD98A.toInt()
-        alpha = 34
+        alpha = 90
     }
     private val midPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
         strokeWidth = context.dp(3).toFloat()
         color = 0xFFFFD98A.toInt()
-        alpha = 56
+        alpha = 140
     }
     private val corePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
         strokeWidth = context.dp(1).toFloat() * 1.35f
         color = 0xFFF7F3EA.toInt()
-        alpha = 170
+        alpha = 235
         pathEffect = android.graphics.DashPathEffect(
             floatArrayOf(
                 context.dp(5).toFloat(), context.dp(5).toFloat()), 0f)
@@ -1232,7 +1232,7 @@ class HomePrayerArcView : View {
             val lewat = m <= nowMin
             fill.color = if (lewat) 0xFFD6B25E.toInt()
                 else 0xFFF7F3EA.toInt()
-            fill.alpha = if (lewat) 72 else 44
+            fill.alpha = if (lewat) 150 else 110
             canvas.drawCircle(x, y, context.dp(7).toFloat(), fill)
             fill.alpha = 255
             canvas.drawCircle(x, y, context.dp(3).toFloat(), fill)
@@ -1251,7 +1251,7 @@ class HomePrayerArcView : View {
         }
         val (mx, my) = pointAt(markerFrac)
         if (phase.nightAlpha > 0.55f) {
-            fill.color = 0xFFF2DFA7.toInt(); fill.alpha = 52
+            fill.color = 0xFFF2DFA7.toInt(); fill.alpha = 120
             canvas.drawCircle(mx, my, context.dp(13).toFloat(), fill)
             fill.alpha = 255
             canvas.drawCircle(mx, my, context.dp(7).toFloat(), fill)
@@ -1260,9 +1260,9 @@ class HomePrayerArcView : View {
                 mx + context.dp(4).toFloat(), my - context.dp(3).toFloat(),
                 context.dp(6).toFloat(), fill)
         } else {
-            fill.color = 0xFFFFC456.toInt(); fill.alpha = 44
+            fill.color = 0xFFFFC456.toInt(); fill.alpha = 120
             canvas.drawCircle(mx, my, context.dp(14).toFloat(), fill)
-            fill.alpha = 92
+            fill.alpha = 170
             canvas.drawCircle(mx, my, context.dp(8).toFloat(), fill)
             fill.color = 0xFFFFD98A.toInt(); fill.alpha = 255
             canvas.drawCircle(mx, my, context.dp(5).toFloat(), fill)
