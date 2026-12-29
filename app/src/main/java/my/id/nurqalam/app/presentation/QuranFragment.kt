@@ -1009,7 +1009,7 @@ class TafsirFragment : Fragment() {
         hero.transitionName = "tafsir_ayat"
         hero.addView(ctx.eyebrow("Tafsir Kemenag • $latin $surah:$ayat"))
         hero.addView(ctx.arabText(arab, ReadingSettings.arabSize(ctx)).apply {
-            if (tajwid)
+            if (ReadingSettings.tajwid(ctx))
                 text = ReadingSettings.tajwidColorize(ctx, arab)
             layoutParams = LinearLayout.LayoutParams(-1, -2)
                 .apply { topMargin = ctx.dp(14) }
