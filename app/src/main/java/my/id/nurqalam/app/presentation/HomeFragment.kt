@@ -75,20 +75,21 @@ class HomeFragment : Fragment() {
                 addView(ImageView(ctx).apply {
                     setImageResource(R.drawable.ic3d2_quran)
                     scaleType = ImageView.ScaleType.FIT_CENTER
-                    layoutParams = LinearLayout.LayoutParams(ctx.dp(44), ctx.dp(44))
+                    layoutParams = LinearLayout.LayoutParams(ctx.dp(40), ctx.dp(40))
                 })
                 addView(LinearLayout(ctx).apply {
                     orientation = LinearLayout.VERTICAL
                     layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
                         .apply { leftMargin = ctx.dp(11) }
                     addView(TextView(ctx).apply {
-                        text = "Assalamu'alaikum"; textSize = 12f
+                        text = "Assalamu'alaikum"; textSize = 11.5f; maxLines = 1
                         letterSpacing = 0.06f
                         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                         setTextColor(ctx.color(R.color.accent))
                     })
                     addView(TextView(ctx).apply {
-                        text = "NurQalam • $salam"; textSize = 17f
+                        text = "NurQalam • $salam"; textSize = 15.5f; maxLines = 1
+                        ellipsize = android.text.TextUtils.TruncateAt.END
                         letterSpacing = -0.01f
                         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                         setTextColor(ctx.color(R.color.text))
@@ -359,7 +360,7 @@ class HomeFragment : Fragment() {
                             .apply { rightMargin = ctx.dp(5) }
                     })
                     addView(TextView(ctx).apply {
-                        text = place; textSize = 12.5f
+                        text = place; textSize = 12f; maxLines = 1
                         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                         setTextColor(0xFFF7F3EA.toInt())
                     })
@@ -375,7 +376,7 @@ class HomeFragment : Fragment() {
                             .apply { rightMargin = ctx.dp(6) }
                     })
                     addView(TextView(ctx).apply {
-                        text = day.hijri; textSize = 12.5f
+                        text = day.hijri; textSize = 12f; maxLines = 1
                         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                         setTextColor(0xFFF7F3EA.toInt())
                     })
@@ -390,10 +391,10 @@ class HomeFragment : Fragment() {
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 setTextColor(ctx.color(R.color.accent))
                 layoutParams = LinearLayout.LayoutParams(-1, -2)
-                    .apply { topMargin = ctx.dp(14) }
+                    .apply { topMargin = ctx.dp(10) }
             })
             hero.addView(TextView(ctx).apply {
-                text = next?.second ?: "—"; textSize = 56f
+                text = next?.second ?: "—"; textSize = 52f; maxLines = 1
                 letterSpacing = -0.02f; gravity = Gravity.CENTER
                 fontFeatureSettings = "tnum"; includeFontPadding = false
                 typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
@@ -406,11 +407,12 @@ class HomeFragment : Fragment() {
                 setTextColor(0xFFF7F3EA.toInt())
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 fontFeatureSettings = "tnum"
-                background = glassBg(ctx, 999)
+                background = glassBg(ctx, 999, 0x66000000)
+                maxLines = 1
                 setPadding(ctx.dp(14), ctx.dp(6), ctx.dp(14), ctx.dp(6))
                 layoutParams = LinearLayout.LayoutParams(-2, -2).apply {
                     gravity = Gravity.CENTER_HORIZONTAL
-                    topMargin = ctx.dp(8)
+                    topMargin = ctx.dp(6)
                 }
             }
             hero.addView(countdown)
@@ -432,10 +434,10 @@ class HomeFragment : Fragment() {
             // Bawah: glass timeline 5 waktu
             hero.addView(LinearLayout(ctx).apply {
                 orientation = LinearLayout.HORIZONTAL
-                background = glassBg(ctx, 18)
-                setPadding(ctx.dp(6), ctx.dp(10), ctx.dp(6), ctx.dp(10))
+                background = glassBg(ctx, 18, 0xB30B2019.toInt())
+                setPadding(ctx.dp(6), ctx.dp(9), ctx.dp(6), ctx.dp(9))
                 layoutParams = LinearLayout.LayoutParams(-1, -2)
-                    .apply { topMargin = ctx.dp(14) }
+                    .apply { topMargin = ctx.dp(11) }
                 five.forEach { (name, hm) ->
                     val active = next?.first == name
                     val lewat = minutes(hm) <= nowMin
@@ -465,7 +467,8 @@ class HomeFragment : Fragment() {
                             }
                         })
                         addView(TextView(ctx).apply {
-                            text = name; textSize = 11f; gravity = Gravity.CENTER
+                            text = name; textSize = 11f; gravity = Gravity.CENTER; maxLines = 1
+                            includeFontPadding = false
                             letterSpacing = 0.03f
                             typeface = Typeface.create(
                                 if (active) "sans-serif-medium" else "sans-serif",
@@ -480,7 +483,7 @@ class HomeFragment : Fragment() {
                         })
                         addView(TextView(ctx).apply {
                             text = hm; textSize = if (active) 14.5f else 13.5f
-                            gravity = Gravity.CENTER
+                            gravity = Gravity.CENTER; maxLines = 1; includeFontPadding = false
                             fontFeatureSettings = "tnum"
                             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                             setTextColor(
@@ -714,11 +717,11 @@ private fun circleButton(
     })
 }
 
-private fun glassBg(ctx: Context, radiusDp: Int): GradientDrawable =
+private fun glassBg(ctx: Context, radiusDp: Int, color: Int = 0x59000000): GradientDrawable =
     GradientDrawable().apply {
         shape = GradientDrawable.RECTANGLE
         cornerRadius = ctx.dp(radiusDp).toFloat()
-        setColor(0x40000000)
+        setColor(color)
         setStroke(maxOf(1, ctx.dp(1) / 2), 0x33F7F3EA)
     }
 
@@ -792,7 +795,7 @@ private fun trackerStrip(ctx: Context, repo: Repository, act: MainActivity): Lin
             setColor(ctx.color(R.color.surface))
             setStroke(maxOf(1, ctx.dp(1) / 2), ctx.color(R.color.hairline))
         }
-        setPadding(ctx.dp(12), ctx.dp(12), ctx.dp(12), ctx.dp(12))
+        setPadding(ctx.dp(11), ctx.dp(11), ctx.dp(11), ctx.dp(11))
         isClickable = true; isFocusable = true; pressScale()
         contentDescription = label
         setOnClickListener { onClick() }
@@ -802,11 +805,12 @@ private fun trackerStrip(ctx: Context, repo: Repository, act: MainActivity): Lin
             addView(ImageView(ctx).apply {
                 setImageResource(icon)
                 scaleType = ImageView.ScaleType.FIT_CENTER
-                layoutParams = LinearLayout.LayoutParams(ctx.dp(26), ctx.dp(26))
-                    .apply { rightMargin = ctx.dp(7) }
+                layoutParams = LinearLayout.LayoutParams(ctx.dp(22), ctx.dp(22))
+                    .apply { rightMargin = ctx.dp(5) }
             })
             addView(TextView(ctx).apply {
-                text = label; textSize = 11f; letterSpacing = 0.08f
+                text = label; textSize = 10f; letterSpacing = 0.04f; maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 setTextColor(ctx.color(R.color.muted))
             })
@@ -819,7 +823,7 @@ private fun trackerStrip(ctx: Context, repo: Repository, act: MainActivity): Lin
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(9) }
         })
         addView(TextView(ctx).apply {
-            text = sub; textSize = 11.5f
+            text = sub; textSize = 11f
             setTextColor(ctx.color(R.color.muted))
             maxLines = 1
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(2) }
@@ -897,7 +901,7 @@ private fun quickGrid(ctx: Context, features: List<Feature>): LinearLayout =
                                 maxOf(1, ctx.dp(1) / 2), ctx.color(R.color.hairline)
                             )
                         }
-                        setPadding(ctx.dp(4), ctx.dp(13), ctx.dp(4), ctx.dp(11))
+                        setPadding(ctx.dp(4), ctx.dp(11), ctx.dp(4), ctx.dp(10))
                         isClickable = true; isFocusable = true; pressScale()
                         contentDescription = f.label
                         setOnClickListener { f.onClick() }
@@ -907,7 +911,7 @@ private fun quickGrid(ctx: Context, features: List<Feature>): LinearLayout =
                         addView(ImageView(ctx).apply {
                             setImageResource(f.icon)
                             scaleType = ImageView.ScaleType.FIT_CENTER
-                            layoutParams = LinearLayout.LayoutParams(ctx.dp(50), ctx.dp(50))
+                            layoutParams = LinearLayout.LayoutParams(ctx.dp(46), ctx.dp(46))
                         })
                         addView(TextView(ctx).apply {
                             text = f.label; textSize = 11.5f; gravity = Gravity.CENTER
@@ -917,7 +921,7 @@ private fun quickGrid(ctx: Context, features: List<Feature>): LinearLayout =
                             )
                             setTextColor(ctx.color(R.color.text))
                             layoutParams = LinearLayout.LayoutParams(-1, -2)
-                                .apply { topMargin = ctx.dp(7) }
+                                .apply { topMargin = ctx.dp(6) }
                         })
                     })
                 }
@@ -1356,7 +1360,7 @@ private class PrayerArcView(ctx: Context) : View(ctx) {
     private val arcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = ctx.dp(1).toFloat() * 1.1f
-        color = 0x59F7F3EA
+        color = 0x40F7F3EA
         pathEffect = android.graphics.DashPathEffect(
             floatArrayOf(ctx.dp(4).toFloat(), ctx.dp(5).toFloat()), 0f
         )
@@ -1395,9 +1399,9 @@ private class PrayerArcView(ctx: Context) : View(ctx) {
 
         // Arc: elips lebar di sepertiga atas hero
         val cx = w / 2f
-        val cy = h * 0.62f
-        val rx = w * 0.46f
-        val ry = h * 0.52f
+        val cy = h * 0.80f
+        val rx = w * 0.43f
+        val ry = h * 0.44f
         val rect = RectF(cx - rx, cy - ry, cx + rx, cy + ry)
         canvas.drawArc(rect, 180f, 180f, false, arcPaint)
 
@@ -1437,9 +1441,9 @@ private class PrayerArcView(ctx: Context) : View(ctx) {
             )
         } else {
             fill.color = 0xFFFFC456.toInt(); fill.alpha = 70
-            canvas.drawCircle(mx, my, context.dp(13).toFloat(), fill)
+            canvas.drawCircle(mx, my, context.dp(11).toFloat(), fill)
             fill.color = 0xFFFFD98A.toInt(); fill.alpha = 255
-            canvas.drawCircle(mx, my, context.dp(7).toFloat(), fill)
+            canvas.drawCircle(mx, my, context.dp(6).toFloat(), fill)
             fill.color = 0xFFFFF3D6.toInt()
             canvas.drawCircle(mx, my, context.dp(4).toFloat() * 0.9f, fill)
         }
