@@ -1,10 +1,12 @@
 package my.id.nurqalam.app
 
+import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import androidx.test.core.app.ActivityScenario
 import my.id.nurqalam.app.presentation.HaditsFragment
+import my.id.nurqalam.app.presentation.HomeBottomCropImageView
 import my.id.nurqalam.app.presentation.HomeFragment
 import my.id.nurqalam.app.presentation.MainActivity
 import my.id.nurqalam.app.presentation.PengaturanFragment
@@ -195,6 +197,35 @@ class MainActivityRobolectricTest {
                 assertEquals(1, visibleFragments(activity).size)
                 assertTrue(visibleFragments(activity).first() is QuranFragment)
                 shadowOf(activity.mainLooper).idle()
+            }
+        }
+    }
+
+    /**
+     * Regresi hero 2.6.2: gambar scene 1080x760 nodpi menentukan tinggi
+     * kartu sehingga hero memanjang dan arc ketarik. Tinggi kartu harus
+     * dari konten saja (<= 320dp pada lebar 360dp).
+     */
+    @Test
+    fun homeHero_sceneImageDoesNotStretchCard() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            ShadowLooper.idleMainLooper()
+            scenario.onActivity { activity ->
+                val hero = LayoutInflater.from(activity)
+                    .inflate(R.layout.home_hero, null, false)
+                hero.findViewById<HomeBottomCropImageView>(
+                    R.id.home_hero_scene_a)
+                    .setImageResource(R.drawable.hero_isya)
+                val density = activity.resources.displayMetrics.density
+                val widthSpec = View.MeasureSpec.makeMeasureSpec(
+                    (360 * density).toInt(), View.MeasureSpec.EXACTLY)
+                val heightSpec = View.MeasureSpec.makeMeasureSpec(
+                    0, View.MeasureSpec.UNSPECIFIED)
+                hero.measure(widthSpec, heightSpec)
+                val heightDp = hero.measuredHeight / density
+                assertTrue(
+                    "hero memanjang ${heightDp}dp, harus <= 320dp",
+                    heightDp <= 320f)
             }
         }
     }
