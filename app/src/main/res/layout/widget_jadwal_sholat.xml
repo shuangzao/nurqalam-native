@@ -8,31 +8,31 @@
   </LinearLayout>
   <TextView android:id="@+id/jadwal_next" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="Jadwal sholat hari ini" android:textColor="#D6B25E" android:textSize="11sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end"/>
   <LinearLayout android:id="@+id/jadwal_row_0" android:orientation="horizontal" android:gravity="center_vertical" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="4dp" android:paddingHorizontal="10dp" android:background="@drawable/bg_widget_card">
-   <View android:id="@+id/jadwal_dot_0" android:layout_width="9dp" android:layout_height="9dp" android:background="@drawable/bg_widget_dot"/>
+   <TextView android:text="" android:id="@+id/jadwal_dot_0" android:layout_width="9dp" android:layout_height="9dp" android:background="@drawable/bg_widget_dot"/>
    <TextView android:id="@+id/jadwal_name_0" android:layout_width="64dp" android:layout_height="wrap_content" android:layout_marginStart="9dp" android:text="Subuh" android:textColor="#D9F5E7" android:textSize="12sp" android:textStyle="bold" android:maxLines="1"/>
    <TextView android:id="@+id/jadwal_status_0" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="" android:textColor="#D6B25E" android:textSize="10sp" android:textStyle="bold" android:maxLines="1"/>
    <TextView android:id="@+id/jadwal_time_0" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="04:30" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" android:maxLines="1"/>
   </LinearLayout>
   <LinearLayout android:id="@+id/jadwal_row_1" android:orientation="horizontal" android:gravity="center_vertical" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="4dp" android:paddingHorizontal="10dp" android:background="@drawable/bg_widget_card">
-   <View android:id="@+id/jadwal_dot_1" android:layout_width="9dp" android:layout_height="9dp" android:background="@drawable/bg_widget_dot"/>
+   <TextView android:text="" android:id="@+id/jadwal_dot_1" android:layout_width="9dp" android:layout_height="9dp" android:background="@drawable/bg_widget_dot"/>
    <TextView android:id="@+id/jadwal_name_1" android:layout_width="64dp" android:layout_height="wrap_content" android:layout_marginStart="9dp" android:text="Dzuhur" android:textColor="#D9F5E7" android:textSize="12sp" android:textStyle="bold" android:maxLines="1"/>
    <TextView android:id="@+id/jadwal_status_1" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="" android:textColor="#D6B25E" android:textSize="10sp" android:textStyle="bold" android:maxLines="1"/>
    <TextView android:id="@+id/jadwal_time_1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="11:50" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" android:maxLines="1"/>
   </LinearLayout>
   <LinearLayout android:id="@+id/jadwal_row_2" android:orientation="horizontal" android:gravity="center_vertical" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="4dp" android:paddingHorizontal="10dp" android:background="@drawable/bg_widget_card">
-   <View android:id="@+id/jadwal_dot_2" android:layout_width="9dp" android:layout_height="9dp" android:background="@drawable/bg_widget_dot"/>
+   <TextView android:text="" android:id="@+id/jadwal_dot_2" android:layout_width="9dp" android:layout_height="9dp" android:background="@drawable/bg_widget_dot"/>
    <TextView android:id="@+id/jadwal_name_2" android:layout_width="64dp" android:layout_height="wrap_content" android:layout_marginStart="9dp" android:text="Ashar" android:textColor="#D9F5E7" android:textSize="12sp" android:textStyle="bold" android:maxLines="1"/>
    <TextView android:id="@+id/jadwal_status_2" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="" android:textColor="#D6B25E" android:textSize="10sp" android:textStyle="bold" android:maxLines="1"/>
    <TextView android:id="@+id/jadwal_time_2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="15:10" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" android:maxLines="1"/>
   </LinearLayout>
   <LinearLayout android:id="@+id/jadwal_row_3" android:orientation="horizontal" android:gravity="center_vertical" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="4dp" android:paddingHorizontal="10dp" android:background="@drawable/bg_widget_card">
-   <View android:id="@+id/jadwal_dot_3" android:layout_width="9dp" android:layout_height="9dp" android:background="@drawable/bg_widget_dot"/>
+   <TextView android:text="" android:id="@+id/jadwal_dot_3" android:layout_width="9dp" android:layout_height="9dp" android:background="@drawable/bg_widget_dot"/>
    <TextView android:id="@+id/jadwal_name_3" android:layout_width="64dp" android:layout_height="wrap_content" android:layout_marginStart="9dp" android:text="Maghrib" android:textColor="#D9F5E7" android:textSize="12sp" android:textStyle="bold" android:maxLines="1"/>
    <TextView android:id="@+id/jadwal_status_3" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="" android:textColor="#D6B25E" android:textSize="10sp" android:textStyle="bold" android:maxLines="1"/>
    <TextView android:id="@+id/jadwal_time_3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="18:05" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" android:maxLines="1"/>
   </LinearLayout>
   <LinearLayout android:id="@+id/jadwal_row_4" android:orientation="horizontal" android:gravity="center_vertical" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="4dp" android:paddingHorizontal="10dp" android:background="@drawable/bg_widget_card">
-   <View android:id="@+id/jadwal_dot_4" android:layout_width="9dp" android:layout_height="9dp" android:background="@drawable/bg_widget_dot"/>
+   <TextView android:text="" android:id="@+id/jadwal_dot_4" android:layout_width="9dp" android:layout_height="9dp" android:background="@drawable/bg_widget_dot"/>
    <TextView android:id="@+id/jadwal_name_4" android:layout_width="64dp" android:layout_height="wrap_content" android:layout_marginStart="9dp" android:text="Isya" android:textColor="#D9F5E7" android:textSize="12sp" android:textStyle="bold" android:maxLines="1"/>
    <TextView android:id="@+id/jadwal_status_4" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="" android:textColor="#D6B25E" android:textSize="10sp" android:textStyle="bold" android:maxLines="1"/>
    <TextView android:id="@+id/jadwal_time_4" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="19:20" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" android:maxLines="1"/>
