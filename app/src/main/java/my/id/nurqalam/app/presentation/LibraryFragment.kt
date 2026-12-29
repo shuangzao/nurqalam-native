@@ -1354,30 +1354,35 @@ class RadioFragment : Fragment() {
         hero.addView(heroSub)
         root.addView(hero)
 
-        // ── Pilihan versi/qari + download full offline eksplisit ─────
+        // ── Versi/qari ringkas: satu baris, detail di sheet interaktif ──
         val murottal = my.id.nurqalam.app.data.Murottal
         root.addView(ctx.sectionHeader("Versi Murottal", "Streaming tanpa cache otomatis"))
-        val chipRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
-        val dlStatus = TextView(ctx).apply {
-            textSize = 13f; setTextColor(ctx.color(R.color.muted))
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(10) }
-        }
-        val dlBar = NoorProgress(ctx)
-        val dlBtnRow = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(10) }
-        }
-        val singleBtnRow = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(8) }
-        }
+        val compactRow = LayoutInflater.from(ctx).inflate(
+            R.layout.lib_murottal_compact_row, root, false) as LinearLayout
+        val compactTitle = compactRow.findViewById<TextView>(
+            R.id.murottal_compact_title)
+        val compactSub = compactRow.findViewById<TextView>(
+            R.id.murottal_compact_sub)
+        val dlCard = ctx.card()
+        dlCard.isClickable = true; dlCard.isFocusable = true
+        dlCard.pressScale()
+        dlCard.addView(compactRow)
+        root.addView(dlCard)
+
+        // View sheet dibuat saat dibuka; refreshDl mengisi yang sedang tampil.
+        var sheetRows: LinearLayout? = null
+        var sheetStatus: TextView? = null
+        var sheetBar: NoorProgress? = null
+        var sheetBtnRow: LinearLayout? = null
+        var sheetSingleRow: LinearLayout? = null
+
         lateinit var refreshDl: () -> Unit
         fun dlButton(label: String, primary: Boolean, onTap: () -> Unit) =
             NoorButton(ctx, label,
                 if (primary) NoorButtonStyle.PRIMARY else NoorButtonStyle.TONAL) {
                 onTap(); refreshDl()
             }.apply {
-                layoutParams = LinearLayout.LayoutParams(0, ctx.dp(48), 1f)
+                layoutParams = LinearLayout.LayoutParams(0, ctx.dp(50), 1f)
                     .apply { rightMargin = ctx.dp(6); bottomMargin = 0 }
             }
         refreshDl = {
@@ -1385,8 +1390,7 @@ class RadioFragment : Fragment() {
             val done = murottal.downloadedCount(ctx, v)
             val state = murottal.state(ctx, v.slug)
             val bytes = murottal.downloadedBytes(ctx, v)
-            dlBar.progress = done * 100 / v.total
-            dlStatus.text = when {
+            val status = when {
                 done >= v.total -> "${v.qari} • ${v.total}/${v.total} file • " +
                     "%.0f MB • siap offline".format(bytes / 1048576.0)
                 state == "running" -> "Mengunduh ${v.qari} • $done/${v.total} file • " +
@@ -1396,60 +1400,123 @@ class RadioFragment : Fragment() {
                 done > 0 -> "$done/${v.total} file terunduh • ketuk Lanjut untuk meneruskan"
                 else -> "${v.qari} • ${v.total} file • belum diunduh, streaming saja"
             }
-            dlBtnRow.removeAllViews()
-            when {
-                done >= v.total -> dlBtnRow.addView(dlButton("Hapus Unduhan", false) {
-                    murottal.cancel(ctx, v); murottal.delete(ctx, v)
-                })
-                state == "running" -> {
-                    dlBtnRow.addView(dlButton("Pause", false) { murottal.pause(ctx, v) })
-                    dlBtnRow.addView(dlButton("Batal", false) { murottal.cancel(ctx, v) })
-                }
-                else -> {
-                    dlBtnRow.addView(dlButton(
-                        if (done > 0) "Lanjut Download" else "Download Murottal Full", true) {
-                        murottal.enqueue(ctx, v)
-                    })
-                    if (done > 0) dlBtnRow.addView(dlButton("Hapus", false) {
+            compactTitle.text = "${v.label} • ${v.qari}"
+            compactSub.text = when {
+                done >= v.total -> "Siap offline • ketuk untuk ganti versi"
+                state == "running" -> "Mengunduh $done/${v.total} file…"
+                state == "paused" -> "Dijeda $done/${v.total} file • ketuk untuk lanjut"
+                else -> "Streaming • ketuk untuk ganti versi / download"
+            }
+            sheetStatus?.text = status
+            sheetBar?.progress = done * 100 / v.total
+            sheetBtnRow?.let { row ->
+                row.removeAllViews()
+                when {
+                    done >= v.total -> row.addView(dlButton("Hapus Unduhan", false) {
                         murottal.cancel(ctx, v); murottal.delete(ctx, v)
                     })
+                    state == "running" -> {
+                        row.addView(dlButton("Pause", false) { murottal.pause(ctx, v) })
+                        row.addView(dlButton("Batal", false) { murottal.cancel(ctx, v) })
+                    }
+                    else -> {
+                        row.addView(dlButton(
+                            if (done > 0) "Lanjut Download" else "Download Full", true) {
+                            murottal.enqueue(ctx, v)
+                        })
+                        if (done > 0) row.addView(dlButton("Hapus", false) {
+                            murottal.cancel(ctx, v); murottal.delete(ctx, v)
+                        })
+                    }
                 }
             }
-            singleBtnRow.removeAllViews()
-            val cur = my.id.nurqalam.app.data.RadioState.surahNomor
-            val curFile = if (cur > 0) murottal.localFile(ctx, v, cur) else null
-            val curDone = curFile?.let { it.exists() && it.length() > 10_000 } == true
-            val pct = if (cur > 0) murottal.surahPct(ctx, v, cur) else -1
-            singleBtnRow.addView(dlButton(when {
-                cur <= 0 -> "Download Surah Ini"
-                curDone -> "Surah Ini Tersimpan Offline"
-                pct in 0..99 -> "Mengunduh Surah Ini $pct%"
-                else -> "Download Surah Ini"
-            }, false) {
-                if (cur > 0 && !curDone) murottal.enqueueSurah(ctx, v, cur)
-            })
-            chipRow.removeAllViews()
-            murottal.versions.forEach { ver ->
-                val active = ver.slug == v.slug
-                chipRow.addView(NoorButton(ctx, ver.label,
-                    if (active) NoorButtonStyle.PRIMARY else NoorButtonStyle.TONAL) {
-                    murottal.select(ctx, ver.slug); refreshDl()
-                }.apply {
-                    layoutParams = LinearLayout.LayoutParams(0, ctx.dp(46), 1f)
-                        .apply { rightMargin = ctx.dp(6); bottomMargin = 0 }
+            sheetSingleRow?.let { row ->
+                row.removeAllViews()
+                val cur = my.id.nurqalam.app.data.RadioState.surahNomor
+                val curFile = if (cur > 0) murottal.localFile(ctx, v, cur) else null
+                val curDone = curFile?.let { it.exists() && it.length() > 10_000 } == true
+                val pct = if (cur > 0) murottal.surahPct(ctx, v, cur) else -1
+                row.addView(dlButton(when {
+                    cur <= 0 -> "Download Surah Ini"
+                    curDone -> "Surah Ini Tersimpan Offline"
+                    pct in 0..99 -> "Mengunduh Surah Ini $pct%"
+                    else -> "Download Surah Ini"
+                }, false) {
+                    if (cur > 0 && !curDone) murottal.enqueueSurah(ctx, v, cur)
                 })
             }
+            sheetRows?.let { box ->
+                box.removeAllViews()
+                murottal.versions.forEach { ver ->
+                    val active = ver.slug == v.slug
+                    val verDone = murottal.downloadedCount(ctx, ver)
+                    val rowView = LayoutInflater.from(ctx).inflate(
+                        R.layout.sheet_murottal_version_row, box, false)
+                        as LinearLayout
+                    rowView.background = ctx.noorBg(
+                        if (active) R.color.accent_soft else R.color.surface2,
+                        16, if (active) R.color.accent else null)
+                    rowView.layoutParams = LinearLayout.LayoutParams(-1, -2)
+                        .apply { bottomMargin = ctx.dp(8) }
+                    rowView.findViewById<TextView>(R.id.version_label).text =
+                        ver.label
+                    rowView.findViewById<TextView>(R.id.version_sub).text =
+                        "${ver.qari} • ${ver.total} file" +
+                            if (verDone > 0) " • $verDone offline" else ""
+                    rowView.findViewById<ImageView>(R.id.version_check)
+                        .visibility = if (active) View.VISIBLE else View.INVISIBLE
+                    rowView.isClickable = true; rowView.pressScale()
+                    rowView.setOnClickListener {
+                        if (!active) {
+                            murottal.select(ctx, ver.slug); refreshDl()
+                        }
+                    }
+                    box.addView(rowView)
+                }
+            }
         }
-        val dlCard = ctx.card()
-        dlCard.addView(chipRow)
-        dlCard.addView(dlStatus)
-        dlCard.addView(dlBar.apply {
-            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(6))
-                .apply { topMargin = ctx.dp(8) }
-        })
-        dlCard.addView(dlBtnRow)
-        dlCard.addView(singleBtnRow)
-        root.addView(dlCard)
+        dlCard.setOnClickListener {
+            val content = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+            }
+            sheetRows = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+            }
+            sheetStatus = TextView(ctx).apply {
+                textSize = 13f; setTextColor(ctx.color(R.color.muted))
+                layoutParams = LinearLayout.LayoutParams(-1, -2)
+                    .apply { topMargin = ctx.dp(4) }
+            }
+            sheetBar = NoorProgress(ctx).apply {
+                layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(6))
+                    .apply { topMargin = ctx.dp(8) }
+            }
+            sheetBtnRow = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(-1, -2)
+                    .apply { topMargin = ctx.dp(12) }
+            }
+            sheetSingleRow = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(-1, -2)
+                    .apply { topMargin = ctx.dp(8) }
+            }
+            content.addView(sheetRows)
+            content.addView(sheetStatus)
+            content.addView(sheetBar)
+            content.addView(sheetBtnRow)
+            content.addView(sheetSingleRow)
+            refreshDl()
+            my.id.nurqalam.app.presentation.components.NoorSheet(
+                ctx, "Versi Murottal",
+                "Pilih qari. Download hanya bila mau offline.")
+                .add(content)
+                .onDismiss {
+                    sheetRows = null; sheetStatus = null; sheetBar = null
+                    sheetBtnRow = null; sheetSingleRow = null
+                }
+                .show()
+        }
         refreshDl()
         lifecycleScope.launch {
             while (isAdded) { delay(1200); refreshDl() }
@@ -2710,3 +2777,4 @@ class GuideDetailFragment : Fragment() {
         return view
     }
 }
+
