@@ -1165,6 +1165,7 @@ private fun nuraCard(ctx: Context, repo: Repository, act: MainActivity): View {
 // ── Visual hero ───────────────────────────────────────────────────────────
 
 /** Gambar gurun dipotong dari bawah: dunes selalu terlihat, bukan langit kosong. */
+@android.annotation.SuppressLint("AppCompatCustomView")
 private class BottomCropImageView(ctx: Context) : ImageView(ctx) {
     init { scaleType = ScaleType.MATRIX }
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
