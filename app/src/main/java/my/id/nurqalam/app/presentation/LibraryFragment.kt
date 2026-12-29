@@ -553,7 +553,7 @@ class TrackerFragment : Fragment() {
         val ctx = requireContext(); val repo = Repository(ctx)
         val jenis = arguments?.getString("jenis") ?: "sholat"
         val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-        root.addView(ctx.backBar("KEMBALI") { parentFragmentManager.popBackStack() })
+        root.addView(ctx.backBar("KEMBALI", { parentFragmentManager.popBackStack() }))
         when (jenis) {
             "sholat" -> {
                 root.addView(ctx.pageHeader("NurQalam", "Tracker Sholat", null, R.drawable.ic3d2_sholat))
@@ -1194,7 +1194,7 @@ class NamaBayiFragment : Fragment() {
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         val (view, root) = scrollRoot(inflater, container)
         val ctx = requireContext(); val act = requireActivity() as MainActivity
-        root.addView(ctx.backBar("KEMBALI") { parentFragmentManager.popBackStack() })
+        root.addView(ctx.backBar("KEMBALI", { parentFragmentManager.popBackStack() }))
         root.addView(ctx.pageHeader("NurQalam", "Nama Bayi Islami", null, R.drawable.ic3d2_bayi))
         val search = NoorSearchField(ctx, "Cari nama…")
         root.addView(search)
@@ -1257,7 +1257,7 @@ class RadioFragment : Fragment() {
         val (scrollView, root) = scrollRoot(inflater, container)
         val ctx = requireContext()
         root.setPadding(ctx.dp(12), ctx.dp(14), ctx.dp(12), ctx.dp(132))
-        root.addView(ctx.backBar("KEMBALI") { parentFragmentManager.popBackStack() })
+        root.addView(ctx.backBar("KEMBALI", { parentFragmentManager.popBackStack() }))
         root.addView(ctx.pageHeader("NurQalam", "Radio Murottal",
             "114 surah • per ayat Al-Afasi • lanjut otomatis", R.drawable.ic3d2_radio))
 
@@ -1674,7 +1674,7 @@ class CariAyatFragment : Fragment() {
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         val (view, root) = scrollRoot(inflater, container)
         val ctx = requireContext(); val act = requireActivity() as MainActivity
-        root.addView(ctx.backBar("KEMBALI") { parentFragmentManager.popBackStack() })
+        root.addView(ctx.backBar("KEMBALI", { parentFragmentManager.popBackStack() }))
         root.addView(ctx.pageHeader("NurQalam", "Cari Ayat", null, R.drawable.ic3d3_cari_ayat))
         
         val input = NoorSearchField(ctx, "Kata kunci, mis. sabar")
@@ -1933,7 +1933,7 @@ class KalenderFragment : Fragment() {
     ): View {
         val (view, root) = scrollRoot(inflater, container)
         val ctx = requireContext()
-        root.addView(ctx.backBar("KEMBALI") { parentFragmentManager.popBackStack() })
+        root.addView(ctx.backBar("KEMBALI", { parentFragmentManager.popBackStack() }))
         root.addView(ctx.pageHeader(
             "NurQalam", "Kalender Hijriah", null, R.drawable.ic3d2_kalender
         ))
@@ -2223,7 +2223,7 @@ class HajiChecklistFragment : Fragment() {
     ): View {
         val (view, root) = scrollRoot(inflater, container)
         val ctx = requireContext(); val repo = Repository(ctx)
-        root.addView(ctx.backBar("KEMBALI") { parentFragmentManager.popBackStack() })
+        root.addView(ctx.backBar("KEMBALI", { parentFragmentManager.popBackStack() }))
         root.addView(ctx.pageHeader(
             "Manasik", "Checklist Haji & Umrah", null, R.drawable.ic3d3_haji
         ))
