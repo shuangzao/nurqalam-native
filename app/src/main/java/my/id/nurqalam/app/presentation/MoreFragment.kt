@@ -54,9 +54,9 @@ class MoreFragment : Fragment() {
         val root = view.findViewById<LinearLayout>(R.id.root)
         val ctx = requireContext(); val act = requireActivity() as MainActivity
 
-        root.addView(ctx.pageHeader(
-            "NurQalam", "Lainnya",
-            "Pilih kategori, tiap kategori layarnya sendiri", R.drawable.ic3d2_masjid
+        root.addView(ctx.sceneHeader(
+            R.drawable.scene_mosque, "NurQalam", "Lainnya",
+            "Pilih kategori, tiap kategori layarnya sendiri", heightDp = 252
         ))
 
         val ramadhanTampil = Repository(ctx).ramadhanVisible()
