@@ -6,7 +6,7 @@
     app:strokeColor="@color/hairline" app:strokeWidth="1dp">
     <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent">
         <ImageView android:id="@+id/day_check" android:layout_width="19dp" android:layout_height="19dp"
-            android:layout_gravity="center" android:src="@drawable/ic_lucide_check" android:tint="@color/on_accent"
+            android:layout_gravity="center" android:src="@drawable/ic_lucide_check" app:tint="@color/on_accent"
             android:contentDescription="@null" android:visibility="gone" />
         <TextView android:id="@+id/day_number" android:layout_width="match_parent" android:layout_height="match_parent"
             android:fontFamily="sans-serif-medium" android:fontFeatureSettings="tnum" android:gravity="center"

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/chat_root"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:id="@+id/chat_root"
     android:layout_width="match_parent" android:layout_height="match_parent"
     android:orientation="vertical" android:background="@color/bg">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -102,7 +102,7 @@
             android:focusable="true" android:contentDescription="Kirim">
             <ImageView android:layout_width="21dp" android:layout_height="21dp"
                 android:layout_gravity="center"
-                android:src="@drawable/ic_lucide_send" android:tint="@color/on_accent" />
+                android:src="@drawable/ic_lucide_send" app:tint="@color/on_accent" />
         </FrameLayout>
     </LinearLayout>
 </LinearLayout>

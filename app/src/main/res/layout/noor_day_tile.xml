@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/noor_day_tile_root"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:id="@+id/noor_day_tile_root"
     android:layout_width="0dp" android:layout_height="46dp"
     android:layout_weight="1" android:layout_marginLeft="3dp"
     android:layout_marginRight="3dp" android:clickable="true"
@@ -7,7 +7,7 @@
     <ImageView android:id="@+id/noor_day_tile_check"
         android:layout_width="19dp" android:layout_height="19dp"
         android:layout_gravity="center" android:src="@drawable/ic_lucide_check"
-        android:tint="@color/on_accent" android:visibility="gone" />
+        app:tint="@color/on_accent" android:visibility="gone" />
     <TextView android:id="@+id/noor_day_tile_number"
         android:layout_width="match_parent" android:layout_height="match_parent"
         android:layout_gravity="center" android:gravity="center"

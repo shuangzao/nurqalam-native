@@ -12,7 +12,7 @@
             android:orientation="horizontal" android:gravity="center_vertical"
             android:paddingStart="18dp" android:paddingEnd="8dp">
             <ImageView android:id="@+id/input_icon" android:layout_width="20dp" android:layout_height="20dp"
-                android:layout_marginEnd="10dp" android:tint="@color/muted" android:visibility="gone"
+                android:layout_marginEnd="10dp" app:tint="@color/muted" android:visibility="gone"
                 android:contentDescription="@null" />
             <TextView android:id="@+id/input_prefix" android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:layout_marginEnd="8dp" android:fontFamily="sans-serif-medium"
@@ -26,7 +26,7 @@
                 android:layout_marginEnd="4dp" android:background="@drawable/bg_circle" android:clickable="true"
                 android:focusable="true" android:contentDescription="Hapus isi" android:visibility="gone">
                 <ImageView android:layout_width="16dp" android:layout_height="16dp" android:layout_gravity="center"
-                    android:src="@drawable/ic_lucide_x" android:tint="@color/text" android:contentDescription="@null" />
+                    android:src="@drawable/ic_lucide_x" app:tint="@color/text" android:contentDescription="@null" />
             </FrameLayout>
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>

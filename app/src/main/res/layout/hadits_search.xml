@@ -6,7 +6,7 @@
         android:orientation="horizontal" android:gravity="center_vertical"
         android:paddingStart="16dp" android:paddingEnd="8dp">
         <ImageView android:layout_width="20dp" android:layout_height="20dp" android:layout_marginEnd="10dp"
-            android:src="@drawable/ic_lucide_search" android:tint="@color/muted" android:contentDescription="@null" />
+            android:src="@drawable/ic_lucide_search" app:tint="@color/muted" android:contentDescription="@null" />
         <EditText android:id="@+id/search_input" android:layout_width="0dp" android:layout_height="wrap_content"
             android:layout_weight="1" android:background="@null" android:textColorHint="@color/muted"
             android:imeOptions="actionDone" android:inputType="textCapSentences" android:maxLines="1"
@@ -16,7 +16,7 @@
             android:layout_marginEnd="4dp" android:background="@drawable/bg_circle" android:clickable="true"
             android:focusable="true" android:contentDescription="Hapus isi" android:visibility="gone">
             <ImageView android:layout_width="16dp" android:layout_height="16dp" android:layout_gravity="center"
-                android:src="@drawable/ic_lucide_x" android:tint="@color/text" android:contentDescription="@null" />
+                android:src="@drawable/ic_lucide_x" app:tint="@color/text" android:contentDescription="@null" />
         </FrameLayout>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

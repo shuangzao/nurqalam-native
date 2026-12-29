@@ -1,35 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/chat_action_row_root"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:id="@+id/chat_action_row_root"
     android:layout_width="match_parent" android:layout_height="wrap_content"
     android:orientation="horizontal" android:paddingTop="6dp">
     <ImageView android:id="@+id/chat_action_copy"
         android:layout_width="34dp" android:layout_height="34dp"
         android:layout_marginRight="4dp" android:padding="7dp"
-        android:src="@drawable/ic_lucide_copy" android:tint="@color/muted"
+        android:src="@drawable/ic_lucide_copy" app:tint="@color/muted"
         android:contentDescription="Salin" android:clickable="true"
         android:focusable="true" />
     <ImageView android:id="@+id/chat_action_bookmark"
         android:layout_width="34dp" android:layout_height="34dp"
         android:layout_marginRight="4dp" android:padding="7dp"
-        android:src="@drawable/ic_lucide_bookmark" android:tint="@color/muted"
+        android:src="@drawable/ic_lucide_bookmark" app:tint="@color/muted"
         android:contentDescription="Simpan" android:clickable="true"
         android:focusable="true" />
     <ImageView android:id="@+id/chat_action_listen"
         android:layout_width="34dp" android:layout_height="34dp"
         android:layout_marginRight="4dp" android:padding="7dp"
-        android:src="@drawable/ic_lucide_volume_2" android:tint="@color/muted"
+        android:src="@drawable/ic_lucide_volume_2" app:tint="@color/muted"
         android:contentDescription="Dengarkan" android:clickable="true"
         android:focusable="true" />
     <ImageView android:id="@+id/chat_action_retry"
         android:layout_width="34dp" android:layout_height="34dp"
         android:layout_marginRight="4dp" android:padding="7dp"
-        android:src="@drawable/ic_lucide_rotate_ccw" android:tint="@color/muted"
+        android:src="@drawable/ic_lucide_rotate_ccw" app:tint="@color/muted"
         android:contentDescription="Buat ulang" android:clickable="true"
         android:focusable="true" />
     <ImageView android:id="@+id/chat_action_more"
         android:layout_width="34dp" android:layout_height="34dp"
         android:layout_marginRight="4dp" android:padding="7dp"
-        android:src="@drawable/ic_lucide_ellipsis" android:tint="@color/muted"
+        android:src="@drawable/ic_lucide_ellipsis" app:tint="@color/muted"
         android:contentDescription="Lainnya" android:clickable="true"
         android:focusable="true" />
 </LinearLayout>

@@ -12,7 +12,7 @@
                 android:alpha="0.92" android:background="@drawable/bg_circle" android:clickable="true"
                 android:focusable="true" android:contentDescription="Tutup player">
                 <ImageView android:layout_width="22dp" android:layout_height="22dp" android:layout_gravity="center"
-                    android:src="@drawable/ic_lucide_chevron_down" android:tint="@color/text" android:contentDescription="@null" />
+                    android:src="@drawable/ic_lucide_chevron_down" app:tint="@color/text" android:contentDescription="@null" />
             </FrameLayout>
             <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
                 android:orientation="vertical" android:gravity="center">
@@ -28,7 +28,7 @@
                 android:alpha="0.92" android:background="@drawable/bg_circle" android:clickable="true"
                 android:focusable="true" android:contentDescription="Menu player">
                 <ImageView android:layout_width="22dp" android:layout_height="22dp" android:layout_gravity="center"
-                    android:src="@drawable/ic_lucide_ellipsis" android:tint="@color/text" android:contentDescription="@null" />
+                    android:src="@drawable/ic_lucide_ellipsis" app:tint="@color/text" android:contentDescription="@null" />
             </FrameLayout>
         </LinearLayout>
         <View android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
@@ -108,7 +108,7 @@
                         android:layout_gravity="center" android:background="@drawable/bg_circle" android:alpha="0.92"
                         android:clickable="true" android:focusable="true" android:contentDescription="Mode ulang">
                         <ImageView android:id="@+id/btn_repeat_icon" android:layout_width="24dp" android:layout_height="24dp"
-                            android:layout_gravity="center" android:src="@drawable/ic_lucide_repeat" android:tint="@color/text"
+                            android:layout_gravity="center" android:src="@drawable/ic_lucide_repeat" app:tint="@color/text"
                             android:contentDescription="@null" />
                     </FrameLayout>
                 </FrameLayout>
@@ -127,7 +127,7 @@
                         android:layout_gravity="center" android:background="@drawable/bg_circle" android:alpha="0.92"
                         android:clickable="true" android:focusable="true" android:contentDescription="Surah sebelumnya">
                         <ImageView android:id="@+id/btn_prev_icon" android:layout_width="28dp" android:layout_height="28dp"
-                            android:layout_gravity="center" android:src="@drawable/ic_lucide_skip_back" android:tint="@color/text"
+                            android:layout_gravity="center" android:src="@drawable/ic_lucide_skip_back" app:tint="@color/text"
                             android:contentDescription="@null" />
                     </FrameLayout>
                 </FrameLayout>
@@ -146,7 +146,7 @@
                         android:layout_gravity="center" android:background="@drawable/bg_circle_accent"
                         android:clickable="true" android:focusable="true" android:contentDescription="Putar atau jeda">
                         <ImageView android:id="@+id/btn_play_icon" android:layout_width="36dp" android:layout_height="36dp"
-                            android:layout_gravity="center" android:src="@drawable/ic_lucide_play" android:tint="@color/on_accent"
+                            android:layout_gravity="center" android:src="@drawable/ic_lucide_play" app:tint="@color/on_accent"
                             android:contentDescription="@null" />
                     </FrameLayout>
                 </FrameLayout>
@@ -165,7 +165,7 @@
                         android:layout_gravity="center" android:background="@drawable/bg_circle" android:alpha="0.92"
                         android:clickable="true" android:focusable="true" android:contentDescription="Surah berikutnya">
                         <ImageView android:id="@+id/btn_next_icon" android:layout_width="28dp" android:layout_height="28dp"
-                            android:layout_gravity="center" android:src="@drawable/ic_lucide_skip_forward" android:tint="@color/text"
+                            android:layout_gravity="center" android:src="@drawable/ic_lucide_skip_forward" app:tint="@color/text"
                             android:contentDescription="@null" />
                     </FrameLayout>
                 </FrameLayout>
@@ -184,7 +184,7 @@
                         android:layout_gravity="center" android:background="@drawable/bg_circle" android:alpha="0.92"
                         android:clickable="true" android:focusable="true" android:contentDescription="Berhenti">
                         <ImageView android:id="@+id/btn_stop_icon" android:layout_width="24dp" android:layout_height="24dp"
-                            android:layout_gravity="center" android:src="@drawable/ic_lucide_square" android:tint="@color/text"
+                            android:layout_gravity="center" android:src="@drawable/ic_lucide_square" app:tint="@color/text"
                             android:contentDescription="@null" />
                     </FrameLayout>
                 </FrameLayout>

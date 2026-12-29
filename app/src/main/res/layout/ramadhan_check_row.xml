@@ -8,7 +8,7 @@
         app:strokeColor="@color/hairline" app:strokeWidth="1dp">
         <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent">
             <ImageView android:id="@+id/check_icon" android:layout_width="18dp" android:layout_height="18dp"
-                android:layout_gravity="center" android:src="@drawable/ic_lucide_check" android:tint="@color/on_accent"
+                android:layout_gravity="center" android:src="@drawable/ic_lucide_check" app:tint="@color/on_accent"
                 android:contentDescription="@null" android:visibility="invisible" />
         </FrameLayout>
     </com.google.android.material.card.MaterialCardView>

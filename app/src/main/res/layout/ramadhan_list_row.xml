@@ -15,8 +15,8 @@
     </LinearLayout>
     <ImageView android:id="@+id/row_check" android:layout_width="28dp" android:layout_height="28dp"
         android:background="@drawable/bg_circle_accent" android:padding="6dp" android:src="@drawable/ic_lucide_check"
-        android:tint="@color/on_accent" android:contentDescription="Terpilih" android:visibility="gone" />
+        app:tint="@color/on_accent" android:contentDescription="Terpilih" android:visibility="gone" />
     <ImageView android:id="@+id/row_chevron" android:layout_width="20dp" android:layout_height="20dp"
-        android:src="@drawable/ic_lucide_chevron_right" android:tint="@color/muted"
+        android:src="@drawable/ic_lucide_chevron_right" app:tint="@color/muted"
         android:contentDescription="@null" android:visibility="gone" />
 </LinearLayout>

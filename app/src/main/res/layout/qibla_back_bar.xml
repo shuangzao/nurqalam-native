@@ -5,7 +5,7 @@
         android:background="@drawable/bg_circle" android:clickable="true" android:focusable="true"
         android:contentDescription="Kembali">
         <ImageView android:layout_width="22dp" android:layout_height="22dp" android:layout_gravity="center"
-            android:src="@drawable/ic_lucide_chevron_left" android:tint="@color/text" android:contentDescription="@null" />
+            android:src="@drawable/ic_lucide_chevron_left" app:tint="@color/text" android:contentDescription="@null" />
     </FrameLayout>
     <TextView android:id="@+id/back_label" android:layout_width="0dp" android:layout_height="wrap_content"
         android:layout_weight="1" android:layout_marginStart="14dp" android:ellipsize="end"

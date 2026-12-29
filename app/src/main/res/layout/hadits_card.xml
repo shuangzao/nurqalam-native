@@ -15,7 +15,7 @@
                 android:contentDescription="Favorit">
                 <ImageView android:id="@+id/favorit_icon" android:layout_width="19dp" android:layout_height="19dp"
                     android:layout_gravity="center" android:src="@drawable/ic_lucide_bookmark"
-                    android:tint="@color/muted" android:contentDescription="@null" />
+                    app:tint="@color/muted" android:contentDescription="@null" />
             </FrameLayout>
         </LinearLayout>
         <TextView android:id="@+id/card_arab" android:layout_width="match_parent" android:layout_height="wrap_content"
