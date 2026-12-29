@@ -914,7 +914,10 @@ class SurahFragment : Fragment() {
                     })
                     // Tafsir: halaman baru shared element, bukan inline
                     card.addView(TextView(ctx).apply {
-                        text = "Tafsir ayat ini ›"; textSize = 13.5f
+                        text = "Tafsir ayat ini"; textSize = 13.5f; gravity = Gravity.CENTER_VERTICAL
+                        setCompoundDrawablesWithIntrinsicBounds(0, 0, R.drawable.ic_lucide_chevron_right, 0)
+                        compoundDrawablePadding = ctx.dp(4)
+                        compoundDrawableTintList = android.content.res.ColorStateList.valueOf(ctx.color(R.color.accent))
                         typeface = Typeface.create(
                             "sans-serif-medium", Typeface.NORMAL)
                         setTextColor(ctx.color(R.color.accent))
@@ -1078,7 +1081,7 @@ class TafsirFragment : Fragment() {
             layoutParams = LinearLayout.LayoutParams(-1, -2)
                 .apply { topMargin = ctx.dp(6) }
         }
-        fun navBtn(label: String, target: Int, enabled: Boolean) =
+        fun navBtn(label: String, target: Int, enabled: Boolean, icon: Int, atEnd: Boolean) =
             NoorButton(ctx, label, NoorButtonStyle.TONAL) {
                 // Ayat tetangga: ambil teksnya dari data offline/online
                 lifecycleScope.launch {
@@ -1096,13 +1099,14 @@ class TafsirFragment : Fragment() {
                 }
             }.apply {
                 isEnabled = enabled
+                setIcon(icon, atEnd)
                 alpha = if (enabled) 1f else 0.35f
                 layoutParams = LinearLayout.LayoutParams(0, ctx.dp(54), 1f)
             }
-        nav.addView(navBtn("‹ Ayat Sebelumnya", ayat - 1, ayat > 1).apply {
+        nav.addView(navBtn("Ayat Sebelumnya", ayat - 1, ayat > 1, R.drawable.ic_lucide_chevron_left, false).apply {
             (layoutParams as LinearLayout.LayoutParams).rightMargin = ctx.dp(5)
         })
-        nav.addView(navBtn("Ayat Berikutnya ›", ayat + 1, ayat < total).apply {
+        nav.addView(navBtn("Ayat Berikutnya", ayat + 1, ayat < total, R.drawable.ic_lucide_chevron_right, true).apply {
             (layoutParams as LinearLayout.LayoutParams).leftMargin = ctx.dp(5)
         })
         root.addView(nav)
