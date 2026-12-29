@@ -3,7 +3,6 @@ package my.id.nurqalam.app.data
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -34,17 +33,16 @@ class NurQalamWidget : AppWidgetProvider() {
     override fun onReceive(ctx: Context, intent: Intent) {
         super.onReceive(ctx, intent)
         if (intent.action == ACTION_DZIKIR) {
-            val prefs = ctx.getSharedPreferences("nurqalam", Context.MODE_PRIVATE)
-            prefs.edit().putInt("dzikir_count", prefs.getInt("dzikir_count", 0) + 1).apply()
-            val mgr = AppWidgetManager.getInstance(ctx)
-            mgr.getAppWidgetIds(ComponentName(ctx, NurQalamWidget::class.java))
-                .forEach { update(ctx, mgr, it) }
+            WidgetData.tapDzikir(ctx)
+            WidgetData.refreshAll(ctx)
         }
     }
 
     companion object {
         const val ACTION_DZIKIR = "my.id.nurqalam.app.WIDGET_DZIKIR"
         const val EXTRA_OPEN = "open"
+        const val EXTRA_SURAH = "surah"
+        const val EXTRA_AYAT = "ayat"
 
         private val prayerCards = intArrayOf(
             R.id.prayer_0, R.id.prayer_1, R.id.prayer_2, R.id.prayer_3, R.id.prayer_4)
@@ -54,7 +52,7 @@ class NurQalamWidget : AppWidgetProvider() {
         private val prayerTimes = intArrayOf(
             R.id.prayer_time_0, R.id.prayer_time_1, R.id.prayer_time_2,
             R.id.prayer_time_3, R.id.prayer_time_4)
-        private val dzikirNames = listOf(
+        internal val dzikirNames = listOf(
             "Subhanallah", "Alhamdulillah", "Allahu Akbar",
             "Laa ilaaha illallah", "Astaghfirullah",
             "Allahumma shalli 'ala Muhammad")
@@ -127,7 +125,7 @@ class NurQalamWidget : AppWidgetProvider() {
             mgr.updateAppWidget(id, views)
         }
 
-        private fun openIntent(ctx: Context, open: String?, code: Int): PendingIntent {
+        internal fun openIntent(ctx: Context, open: String?, code: Int): PendingIntent {
             val intent = Intent(ctx, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             if (open != null) intent.putExtra(EXTRA_OPEN, open)
@@ -136,7 +134,7 @@ class NurQalamWidget : AppWidgetProvider() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         }
 
-        private data class PrayerData(
+        internal data class PrayerData(
             val location: String,
             val hijri: String,
             val nextName: String,
@@ -144,18 +142,22 @@ class NurQalamWidget : AppWidgetProvider() {
             val countdown: String,
             val dayProgress: Int,
             val nextIndex: Int,
-            val times: List<Pair<String, String>>
+            val times: List<Pair<String, String>>,
+            val minutes: List<Int> = emptyList(),
+            val hasCache: Boolean = false
         )
 
-        private fun hijriFallback(): String = runCatching {
+        internal fun hijriFallback(): String = runCatching {
             HijrahDate.now().format(
                 DateTimeFormatter.ofPattern("d MMMM yyyy", Locale("id", "ID"))) + " H"
         }.getOrElse { "Kalender Hijriah" }
 
-        private fun prayerData(prefs: android.content.SharedPreferences): PrayerData {
+        internal fun prayerData(prefs: android.content.SharedPreferences): PrayerData {
             val labels = listOf("Subuh", "Dzuhur", "Ashar", "Maghrib", "Isya")
+            val place = prefs.getString("home_place", null)?.takeIf { it.isNotBlank() }
+                ?: "Sumedang"
             val fallback = PrayerData(
-                "Sumedang", hijriFallback(), "NurQalam", "--:--",
+                place, hijriFallback(), "NurQalam", "--:--",
                 "Buka aplikasi untuk jadwal", 0, -1,
                 labels.map { it to "--:--" })
             val today = SimpleDateFormat("dd-MM-yyyy", Locale.US)
@@ -187,8 +189,9 @@ class NurQalamWidget : AppWidgetProvider() {
                     .format(now.time)
                 if (nextIndex < 0) {
                     PrayerData(
-                        "Sumedang", "$hijri • $gregorian", "Subuh", times[0].second,
-                        "Besok • istirahat yang cukup", 100, 0, times)
+                        place, "$hijri • $gregorian", "Subuh", times[0].second,
+                        "Besok • istirahat yang cukup", 100, 0, times,
+                        minutes, hasCache = true)
                 } else {
                     val sisa = minutes[nextIndex] - nowMin
                     val prev = if (nextIndex == 0) 0 else minutes[nextIndex - 1]
@@ -198,9 +201,10 @@ class NurQalamWidget : AppWidgetProvider() {
                         "Mulai ${sisa / 60} jam ${sisa % 60} menit lagi"
                     else "Mulai $sisa menit lagi"
                     PrayerData(
-                        "Sumedang", "$hijri • $gregorian",
+                        place, "$hijri • $gregorian",
                         times[nextIndex].first, times[nextIndex].second,
-                        countdown, progress, nextIndex, times)
+                        countdown, progress, nextIndex, times,
+                        minutes, hasCache = true)
                 }
             }.getOrElse { fallback }
         }

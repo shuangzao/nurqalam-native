@@ -29,6 +29,10 @@ import my.id.nurqalam.app.presentation.components.NoorButton
 import my.id.nurqalam.app.presentation.components.NoorButtonStyle
 import my.id.nurqalam.app.presentation.components.NoorDownloadStatus
 import my.id.nurqalam.app.presentation.components.NoorSearchField
+import my.id.nurqalam.app.presentation.components.NoorViewModeToggle
+import my.id.nurqalam.app.presentation.components.addGridRows
+import my.id.nurqalam.app.presentation.components.animateLayoutSwap
+import my.id.nurqalam.app.presentation.components.viewModeGrid
 
 class QuranFragment : Fragment() {
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
@@ -143,6 +147,12 @@ class QuranFragment : Fragment() {
         }
         root.addView(ctx.sectionHeader("Daftar Surah"))
         val listBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        var gridMode = ctx.viewModeGrid("surah")
+        var currentFilter = ""
+        lateinit var renderRef: (String) -> Unit
+        root.addView(NoorViewModeToggle(ctx, "surah") { g ->
+            gridMode = g; renderRef(currentFilter); listBox.animateLayoutSwap()
+        })
         root.addView(listBox)
         repeat(5) { listBox.addView(ctx.skeleton(64)) }
         act.loading(true)
@@ -154,6 +164,7 @@ class QuranFragment : Fragment() {
                 }
                 var generasi = 0
                 fun render(filter: String) {
+                    currentFilter = filter
                     val gen = ++generasi
                     lifecycleScope.launch {
                         val shown = withContext(Dispatchers.Default) {
@@ -164,7 +175,19 @@ class QuranFragment : Fragment() {
                         }
                         if (gen != generasi || !isAdded) return@launch
                         listBox.clear()
-                        shown.forEachIndexed { i, s ->
+                        if (gridMode) {
+                            // Grid bertahap per 16 kartu agar tidak lag.
+                            val cards = shown.map { s ->
+                                surahGridCard(s) {
+                                    act.push(SurahFragment.newInstance(s.nomor, 1))
+                                }
+                            }
+                            cards.chunked(16).forEach { chunk ->
+                                if (gen != generasi || !isAdded) return@launch
+                                listBox.addGridRows(chunk, columns = 2)
+                                delay(16)
+                            }
+                        } else shown.forEachIndexed { i, s ->
                             if (gen != generasi || !isAdded) return@launch
                             if (i > 0) listBox.addView(ctx.hairline())
                             listBox.addView(surahRow(s) {
@@ -175,6 +198,7 @@ class QuranFragment : Fragment() {
                         if (shown.isEmpty()) listBox.addView(ctx.sub("Tidak ada surah cocok."))
                     }
                 }
+                renderRef = { render(it) }
                 render("")
                 var debounce: Job? = null
                 search.addTextChangedListener(object : TextWatcher {
@@ -195,6 +219,49 @@ class QuranFragment : Fragment() {
             } finally { act.loading(false) }
         }
         return view
+    }
+
+    private fun surahGridCard(s: Surah, onClick: () -> Unit): View {
+        val ctx = requireContext()
+        return ctx.card().apply {
+            isClickable = true; isFocusable = true; pressScale()
+            contentDescription = "Buka surah ${s.latin}"
+            setOnClickListener { onClick() }
+            addView(TextView(ctx).apply {
+                text = "${s.nomor}"; textSize = 12f
+                fontFeatureSettings = "tnum"
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                setTextColor(ctx.color(R.color.accent))
+                setBackgroundResource(R.drawable.bg_chip_pill)
+                setPadding(ctx.dp(10), ctx.dp(4), ctx.dp(10), ctx.dp(4))
+                layoutParams = LinearLayout.LayoutParams(-2, -2)
+            })
+            addView(TextView(ctx).apply {
+                text = s.nama; textSize = ReadingSettings.scaledArab(ctx, 25f)
+                gravity = Gravity.END
+                typeface = ReadingSettings.typeface(ctx)
+                setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setTextColor(ctx.color(R.color.text))
+                layoutParams = LinearLayout.LayoutParams(-1, -2)
+                    .apply { topMargin = ctx.dp(8) }
+            })
+            addView(TextView(ctx).apply {
+                text = s.latin; textSize = 16f; maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                setTextColor(ctx.color(R.color.text))
+            })
+            addView(TextView(ctx).apply {
+                text = "${s.arti} • ${s.ayat} ayat"; textSize = 12f
+                maxLines = 2
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                setTextColor(ctx.color(R.color.muted))
+                layoutParams = LinearLayout.LayoutParams(-1, -2)
+                    .apply { topMargin = ctx.dp(2) }
+            })
+        }
     }
 
     private fun surahRow(s: Surah, onClick: () -> Unit): View {

@@ -37,6 +37,10 @@ import my.id.nurqalam.app.data.Repository
 import my.id.nurqalam.app.presentation.components.NoorChip
 import my.id.nurqalam.app.presentation.components.NoorProgress
 import my.id.nurqalam.app.presentation.components.NoorSearchField
+import my.id.nurqalam.app.presentation.components.NoorViewModeToggle
+import my.id.nurqalam.app.presentation.components.addGridRows
+import my.id.nurqalam.app.presentation.components.animateLayoutSwap
+import my.id.nurqalam.app.presentation.components.viewModeGrid
 import java.io.File
 import java.io.FileOutputStream
 
@@ -289,6 +293,10 @@ class HaditsFragment : Fragment() {
         contentBox.addView(chipScroll)
 
         val listBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        var gridMode = ctx.viewModeGrid("hadits")
+        contentBox.addView(NoorViewModeToggle(ctx, "hadits") { g ->
+            gridMode = g; rerenderVisual(); listBox.animateLayoutSwap()
+        })
         contentBox.addView(listBox)
 
         // Indeks cari lowercase sekali saja: filter tidak lagi
@@ -344,7 +352,13 @@ class HaditsFragment : Fragment() {
                 }
                 // Render bertahap per frame supaya scroll/ketik tetap mulus.
                 val slice = list.take(tampil)
-                for ((idx, h) in slice.withIndex()) {
+                if (gridMode) {
+                    slice.chunked(6).forEach { chunk ->
+                        if (gen != generasi) return@launch
+                        listBox.addGridRows(chunk.map { hadithCard(it) }, 2)
+                        delay(16)
+                    }
+                } else for ((idx, h) in slice.withIndex()) {
                     if (gen != generasi) return@launch
                     listBox.addView(hadithCard(h))
                     if (idx % 5 == 4) delay(16)

@@ -24,31 +24,62 @@ class Repository @javax.inject.Inject constructor(
         return c.inputStream.bufferedReader().use { it.readText() }
     }
 
-    fun prayerDay(lat: Double, lon: Double): PrayerDay {
+    private fun prayerKey(lat: Double, lon: Double): String {
         val date = SimpleDateFormat("dd-MM-yyyy", Locale.US).format(Date())
-        val key = "prayer_${date}_${"%.2f".format(lat)}_${"%.2f".format(lon)}"
-        val raw = try {
-            // Retrofit (ekosistem Kotlin) untuk API jadwal sholat Aladhan
-            val body = PrayerApi.service.timings(date, lat, lon).execute().body()
-                ?: throw IllegalStateException("Respons kosong")
-            body.toString().also { prefs.edit().putString(key, it).apply() }
-        } catch (e: Exception) {
-            prefs.getString(key, null) ?: throw e
-        }
+        return "prayer_${date}_${"%.2f".format(lat)}_${"%.2f".format(lon)}"
+    }
+
+    private fun parsePrayerDay(raw: String): PrayerDay {
         val data = JSONObject(raw).getJSONObject("data")
         val t = data.getJSONObject("timings")
         val hijri = data.getJSONObject("date").getJSONObject("hijri")
         val names = listOf(
-            "Imsak" to "Imsak", "Fajr" to "Subuh", "Sunrise" to "Syuruq", "Dhuhr" to "Dzuhur",
-            "Asr" to "Ashar", "Maghrib" to "Maghrib", "Isha" to "Isya"
+            "Imsak" to "Imsak", "Fajr" to "Subuh", "Sunrise" to "Syuruq",
+            "Dhuhr" to "Dzuhur", "Asr" to "Ashar", "Maghrib" to "Maghrib",
+            "Isha" to "Isya"
         )
         return PrayerDay(
-            hijri = "${hijri.getString("day")} ${hijri.getJSONObject("month").getString("en")} ${hijri.getString("year")} H",
+            hijri = "${hijri.getString("day")} " +
+                "${hijri.getJSONObject("month").getString("en")} " +
+                "${hijri.getString("year")} H",
             gregorian = data.getJSONObject("date").getString("readable"),
             times = names.map { (k, label) -> label to t.getString(k).take(5) }
         )
     }
 
+    /** Jadwal hari ini dari cache lokal saja — instan, tanpa jaringan. */
+    fun cachedPrayerDay(lat: Double, lon: Double): PrayerDay? =
+        prefs.getString(prayerKey(lat, lon), null)
+            ?.let { runCatching { parsePrayerDay(it) }.getOrNull() }
+
+    /** Umur cache jadwal (ms); Long.MAX_VALUE bila belum ada. */
+    fun prayerCacheAgeMs(lat: Double, lon: Double): Long {
+        val at = prefs.getLong(prayerKey(lat, lon) + "_at", 0L)
+        return if (at <= 0L) Long.MAX_VALUE
+            else (System.currentTimeMillis() - at).coerceAtLeast(0L)
+    }
+
+    /**
+     * Cache-first: bila cache hari ini ada dan tidak dipaksa refresh,
+     * langsung kembali tanpa fetch. Refresh jaringan hanya saat
+     * [forceRefresh] (background, berkala) atau cache kosong.
+     */
+    fun prayerDay(lat: Double, lon: Double, forceRefresh: Boolean = false): PrayerDay {
+        val key = prayerKey(lat, lon)
+        if (!forceRefresh) cachedPrayerDay(lat, lon)?.let { return it }
+        val date = SimpleDateFormat("dd-MM-yyyy", Locale.US).format(Date())
+        val raw = try {
+            val body = PrayerApi.service.timings(date, lat, lon).execute().body()
+                ?: throw IllegalStateException("Respons kosong")
+            body.toString().also {
+                prefs.edit().putString(key, it)
+                    .putLong(key + "_at", System.currentTimeMillis()).apply()
+            }
+        } catch (e: Exception) {
+            prefs.getString(key, null) ?: throw e
+        }
+        return parsePrayerDay(raw)
+    }
     // ── Qur'an 100% offline ──────────────────────────────────────────────
     // Data lengkap diunduh SEKALI dari repo aset khusus, sesudah itu
     // tidak pernah hit server lagi untuk konten Qur'an.

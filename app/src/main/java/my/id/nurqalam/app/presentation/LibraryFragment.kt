@@ -31,6 +31,10 @@ import my.id.nurqalam.app.presentation.components.noorBg
 import my.id.nurqalam.app.presentation.components.NoorButtonStyle
 import my.id.nurqalam.app.presentation.components.NoorCheckRow
 import my.id.nurqalam.app.presentation.components.NoorSearchField
+import my.id.nurqalam.app.presentation.components.NoorViewModeToggle
+import my.id.nurqalam.app.presentation.components.addGridRows
+import my.id.nurqalam.app.presentation.components.animateLayoutSwap
+import my.id.nurqalam.app.presentation.components.viewModeGrid
 import my.id.nurqalam.app.presentation.components.NoorTextField
 import my.id.nurqalam.app.presentation.components.NoorProgress
 import my.id.nurqalam.app.presentation.components.calcResultBox
@@ -113,12 +117,19 @@ class LibraryFragment : Fragment() {
             "Dikelompokkan rapi per kategori", R.drawable.ic3d2_buku))
         val search = ctx.searchBar("Cari fitur / panduan…")
         root.addView(search)
+        var gridMode = ctx.viewModeGrid("panduan", defaultGrid = true)
+        var currentFilter = ""
+        lateinit var renderRef: (String) -> Unit
         val box = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(NoorViewModeToggle(ctx, "panduan", defaultGrid = true) { g ->
+            gridMode = g; renderRef(currentFilter); box.animateLayoutSwap()
+        })
         root.addView(box)
 
         var guidesCache: List<Guide>? = null
         var renderJob: Job? = null
         fun render(filter: String) {
+            currentFilter = filter
             val guides = guidesCache ?: run {
                 box.clear(); repeat(4) { box.addView(ctx.skeleton(90)) }
                 act.loading(true)
@@ -167,7 +178,13 @@ class LibraryFragment : Fragment() {
                 val shown = items.filter { match(it.label + " " + it.keys) }
                 if (shown.isNotEmpty()) {
                     box.addView(ctx.sectionHeader(kategori))
-                    box.addView(ctx.featureGrid(shown.map { Feature(it.icon, it.label, it.open) }))
+                    if (gridMode) box.addView(ctx.featureGrid(
+                        shown.map { Feature(it.icon, it.label, it.open) }))
+                    else shown.forEachIndexed { i, item ->
+                        if (i > 0) box.addView(ctx.hairline())
+                        box.addView(ctx.listRow(item.icon, item.label, null,
+                            onClick = item.open))
+                    }
                 }
             }
             guides
@@ -176,13 +193,20 @@ class LibraryFragment : Fragment() {
                 val shown = guides.filter { match(it.judul + " " + it.desc) }
                 if (shown.isNotEmpty()) {
                     box.addView(ctx.sectionHeader("Panduan · $kategori"))
-                    box.addView(ctx.featureGrid(shown.map { guide ->
+                    if (gridMode) box.addView(ctx.featureGrid(shown.map { guide ->
                         Feature(iconFor(guide), guide.judul) { if (guide.id == "hadits") act.push(HaditsFragment()) else act.push(GuideFragment.newInstance(guide.id)) }
-                    }))
+                    })) else shown.forEachIndexed { i, guide ->
+                        if (i > 0) box.addView(ctx.hairline())
+                        box.addView(ctx.listRow(iconFor(guide), guide.judul, guide.desc) {
+                            if (guide.id == "hadits") act.push(HaditsFragment())
+                            else act.push(GuideFragment.newInstance(guide.id))
+                        })
+                    }
                 }
             }
             if (box.childCount == 0) box.addView(ctx.sub("Tidak ada fitur cocok."))
         }
+        renderRef = { render(it) }
         render("")
         search.onTextChanged = { teks ->
             renderJob?.cancel()
@@ -1198,7 +1222,14 @@ class NamaBayiFragment : Fragment() {
         root.addView(ctx.pageHeader("NurQalam", "Nama Bayi Islami", null, R.drawable.ic3d2_bayi))
         val search = NoorSearchField(ctx, "Cari nama…")
         root.addView(search)
-        val box = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }; root.addView(box)
+        var gridMode = ctx.viewModeGrid("nama_bayi")
+        var currentQuery = ""
+        lateinit var renderRef: (String) -> Unit
+        val box = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(NoorViewModeToggle(ctx, "nama_bayi") { g ->
+            gridMode = g; renderRef(currentQuery); box.animateLayoutSwap()
+        })
+        root.addView(box)
         repeat(5) { box.addView(ctx.skeleton(56)) }
         act.loading(true)
         var tampil = 40; var debounce: Job? = null
@@ -1208,6 +1239,7 @@ class NamaBayiFragment : Fragment() {
                 val indeks = Content.namaIndex
                 var generasi = 0
                 fun render(f: String) {
+                    currentQuery = f
                     val gen = ++generasi
                     lifecycleScope.launch {
                         val hasil = withContext(Dispatchers.Default) {
@@ -1219,22 +1251,25 @@ class NamaBayiFragment : Fragment() {
                         }
                         if (gen != generasi || !isAdded) return@launch
                         box.clear()
-                        for ((idx, nama) in hasil.take(tampil).withIndex()) {
-                            if (gen != generasi || !isAdded) return@launch
-                            val card = ctx.card()
-                            card.addView(TextView(ctx).apply {
-                                text = nama; textSize = 16f
-                                setTextColor(ContextCompat.getColor(ctx, R.color.text))
-                            })
-                            box.addView(card)
-                            if (idx % 12 == 11) delay(16)
+                        val cards = hasil.take(tampil).map { nama ->
+                            ctx.card().apply {
+                                addView(TextView(ctx).apply {
+                                    text = nama; textSize = 16f
+                                    gravity = if (gridMode) Gravity.CENTER
+                                        else Gravity.START
+                                    setTextColor(ContextCompat.getColor(ctx, R.color.text))
+                                })
+                            }
                         }
+                        if (gridMode) box.addGridRows(cards, columns = 2)
+                        else cards.forEach { box.addView(it) }
                         if (hasil.isEmpty()) box.addView(ctx.sub("Tidak ada nama cocok."))
                         if (hasil.size > tampil) box.addView(ctx.tonalButton(
                             "Tampilkan Lagi (${hasil.size - tampil} tersisa)"
                         ) { tampil += 40; render(f) })
                     }
                 }
+                renderRef = { render(it) }
                 render("")
                 search.onTextChanged = { teks ->
                     tampil = 40
@@ -1555,7 +1590,11 @@ class BookmarkFragment : Fragment() {
             ReadingSettings.showSheet(ctx, "bookmark") { rerenderBookmark() }
         })
         root.addView(ctx.pageHeader("NurQalam", "Bookmark Ayat", null, R.drawable.ic3d3_bookmark))
+        var gridMode = ctx.viewModeGrid("bookmark")
         val box = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(NoorViewModeToggle(ctx, "bookmark") { g ->
+            gridMode = g; rerenderBookmark(); box.animateLayoutSwap()
+        })
         root.addView(box)
         fun render() {
             box.clear()
@@ -1582,6 +1621,7 @@ class BookmarkFragment : Fragment() {
                     }
                 }
                 if (!isAdded) return@launch
+                val cards = mutableListOf<View>()
                 previews.forEachIndexed { idx, (item, ayat) ->
                     val p = item.split(":")
                     if (p.size < 3) return@forEachIndexed
@@ -1624,9 +1664,11 @@ class BookmarkFragment : Fragment() {
                                 lifecycleScope.launch(Dispatchers.IO) {
                                     repo.removeBookmark(item)
                                 }
-                                // FLIP: card keluar, card lain meluncur
-                                // halus ke posisi baru (tanpa lompat).
-                                box.flipRemove(card) {
+                                if (gridMode) {
+                                    card.animate().alpha(0f).scaleX(0.92f)
+                                        .scaleY(0.92f).setDuration(220)
+                                        .withEndAction { render() }.start()
+                                } else box.flipRemove(card) {
                                     if (box.childCount <= 1) render()
                                 }
                             }
@@ -1663,8 +1705,10 @@ class BookmarkFragment : Fragment() {
                         .setInterpolator(
                             android.view.animation.DecelerateInterpolator())
                         .start()
-                    box.addView(card)
+                    cards += card
                 }
+                if (gridMode) box.addGridRows(cards, columns = 2)
+                else cards.forEach { box.addView(it) }
             }
         }
         rerenderBookmark = { render() }
@@ -1768,7 +1812,11 @@ class AsmaFragment : Fragment() {
         root.addView(hero); hero.riseIn()
         val search = NoorSearchField(ctx, "Cari nama, mis. Rahman…")
         root.addView(search)
+        var gridMode = ctx.viewModeGrid("asma", defaultGrid = true)
         val box = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        root.addView(NoorViewModeToggle(ctx, "asma", defaultGrid = true) { g ->
+            gridMode = g; rerenderAsma(); box.animateLayoutSwap()
+        })
         root.addView(box)
         root.addView(View(ctx).apply {
             layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(110))
@@ -1815,9 +1863,10 @@ class AsmaFragment : Fragment() {
                     box.addView(ctx.sub("Tidak ada nama cocok."))
                     return@launch
                 }
+                val columns = if (gridMode) 3 else 1
                 var row: LinearLayout? = null
                 list.forEachIndexed { i, asma ->
-                    if (i % 3 == 0) {
+                    if (i % columns == 0) {
                         row = LinearLayout(ctx).apply {
                             orientation = LinearLayout.HORIZONTAL
                         }
@@ -1889,8 +1938,8 @@ class AsmaFragment : Fragment() {
                     row?.addView(cell)
                 }
                 // Baris terakhir dilengkapi spacer agar lebar sama
-                val sisa = list.size % 3
-                if (sisa != 0) repeat(3 - sisa) {
+                val sisa = list.size % columns
+                if (sisa != 0) repeat(columns - sisa) {
                     row?.addView(View(ctx).apply {
                         layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
                             .apply { setMargins(ctx.dp(4), 0, ctx.dp(4), 0) }

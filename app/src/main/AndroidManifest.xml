@@ -27,5 +27,25 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_nurqalam_info"/>
         </receiver>
+        <receiver android:name=".data.AyatWidget" android:exported="true" android:label="Ayat Hari Ini">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_ayat_info"/>
+        </receiver>
+        <receiver android:name=".data.RamadhanWidget" android:exported="true" android:label="Menuju Ramadhan">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_ramadhan_info"/>
+        </receiver>
+        <receiver android:name=".data.DzikirPagiPetangWidget" android:exported="true" android:label="Dzikir Pagi &amp; Petang">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_dzikir_pagi_petang_info"/>
+        </receiver>
+        <receiver android:name=".data.TasbihWidget" android:exported="true" android:label="Tasbih">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_tasbih_info"/>
+        </receiver>
+        <receiver android:name=".data.JadwalSholatWidget" android:exported="true" android:label="Jadwal Sholat">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_jadwal_sholat_info"/>
+        </receiver>
     </application>
 </manifest>

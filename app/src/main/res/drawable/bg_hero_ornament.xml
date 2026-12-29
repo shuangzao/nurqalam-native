@@ -1,12 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
-        <bitmap android:src="@drawable/bg_ornament" android:gravity="fill" />
+        <shape android:shape="rectangle">
+            <gradient android:startColor="#1C1C1C" android:endColor="#121212" android:angle="90" />
+        </shape>
     </item>
     <item>
-        <shape android:shape="rectangle">
-            <gradient android:startColor="#D9081F17" android:endColor="#E611402F"
-                android:angle="90" />
-        </shape>
+        <bitmap android:src="@drawable/bg_ornament" android:gravity="fill" android:alpha="0.16" />
     </item>
 </layer-list>

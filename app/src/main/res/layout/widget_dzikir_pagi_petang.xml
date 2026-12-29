@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/pp_root" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/bg_widget">
+ <LinearLayout android:orientation="vertical" android:layout_width="match_parent" android:layout_height="match_parent" android:paddingHorizontal="12dp" android:paddingVertical="10dp">
+  <LinearLayout android:orientation="horizontal" android:gravity="center_vertical" android:layout_width="match_parent" android:layout_height="wrap_content">
+   <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic3d3_pagi_petang" android:contentDescription="@null"/>
+   <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="7dp" android:text="DZIKIR PAGI &amp; PETANG" android:textColor="#8BF0BE" android:textSize="10sp" android:textStyle="bold" android:letterSpacing="0.12" android:maxLines="1"/>
+   <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="NurQalam" android:textColor="#D6B25E" android:textSize="10sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end"/>
+  </LinearLayout>
+  <TextView android:id="@+id/pp_detail" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:text="Bacaan pagi &amp; petang • Al-Ma'tsurat" android:textColor="#BFE3D2" android:textSize="11sp" android:maxLines="1" android:ellipsize="end"/>
+  <LinearLayout android:orientation="horizontal" android:gravity="center_vertical" android:layout_width="match_parent" android:layout_height="32dp" android:layout_marginTop="5dp" android:paddingHorizontal="10dp" android:background="@drawable/bg_widget_card">
+   <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic3d2_dzikir" android:contentDescription="@null"/>
+   <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:text="Dzikir Pagi" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" android:maxLines="1"/>
+   <TextView android:id="@+id/pp_pagi_status" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Belum" android:textColor="#BFE3D2" android:textSize="11sp" android:textStyle="bold" android:maxLines="1"/>
+  </LinearLayout>
+  <LinearLayout android:orientation="horizontal" android:gravity="center_vertical" android:layout_width="match_parent" android:layout_height="32dp" android:layout_marginTop="5dp" android:paddingHorizontal="10dp" android:background="@drawable/bg_widget_card">
+   <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic3d_moon" android:contentDescription="@null"/>
+   <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:text="Dzikir Petang" android:textColor="#FFFFFF" android:textSize="13sp" android:textStyle="bold" android:maxLines="1"/>
+   <TextView android:id="@+id/pp_petang_status" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Belum" android:textColor="#BFE3D2" android:textSize="11sp" android:textStyle="bold" android:maxLines="1"/>
+  </LinearLayout>
+  <TextView android:id="@+id/pp_mulai" android:layout_width="match_parent" android:layout_height="32dp" android:layout_marginTop="7dp" android:gravity="center" android:text="Mulai Dzikir" android:textColor="#06251A" android:textSize="13sp" android:textStyle="bold" android:background="@drawable/bg_widget_pill"/>
+ </LinearLayout>
+</FrameLayout>

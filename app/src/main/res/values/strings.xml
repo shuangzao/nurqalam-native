@@ -1,1 +1,10 @@
-<?xml version="1.0" encoding="utf-8"?><resources><string name="app_name">NurQalam</string><string name="widget_desc">Sholat berikutnya dan dzikir NurQalam</string></resources>
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NurQalam</string>
+    <string name="widget_desc">Sholat berikutnya dan dzikir NurQalam</string>
+    <string name="widget_ayat_desc">Ayat pilihan hari ini, Arab dan artinya</string>
+    <string name="widget_ramadhan_desc">Hitung mundur menuju 1 Ramadhan</string>
+    <string name="widget_pp_desc">Status dzikir pagi dan petang hari ini</string>
+    <string name="widget_tasbih_desc">Tasbih digital, ketuk untuk menghitung</string>
+    <string name="widget_jadwal_desc">Timeline jadwal sholat hari ini</string>
+</resources>

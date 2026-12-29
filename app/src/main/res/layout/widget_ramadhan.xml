@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/ramadhan_root" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/bg_widget">
+ <LinearLayout android:orientation="vertical" android:layout_width="match_parent" android:layout_height="match_parent" android:paddingHorizontal="12dp" android:paddingVertical="10dp">
+  <LinearLayout android:orientation="horizontal" android:gravity="center_vertical" android:layout_width="match_parent" android:layout_height="wrap_content">
+   <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic3d3_puasa" android:contentDescription="@null"/>
+   <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="7dp" android:text="MENUJU RAMADHAN" android:textColor="#8BF0BE" android:textSize="10sp" android:textStyle="bold" android:letterSpacing="0.12" android:maxLines="1"/>
+   <TextView android:id="@+id/ramadhan_hijri" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Hijriah" android:textColor="#D6B25E" android:textSize="10sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end"/>
+  </LinearLayout>
+  <TextView android:id="@+id/ramadhan_judul" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="MENUJU RAMADHAN" android:textColor="#8BF0BE" android:textSize="10sp" android:textStyle="bold" android:letterSpacing="0.1" android:maxLines="1" android:ellipsize="end"/>
+  <LinearLayout android:orientation="horizontal" android:gravity="bottom" android:layout_width="match_parent" android:layout_height="wrap_content">
+   <TextView android:id="@+id/ramadhan_angka" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="--" android:textColor="#FFFFFF" android:textSize="40sp" android:textStyle="bold" android:maxLines="1" android:includeFontPadding="false"/>
+   <TextView android:id="@+id/ramadhan_satuan" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:layout_marginBottom="5dp" android:text="hari lagi" android:textColor="#D6B25E" android:textSize="14sp" android:textStyle="bold" android:maxLines="1"/>
+  </LinearLayout>
+  <TextView android:id="@+id/ramadhan_detail" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:text="1 Ramadhan" android:textColor="#D9F5E7" android:textSize="11sp" android:maxLines="2" android:ellipsize="end"/>
+  <ProgressBar android:id="@+id/ramadhan_progress" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="5dp" android:max="354" android:progress="0" android:progressDrawable="@drawable/bg_widget_progress"/>
+ </LinearLayout>
+</FrameLayout>

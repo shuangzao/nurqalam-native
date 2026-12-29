@@ -18,6 +18,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import my.id.nurqalam.app.BuildConfig
 import my.id.nurqalam.app.R
+import my.id.nurqalam.app.presentation.components.NoorViewModeToggle
+import my.id.nurqalam.app.presentation.components.addGridRows
+import my.id.nurqalam.app.presentation.components.animateLayoutSwap
+import my.id.nurqalam.app.presentation.components.viewModeGrid
 import my.id.nurqalam.app.data.Repository
 import my.id.nurqalam.app.data.Updater
 import my.id.nurqalam.app.domain.Content
@@ -224,7 +228,11 @@ class DoaFragment : Fragment() {
             box.addView(search)
             val chipBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
             box.addView(chipBox)
+            var gridMode = ctx.viewModeGrid("doa")
             val list = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+            box.addView(NoorViewModeToggle(ctx, "doa") { g ->
+                gridMode = g; rerenderDoa(); list.animateLayoutSwap()
+            })
             box.addView(list)
             repeat(4) { list.addView(ctx.skeleton(110)) }
             act.loading(true)
@@ -253,9 +261,17 @@ class DoaFragment : Fragment() {
                                 return@launch
                             }
                             var lastKat = ""
+                            var pendingCards = mutableListOf<View>()
+                            fun flushCards() {
+                                if (pendingCards.isEmpty()) return
+                                if (gridMode) list.addGridRows(pendingCards, 2)
+                                else pendingCards.forEach { list.addView(it) }
+                                pendingCards = mutableListOf()
+                            }
                             for ((idx, doa) in hasil.take(tampil).withIndex()) {
                                 if (gen != generasi || !isAdded) return@launch
                                 if (doa.kategori != lastKat) {
+                                    flushCards()
                                     lastKat = doa.kategori
                                     list.addView(ctx.sectionHeader(
                                         lastKat,
@@ -282,9 +298,10 @@ class DoaFragment : Fragment() {
                                         layoutParams = LinearLayout.LayoutParams(-1, -2)
                                             .apply { topMargin = ctx.dp(6) }
                                     })
-                                list.addView(card)
+                                pendingCards += card
                                 if (idx % 5 == 4) delay(16)
                             }
+                            flushCards()
                             if (hasil.size > tampil) {
                                 list.addView(ctx.tonalButton(
                                     "Tampilkan Lagi (${hasil.size - tampil} tersisa)"

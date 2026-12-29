@@ -99,6 +99,14 @@ class MainActivity : AppCompatActivity() {
             "quran" -> selectTab(1)
             "kiblat" -> push(QiblaFragment())
             "nura" -> push(AiChatFragment())
+            "ayat" -> push(SurahFragment.newInstance(
+                intent?.getIntExtra(NurQalamWidget.EXTRA_SURAH, 1) ?: 1,
+                intent?.getIntExtra(NurQalamWidget.EXTRA_AYAT, 1) ?: 1))
+            "ramadhan" -> if (repo.ramadhanVisible()) push(RamadhanFragment())
+                else push(KalenderFragment())
+            "dzikir_pagi_petang" -> push(GuideFragment.newInstance("pagi-petang"))
+            "tasbih" -> push(DzikirFragment())
+            "jadwal" -> selectTab(0)
         }
         intent?.removeExtra(NurQalamWidget.EXTRA_OPEN)
     }
