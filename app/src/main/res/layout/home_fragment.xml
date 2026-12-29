@@ -32,11 +32,15 @@
                 android:layout_height="match_parent"
                 android:background="@drawable/bg_top_veil" />
 
-            <!-- Siluet skyline masjid di kaki hero, di belakang timeline -->
-            <my.id.nurqalam.app.presentation.HomeSilhouetteView
+            <!-- Siluet masjid realistis (strip foto, alpha bergradasi)
+                 di kaki hero, di belakang timeline -->
+            <ImageView
                 android:layout_width="match_parent"
                 android:layout_height="84dp"
-                android:layout_gravity="bottom" />
+                android:layout_gravity="bottom"
+                android:contentDescription="@null"
+                android:scaleType="centerCrop"
+                android:src="@drawable/silhouette_masjid" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -203,4 +207,5 @@
             android:paddingBottom="44dp" />
     </LinearLayout>
 </ScrollView>
+
 
