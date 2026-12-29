@@ -44,7 +44,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private fun Fragment.scrollRoot(inflater: LayoutInflater, container: ViewGroup?): Pair<View, LinearLayout> {
+fun Fragment.scrollRoot(inflater: LayoutInflater, container: ViewGroup?): Pair<View, LinearLayout> {
     val view = inflater.inflate(R.layout.fragment_more, container, false)
     return view to view.findViewById(R.id.root)
 }
@@ -1736,7 +1736,7 @@ class BookmarkFragment : Fragment() {
                     val card = ctx.card().apply {
                         isClickable = true; pressScale()
                         setOnClickListener {
-                            act.pushShared(SurahFragment.newInstance(surahNo, ayatNo), card, "content_detail")
+                            act.pushShared(SurahFragment.newInstance(surahNo, ayatNo), this, "content_detail")
                         }
                     }
                     card.addView(LinearLayout(ctx).apply {
