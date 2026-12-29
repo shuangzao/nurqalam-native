@@ -250,7 +250,10 @@ class HaditsFragment : Fragment() {
                 })
         })
         hero.addView(TextView(ctx).apply {
-            text = "Ketuk untuk baca lengkap ›"; textSize = 12.5f
+            text = "Ketuk untuk baca lengkap"; textSize = 12.5f
+            setCompoundDrawablesWithIntrinsicBounds(0, 0, R.drawable.ic_lucide_chevron_right, 0)
+            compoundDrawablePadding = ctx.dp(4)
+            compoundDrawableTintList = android.content.res.ColorStateList.valueOf(ctx.color(R.color.muted))
             gravity = Gravity.CENTER
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             setTextColor(ctx.color(R.color.muted))
