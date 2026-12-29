@@ -407,7 +407,7 @@ class HaditsFragment : Fragment() {
                 (requireActivity() as MainActivity).pushShared(
                     ContentDetailFragment.newInstance(
                         "HR. ${h.kitab} No. ${h.nomor}", h.arab, h.arti,
-                        h.kategori),
+                        "Hadits Pilihan"),
                     this, "content_detail")
             }
         }
