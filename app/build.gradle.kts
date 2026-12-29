@@ -49,3 +49,5 @@ dependencies {
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
 }
+
+tasks.withType<Test> { timeout.set(java.time.Duration.ofMinutes(8)) }

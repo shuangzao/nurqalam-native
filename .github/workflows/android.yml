@@ -18,29 +18,39 @@ jobs:
           test -n "$KEYSTORE_BASE64"
           printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/nurqalam-release.jks"
           chmod 600 "$RUNNER_TEMP/nurqalam-release.jks"
-      - name: Build + test + lint
+      - name: Build APK rilis
+        timeout-minutes: 10
         run: |
           chmod +x gradlew
-          set +e
-          ./gradlew testDebugUnitTest assembleRelease > build.log 2>&1
-          code=$?
-          tail -40 build.log
-          if [ $code -ne 0 ]; then
-            grep -E "^e: |error:|FAILED|What went wrong|AssertionError|IllegalState|Caused by|PUSHDIAG" -A3 build.log | head -80 | while IFS= read -r line; do echo "::error::$line"; done
-            exit $code
-          fi
-          ./gradlew lintRelease > lint.log 2>&1
-          code=$?
-          tail -60 lint.log
-          if [ $code -ne 0 ]; then
-            grep -E "Error:|error:|FAILED|What went wrong" -A3 lint.log | head -80 | while IFS= read -r line; do echo "::error::$line"; done
-          fi
-          exit $code
+          ./gradlew assembleRelease > build.log 2>&1 || { tail -60 build.log; grep -E "^e: |error:|FAILED|What went wrong" -A3 build.log | head -60 | while IFS= read -r line; do echo "::error::$line"; done; exit 1; }
+          tail -20 build.log
         env:
           NURQALAM_KEYSTORE_PATH: ${{ runner.temp }}/nurqalam-release.jks
           NURQALAM_KEYSTORE_PASSWORD: ${{ secrets.NURQALAM_KEYSTORE_PASSWORD }}
           NURQALAM_KEY_ALIAS: ${{ secrets.NURQALAM_KEY_ALIAS }}
           NURQALAM_KEY_PASSWORD: ${{ secrets.NURQALAM_KEY_PASSWORD }}
+      - name: Test unit + Robolectric
+        timeout-minutes: 12
+        run: |
+          set +e
+          ./gradlew testDebugUnitTest > test.log 2>&1
+          code=$?
+          if [ $code -ne 0 ] && grep -q "429" test.log; then
+            echo "Maven 429, ulangi test sekali sesudah jeda"
+            sleep 60
+            ./gradlew testDebugUnitTest > test.log 2>&1
+            code=$?
+          fi
+          tail -40 test.log
+          if [ $code -ne 0 ]; then
+            grep -E "FAILED|AssertionError|IllegalState|Caused by|PUSHDIAG" -A3 test.log | head -80 | while IFS= read -r line; do echo "::error::$line"; done
+          fi
+          exit $code
+      - name: Lint rilis
+        timeout-minutes: 10
+        run: |
+          ./gradlew lintRelease > lint.log 2>&1 || { tail -60 lint.log; grep -E "Error:|error:|FAILED" -A3 lint.log | head -60 | while IFS= read -r line; do echo "::error::$line"; done; exit 1; }
+          tail -20 lint.log
       - name: Verifikasi APK universal + tanda tangan tetap
         run: |
           APK=$(find app/build/outputs/apk/release -name "*.apk" | head -1)
