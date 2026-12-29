@@ -698,7 +698,7 @@ class PengaturanFragment : Fragment() {
         btnStopAudio.visibility = View.GONE
         kontenCard.addView(btnStopAudio)
         wmAudio?.getWorkInfosForUniqueWorkLiveData("unduh-aset-offline")
-            .observe(viewLifecycleOwner) { infos ->
+            ?.observe(viewLifecycleOwner) { infos ->
                 val info = infos?.firstOrNull {
                     it.state == androidx.work.WorkInfo.State.RUNNING ||
                         it.state == androidx.work.WorkInfo.State.ENQUEUED
