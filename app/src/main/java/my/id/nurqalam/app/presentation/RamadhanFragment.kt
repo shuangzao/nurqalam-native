@@ -116,7 +116,7 @@ private fun Context.heroBig(text: String, size: Float = 30f) = TextView(this).ap
 
 private fun Context.heroSub(text: String) = TextView(this).apply {
     this.text = text; textSize = 13f; setLineSpacing(0f, 1.32f)
-    setTextColor(ctx.color(R.color.muted))
+    setTextColor(color(R.color.muted))
     layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) }
 }
 
