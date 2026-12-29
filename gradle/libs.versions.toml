@@ -46,11 +46,11 @@ retrofit-gson = { group = "com.squareup.retrofit2", name = "converter-gson", ver
 coil = { group = "io.coil-kt", name = "coil", version.ref = "coil" }
 okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
 androidx-media = { group = "androidx.media", name = "media", version.ref = "media" }
+sentry-android-core = { group = "io.sentry", name = "sentry-android-core", version.ref = "sentry" }
+clarity = { group = "com.microsoft.clarity", name = "clarity", version.ref = "clarity" }
+robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
-sentry-android-core = { group = "io.sentry", name = "sentry-android-core", version.ref = "sentry" }
-clarity = { group = "com.microsoft.clarity", name = "clarity", version.ref = "clarity" }
-robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
