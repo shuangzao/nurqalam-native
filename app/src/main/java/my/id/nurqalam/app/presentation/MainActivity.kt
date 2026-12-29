@@ -50,6 +50,8 @@ class MainActivity : AppCompatActivity() {
     }
     private val itemViews = mutableListOf<LinearLayout>()
     private var selected = 0
+    private var currentFragment: Fragment? = null
+    private val tabCache = mutableMapOf<Int, Fragment>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -59,9 +61,13 @@ class MainActivity : AppCompatActivity() {
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
             ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         selected = savedInstanceState?.getInt("tab", 0)?.coerceIn(0, tabs.lastIndex) ?: 0
+        supportFragmentManager.addOnBackStackChangedListener {
+            currentFragment = supportFragmentManager.fragments
+                .lastOrNull { it.isVisible } ?: currentFragment
+        }
         buildBottomNav()
         if (savedInstanceState == null) {
-            show(HomeFragment())
+            selectTab(selected)
             binding.root.post { handleWidgetIntent(intent) }
         }
         onBackPressedDispatcher.addCallback(this,
@@ -150,18 +156,24 @@ class MainActivity : AppCompatActivity() {
             return
         }
         val forward = index > selected
-        if (supportFragmentManager.backStackEntryCount > 0)
+        if (supportFragmentManager.backStackEntryCount > 0) {
             supportFragmentManager.popBackStackImmediate(
                 null, androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE)
+            currentFragment = tabCache[selected]
+        }
         selected = index
         paintNav()
         moveIndicator(index, animate = true)
         bounce(itemViews[index].getChildAt(0))
-        supportFragmentManager.beginTransaction()
+        val target = tabCache.getOrPut(index) { tabs[index].make() }
+        val tx = supportFragmentManager.beginTransaction()
             .setCustomAnimations(
                 if (forward) R.anim.slide_in_right else R.anim.slide_in_left,
                 android.R.anim.fade_out)
-            .replace(R.id.container, tabs[index].make()).commit()
+        currentFragment?.let { if (it !== target) tx.hide(it) }
+        if (target.isAdded) tx.show(target) else tx.add(R.id.container, target)
+        tx.commit()
+        currentFragment = target
     }
 
     private fun paintNav() {
@@ -218,18 +230,22 @@ class MainActivity : AppCompatActivity() {
     }
 
     fun show(f: Fragment) {
-        supportFragmentManager.beginTransaction()
+        val tx = supportFragmentManager.beginTransaction()
             .setCustomAnimations(R.anim.slide_in_right, android.R.anim.fade_out)
-            .replace(R.id.container, f).commit()
+        currentFragment?.let { tx.hide(it) }
+        tx.add(R.id.container, f).commit()
+        currentFragment = f
     }
     fun push(f: Fragment) {
-        val top = supportFragmentManager.findFragmentById(R.id.container)
+        val top = currentFragment
         if (top != null && top::class == f::class &&
             top.arguments?.toString() == f.arguments?.toString()) return
-        supportFragmentManager.beginTransaction()
+        val tx = supportFragmentManager.beginTransaction()
             .setCustomAnimations(R.anim.slide_in_right, android.R.anim.fade_out,
                 android.R.anim.fade_in, R.anim.slide_out_right)
-            .replace(R.id.container, f).addToBackStack(null).commit()
+        top?.let { tx.hide(it) }
+        tx.add(R.id.container, f).addToBackStack(null).commit()
+        currentFragment = f
     }
     /** Pindah halaman dengan shared element animation dari view asal. */
     fun pushShared(f: Fragment, shared: android.view.View, name: String) {
@@ -255,16 +271,18 @@ class MainActivity : AppCompatActivity() {
                 duration = 360
                 interpolator = ease
             }
-        supportFragmentManager.findFragmentById(R.id.container)?.apply {
+        currentFragment?.apply {
             exitTransition = androidx.transition.Fade().apply { duration = 180 }
             reenterTransition = androidx.transition.Fade().apply {
                 duration = 260; startDelay = 60
             }
         }
-        supportFragmentManager.beginTransaction()
+        val tx = supportFragmentManager.beginTransaction()
             .setReorderingAllowed(true)
             .addSharedElement(shared, name)
-            .replace(R.id.container, f).addToBackStack(null).commit()
+        currentFragment?.let { tx.hide(it) }
+        tx.add(R.id.container, f).addToBackStack(null).commit()
+        currentFragment = f
     }
     /** Halaman khusus (mis. Tanya Nura): bottom nav disembunyikan total. */
     fun setBottomNavVisible(visible: Boolean, instant: Boolean = false) {
