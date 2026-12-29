@@ -1294,7 +1294,7 @@ class RadioFragment : Fragment() {
         root.setPadding(ctx.dp(12), ctx.dp(14), ctx.dp(12), ctx.dp(132))
         root.addView(ctx.backBar("KEMBALI", { parentFragmentManager.popBackStack() }))
         root.addView(ctx.pageHeader("NurQalam", "Radio Murottal",
-            "114 surah • per ayat Al-Afasi • lanjut otomatis", R.drawable.ic3d2_radio))
+            "114 surah utuh • streaming • lanjut otomatis", R.drawable.ic3d2_radio))
 
         // ── Hero player: equalizer animated ──────────────────────────────
         val hero = ctx.heroCard()
@@ -1331,9 +1331,92 @@ class RadioFragment : Fragment() {
         hero.addView(heroSub)
         root.addView(hero)
 
+        // ── Pilihan versi/qari + download full offline eksplisit ─────
+        val murottal = my.id.nurqalam.app.data.Murottal
+        root.addView(ctx.sectionHeader("Versi Murottal", "Streaming tanpa cache otomatis"))
+        val chipRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
+        val dlStatus = TextView(ctx).apply {
+            textSize = 13f; setTextColor(ctx.color(R.color.muted))
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(10) }
+        }
+        val dlBar = NoorProgress(ctx)
+        val dlBtnRow = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(10) }
+        }
+        lateinit var refreshDl: () -> Unit
+        fun dlButton(label: String, primary: Boolean, onTap: () -> Unit) =
+            NoorButton(ctx, label,
+                if (primary) NoorButtonStyle.PRIMARY else NoorButtonStyle.TONAL) {
+                onTap(); refreshDl()
+            }.apply {
+                layoutParams = LinearLayout.LayoutParams(0, ctx.dp(48), 1f)
+                    .apply { rightMargin = ctx.dp(6); bottomMargin = 0 }
+            }
+        refreshDl = {
+            val v = murottal.selected(ctx)
+            val done = murottal.downloadedCount(ctx, v)
+            val state = murottal.state(ctx, v.slug)
+            val bytes = murottal.downloadedBytes(ctx, v)
+            dlBar.progress = done * 100 / 114
+            dlStatus.text = when {
+                done >= 114 -> "${v.qari} • 114/114 surah • " +
+                    "%.0f MB • siap offline".format(bytes / 1048576.0)
+                state == "running" -> "Mengunduh ${v.qari} • $done/114 surah • " +
+                    "%.0f MB".format(bytes / 1048576.0)
+                state == "paused" -> "Dijeda • $done/114 surah tersimpan, lanjut kapan saja"
+                state == "failed" -> "Unduhan gagal • $done/114 surah, ketuk Lanjut"
+                done > 0 -> "$done/114 surah terunduh • ketuk Lanjut untuk meneruskan"
+                else -> "${v.qari} • belum diunduh, streaming saja"
+            }
+            dlBtnRow.removeAllViews()
+            when {
+                done >= 114 -> dlBtnRow.addView(dlButton("Hapus Unduhan", false) {
+                    murottal.cancel(ctx, v); murottal.delete(ctx, v)
+                })
+                state == "running" -> {
+                    dlBtnRow.addView(dlButton("Pause", false) { murottal.pause(ctx, v) })
+                    dlBtnRow.addView(dlButton("Batal", false) { murottal.cancel(ctx, v) })
+                }
+                else -> {
+                    dlBtnRow.addView(dlButton(
+                        if (done > 0) "Lanjut Download" else "Download Murottal Full", true) {
+                        murottal.enqueue(ctx, v)
+                    })
+                    if (done > 0) dlBtnRow.addView(dlButton("Hapus", false) {
+                        murottal.cancel(ctx, v); murottal.delete(ctx, v)
+                    })
+                }
+            }
+            chipRow.removeAllViews()
+            murottal.versions.forEach { ver ->
+                val active = ver.slug == v.slug
+                chipRow.addView(NoorButton(ctx, ver.label,
+                    if (active) NoorButtonStyle.PRIMARY else NoorButtonStyle.TONAL) {
+                    murottal.select(ctx, ver.slug); refreshDl()
+                }.apply {
+                    layoutParams = LinearLayout.LayoutParams(0, ctx.dp(46), 1f)
+                        .apply { rightMargin = ctx.dp(6); bottomMargin = 0 }
+                })
+            }
+        }
+        val dlCard = ctx.card()
+        dlCard.addView(chipRow)
+        dlCard.addView(dlStatus)
+        dlCard.addView(dlBar.apply {
+            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(6))
+                .apply { topMargin = ctx.dp(8) }
+        })
+        dlCard.addView(dlBtnRow)
+        root.addView(dlCard)
+        refreshDl()
+        lifecycleScope.launch {
+            while (isAdded) { delay(1200); refreshDl() }
+        }
+
         val search = NoorSearchField(ctx, "Cari surah…")
         root.addView(search)
-        root.addView(ctx.sectionHeader("Semua Surah", "Ketuk untuk memutar dari ayat 1"))
+        root.addView(ctx.sectionHeader("Semua Surah", "Ketuk untuk memutar surah utuh"))
         val listBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
         root.addView(listBox)
         repeat(5) { listBox.addView(ctx.skeleton(64)) }
@@ -1402,7 +1485,7 @@ class RadioFragment : Fragment() {
             addView(barSub)
         })
         playerBar.addView(roundBtn(R.drawable.ic_lucide_chevron_left, 44, false,
-            "Ayat sebelumnya") {
+            "Surah sebelumnya") {
             my.id.nurqalam.app.data.RadioService.send(
                 ctx, my.id.nurqalam.app.data.RadioService.ACTION_PREV)
         })
@@ -1418,7 +1501,7 @@ class RadioFragment : Fragment() {
             }
         })
         playerBar.addView(roundBtn(R.drawable.ic_lucide_chevron_right, 44, false,
-            "Ayat berikutnya") {
+            "Surah berikutnya") {
             my.id.nurqalam.app.data.RadioService.send(
                 ctx, my.id.nurqalam.app.data.RadioService.ACTION_NEXT)
         })
@@ -1543,13 +1626,13 @@ class RadioFragment : Fragment() {
             while (isAdded) {
                 val st = my.id.nurqalam.app.data.RadioState
                 if (st.active) {
-                    heroTitle.text = "${st.surahLatin} • Ayat ${st.ayat} dari ${st.totalAyat}"
+                    heroTitle.text = st.surahLatin
                     barTitle.text = heroTitle.text
                     val sub = when {
                         st.error != null -> st.error!!
                         st.loading -> "Memuat audio…"
-                        st.playing -> "Mishary Al-Afasi • memutar di latar"
-                        else -> "Mishary Al-Afasi • jeda"
+                        st.playing -> "${st.qari} • memutar di latar"
+                        else -> "${st.qari} • jeda"
                     }
                     heroSub.text = sub; barSub.text = sub
                 }
