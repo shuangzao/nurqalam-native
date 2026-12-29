@@ -32,13 +32,11 @@ class QiblaFragment : Fragment(), SensorEventListener {
         val view = inflater.inflate(R.layout.fragment_more, container, false)
         val root = view.findViewById<LinearLayout>(R.id.root)
         val ctx = requireContext()
-        root.addView(android.widget.ImageView(ctx).apply {
-            setImageResource(R.drawable.hero_isya); scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
-            alpha = 0.85f
-            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(190)).apply { bottomMargin = ctx.dp(14) }
-        })
-        root.addView(ctx.backBar("KEMBALI", { parentFragmentManager.popBackStack() }))
-        root.addView(ctx.pageHeader("Kompas", "Arah Kiblat", null, R.drawable.ic3d2_kiblat))
+        root.addView(ctx.sceneHeader(
+            R.drawable.scene_kaaba, "Kompas", "Arah Kiblat", null,
+            heightDp = 300,
+            topBar = ctx.backBar("KEMBALI", { parentFragmentManager.popBackStack() })
+        ))
         // Hitung bearing ke Ka'bah dari lokasi terakhir / bawaan Sumedang
         var lat = -6.85; var lon = 107.92; var place = "Sumedang (bawaan)"
         try {
@@ -54,7 +52,7 @@ class QiblaFragment : Fragment(), SensorEventListener {
         compass = CompassView(ctx).apply {
             qiblaBearing = this@QiblaFragment.qiblaBearing.toFloat()
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
-                gravity = Gravity.CENTER_HORIZONTAL; topMargin = ctx.dp(16); bottomMargin = ctx.dp(16)
+                gravity = Gravity.CENTER_HORIZONTAL; topMargin = ctx.dp(10); bottomMargin = ctx.dp(14)
             }
         }
         root.addView(compass)
