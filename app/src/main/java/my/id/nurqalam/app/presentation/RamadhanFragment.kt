@@ -132,7 +132,7 @@ class RamadhanFragment : Fragment() {
         // Di luar Ramadhan hub ini tidak ada di menu; bila terlanjur
         // terbuka (back stack lama) langsung kembali ke beranda.
         if (!repo.ramadhanVisible()) {
-            view.post { act.show(HomeFragment()) }
+            view.post { act.goHome() }
             return view
         }
 

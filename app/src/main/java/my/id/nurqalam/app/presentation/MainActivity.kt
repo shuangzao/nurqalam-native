@@ -314,6 +314,27 @@ class MainActivity : AppCompatActivity() {
         currentFragment = new
     }
 
+    /** Kembali ke beranda dari halaman yang tidak lagi valid. */
+    fun goHome() {
+        if (supportFragmentManager.backStackEntryCount > 0) {
+            supportFragmentManager.popBackStackImmediate(
+                null,
+                androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE)
+            currentFragment = tabCache[selected]
+        }
+        if (selected != 0) selectTab(0)
+        else tabCache[0]?.let { home ->
+            val tx = supportFragmentManager.beginTransaction()
+            supportFragmentManager.fragments.forEach {
+                if (it !== home && it.isAdded && !it.isHidden) tx.hide(it)
+            }
+            if (home.isAdded) tx.show(home) else tx.add(R.id.container, home)
+            runCatching { tx.commitNow() }
+                .onFailure { runCatching { tx.commitAllowingStateLoss() } }
+            currentFragment = home
+        }
+    }
+
     fun show(f: Fragment) {
         val tx = supportFragmentManager.beginTransaction()
             .setCustomAnimations(R.anim.slide_in_right, android.R.anim.fade_out)

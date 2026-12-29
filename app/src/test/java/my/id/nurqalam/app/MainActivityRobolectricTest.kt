@@ -88,8 +88,7 @@ class MainActivityRobolectricTest {
         val fragments: List<() -> Fragment> = listOf(
             { QiblaFragment() },
             { PengaturanFragment() },
-            { HaditsFragment() },
-            { RamadhanFragment() }
+            { HaditsFragment() }
         )
         for (make in fragments) {
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
@@ -112,6 +111,24 @@ class MainActivityRobolectricTest {
                         "${f.javaClass.simpleName} harus satu-satunya terlihat",
                         listOf(f), visibleFragments(activity))
                 }
+            }
+        }
+    }
+
+    @Test
+    fun push_ramadhan_noCrash_oneVisible() {
+        // Di luar musim Ramadhan halaman ini langsung kembali ke
+        // beranda; di dalam musim ia tampil. Keduanya tidak boleh
+        // crash dan tepat satu halaman terlihat.
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            ShadowLooper.idleMainLooper()
+            scenario.onActivity { activity ->
+                activity.supportFragmentManager.executePendingTransactions()
+                activity.push(RamadhanFragment())
+                ShadowLooper.idleMainLooper()
+                activity.supportFragmentManager.executePendingTransactions()
+                ShadowLooper.idleMainLooper()
+                assertEquals(1, visibleFragments(activity).size)
             }
         }
     }
