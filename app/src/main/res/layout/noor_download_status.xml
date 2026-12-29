@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+    <TextView android:id="@+id/noor_download_percent"
+        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:text="0%" android:textSize="34sp"
+        android:fontFeatureSettings="tnum" android:fontFamily="sans-serif-medium"
+        android:textColor="@color/accent" />
+    <TextView android:id="@+id/noor_download_detail"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="2dp" android:layout_marginBottom="10dp"
+        android:text="Belum mulai" android:textSize="14sp"
+        android:fontFeatureSettings="tnum" android:textColor="@color/text" />
+    <my.id.nurqalam.app.presentation.components.NoorProgress
+        android:id="@+id/noor_download_bar"
+        android:layout_width="match_parent" android:layout_height="8dp" />
+    <TextView android:id="@+id/noor_download_status_text"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="10dp" android:textSize="13sp"
+        android:lineSpacingMultiplier="1.32" android:textColor="@color/muted" />
+</merge>

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:layout_marginBottom="12dp">
+    <TextView android:id="@+id/input_label" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginStart="4dp" android:layout_marginBottom="8dp" android:fontFamily="sans-serif-medium"
+        android:textColor="@color/muted" android:textSize="13sp" android:visibility="gone" />
+    <com.google.android.material.card.MaterialCardView android:id="@+id/input_card"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        app:cardBackgroundColor="@color/surface2" app:cardCornerRadius="18dp" app:cardElevation="0dp"
+        app:strokeColor="@color/hairline" app:strokeWidth="1dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="58dp"
+            android:orientation="horizontal" android:gravity="center_vertical"
+            android:paddingStart="18dp" android:paddingEnd="8dp">
+            <ImageView android:id="@+id/input_icon" android:layout_width="20dp" android:layout_height="20dp"
+                android:layout_marginEnd="10dp" android:tint="@color/muted" android:visibility="gone"
+                android:contentDescription="@null" />
+            <TextView android:id="@+id/input_prefix" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp" android:fontFamily="sans-serif-medium"
+                android:textColor="@color/accent" android:textSize="15sp" android:visibility="gone" />
+            <EditText android:id="@+id/input_edit" android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_weight="1" android:background="@null" android:hintTextColor="@color/muted"
+                android:imeOptions="actionDone" android:inputType="textCapSentences" android:maxLines="1"
+                android:paddingTop="14dp" android:paddingBottom="14dp" android:paddingEnd="6dp"
+                android:textColor="@color/text" android:textColorHighlight="@color/accent_soft" android:textSize="16sp" />
+            <FrameLayout android:id="@+id/input_clear" android:layout_width="34dp" android:layout_height="34dp"
+                android:layout_marginEnd="4dp" android:background="@drawable/bg_circle" android:clickable="true"
+                android:focusable="true" android:contentDescription="Hapus isi" android:visibility="gone">
+                <ImageView android:layout_width="16dp" android:layout_height="16dp" android:layout_gravity="center"
+                    android:src="@drawable/ic_lucide_x" android:tint="@color/text" android:contentDescription="@null" />
+            </FrameLayout>
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+</LinearLayout>

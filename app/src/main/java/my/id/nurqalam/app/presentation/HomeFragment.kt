@@ -78,11 +78,11 @@ class HomeFragment : Fragment() {
         view.findViewById<View>(R.id.home_btn_search).bindClick {
             act.push(LibraryFragment())
         }
-        view.findViewById<View>(R.id.home_app_bar_row).riseIn()
+        // app bar + skeleton tampil instan tanpa alpha 0 (anti blank hitam)
 
         val heroBox = view.findViewById<LinearLayout>(R.id.home_hero_box)
         val detailBox = view.findViewById<LinearLayout>(R.id.home_detail_box)
-        view.findViewById<View>(R.id.home_hero_skeleton_card).riseIn()
+        
         listOf(
             R.id.home_skeleton_hero_left, R.id.home_skeleton_hero_right,
             R.id.home_skeleton_hero_label, R.id.home_skeleton_hero_time,

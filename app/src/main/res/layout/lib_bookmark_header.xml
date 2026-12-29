@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+    <TextView android:id="@+id/lib_bookmark_pill" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/bg_chip_pill" android:paddingLeft="12dp" android:paddingTop="5dp" android:paddingRight="12dp" android:paddingBottom="5dp" android:textSize="12sp" android:letterSpacing="0.06" android:fontFamily="sans-serif-medium" android:textColor="@color/accent"/>
+    <View android:layout_width="0dp" android:layout_height="1px" android:layout_weight="1"/>
+    <FrameLayout android:id="@+id/lib_bookmark_delete" android:layout_width="38dp" android:layout_height="38dp" android:background="@drawable/bg_circle" android:clickable="true" android:contentDescription="Hapus bookmark">
+        <ImageView android:layout_width="17dp" android:layout_height="17dp" android:layout_gravity="center" android:src="@drawable/ic_lucide_x" android:tint="@color/muted"/>
+    </FrameLayout>
+</LinearLayout>

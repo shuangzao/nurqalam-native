@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/chat_root"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@color/bg">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical"
+        android:paddingLeft="10dp" android:paddingTop="10dp"
+        android:paddingRight="10dp" android:paddingBottom="8dp">
+        <LinearLayout android:id="@+id/chat_back_slot"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:orientation="horizontal" />
+        <ImageView android:id="@+id/chat_header_avatar"
+            android:layout_width="42dp" android:layout_height="42dp"
+            android:layout_marginLeft="12dp" android:scaleType="centerCrop"
+            android:contentDescription="Nura" />
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:layout_marginLeft="10dp"
+            android:orientation="vertical">
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="Tanya Nura" android:textSize="18sp"
+                android:fontFamily="sans-serif-medium" android:textColor="@color/text" />
+            <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:gravity="center_vertical">
+                <View android:id="@+id/chat_status_dot"
+                    android:layout_width="7dp" android:layout_height="7dp" />
+                <TextView android:id="@+id/chat_status_text"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginLeft="6dp" android:textSize="12sp"
+                    android:textColor="@color/muted" android:maxLines="1"
+                    android:ellipsize="end" />
+            </LinearLayout>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/chat_menu_slot"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:orientation="horizontal" />
+    </LinearLayout>
+    <View android:id="@+id/chat_hairline_top"
+        android:layout_width="match_parent" android:layout_height="1dp"
+        android:background="@color/hairline" />
+    <ScrollView android:id="@+id/chat_scroll"
+        android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:fillViewport="true"
+        android:scrollbars="none" android:overScrollMode="never">
+        <LinearLayout android:id="@+id/chat_messages"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingLeft="8dp" android:paddingTop="6dp"
+            android:paddingRight="8dp" android:paddingBottom="6dp">
+            <LinearLayout android:id="@+id/chat_empty"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="vertical">
+                <ImageView android:id="@+id/chat_empty_avatar"
+                    android:layout_width="96dp" android:layout_height="96dp"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="14dp" android:layout_marginBottom="10dp"
+                    android:scaleType="centerCrop" android:contentDescription="Nura" />
+                <TextView android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:layout_marginBottom="4dp"
+                    android:text="Assalamu'alaikum" android:textSize="26sp"
+                    android:letterSpacing="-0.02" android:fontFamily="sans-serif-medium"
+                    android:gravity="center" android:lineSpacingMultiplier="1.12"
+                    android:textColor="@color/text" />
+                <TextView android:id="@+id/chat_empty_greeting"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginBottom="16dp" android:textSize="14sp"
+                    android:gravity="center" android:lineSpacingMultiplier="1.35"
+                    android:textColor="@color/muted" />
+                <LinearLayout android:id="@+id/chat_empty_suggestions"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+    <HorizontalScrollView android:id="@+id/chat_suggestion_bar"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:scrollbars="none" android:overScrollMode="never"
+        android:fadingEdge="horizontal" android:fadingEdgeLength="28dp"
+        android:clipToPadding="false"
+        android:paddingLeft="10dp" android:paddingTop="4dp" android:paddingRight="10dp">
+        <LinearLayout android:id="@+id/chat_suggestion_row"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:orientation="horizontal" />
+    </HorizontalScrollView>
+    <View android:id="@+id/chat_hairline_bottom"
+        android:layout_width="match_parent" android:layout_height="1dp"
+        android:background="@color/hairline" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="bottom"
+        android:paddingLeft="10dp" android:paddingTop="6dp"
+        android:paddingRight="10dp" android:paddingBottom="10dp">
+        <EditText android:id="@+id/chat_input"
+            android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:hint="Tanya seputar Islam…"
+            android:textSize="15sp" android:textColor="@color/text"
+            android:textColorHint="@color/muted" android:maxLines="4"
+            android:imeOptions="actionSend"
+            android:paddingLeft="18dp" android:paddingTop="13dp"
+            android:paddingRight="18dp" android:paddingBottom="13dp" />
+        <FrameLayout android:id="@+id/chat_send_button"
+            android:layout_width="48dp" android:layout_height="48dp"
+            android:layout_marginLeft="10dp" android:clickable="true"
+            android:focusable="true" android:contentDescription="Kirim">
+            <ImageView android:layout_width="21dp" android:layout_height="21dp"
+                android:layout_gravity="center"
+                android:src="@drawable/ic_lucide_send" android:tint="@color/on_accent" />
+        </FrameLayout>
+    </LinearLayout>
+</LinearLayout>

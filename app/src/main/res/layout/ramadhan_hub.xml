@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/bg" android:fillViewport="true" android:scrollbars="none" android:overScrollMode="never" android:clipToPadding="false">
+    <LinearLayout android:id="@+id/root" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
+        android:paddingStart="12dp" android:paddingEnd="12dp" android:paddingTop="14dp" android:paddingBottom="20dp">
+        <include layout="@layout/ramadhan_header" android:id="@+id/header" android:layout_width="match_parent" android:layout_height="wrap_content"  />
+    </LinearLayout>
+        <LinearLayout android:id="@+id/hero_band" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:background="@drawable/bg_hero_ornament" android:padding="16dp">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium" android:letterSpacing="0.18"
+                android:text="PERJALANAN RAMADHAN" android:textColor="@color/accent" android:textSize="11sp" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="10dp" android:orientation="horizontal">
+                
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                    <TextView android:id="@+id/hero_puasa" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium" android:fontFeatureSettings="tnum" android:letterSpacing="-0.02"
+                        android:maxLines="1" android:textColor="@color/text" android:textSize="30sp" />
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp"
+                        android:maxLines="1" android:text="Hari puasa" android:textColor="@color/muted" android:textSize="12.5sp" />
+                </LinearLayout>
+                
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                    <TextView android:id="@+id/hero_tarawih" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium" android:fontFeatureSettings="tnum" android:letterSpacing="-0.02"
+                        android:maxLines="1" android:textColor="@color/text" android:textSize="30sp" />
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp"
+                        android:maxLines="1" android:text="Malam tarawih" android:textColor="@color/muted" android:textSize="12.5sp" />
+                </LinearLayout>
+                
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                    <TextView android:id="@+id/hero_juz" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium" android:fontFeatureSettings="tnum" android:letterSpacing="-0.02"
+                        android:maxLines="1" android:textColor="@color/text" android:textSize="30sp" />
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp"
+                        android:maxLines="1" android:text="Juz khatam" android:textColor="@color/muted" android:textSize="12.5sp" />
+                </LinearLayout>
+            </LinearLayout>
+            <include layout="@layout/ramadhan_progress" android:id="@+id/hero_progress"
+                android:layout_width="match_parent" android:layout_height="6dp"
+                android:layout_marginTop="14dp" android:layout_marginBottom="8dp" />
+            <TextView android:id="@+id/hero_sub" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="6dp" android:lineSpacingMultiplier="1.32"
+                android:textColor="@color/muted" android:textSize="13sp" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
+        android:paddingStart="12dp" android:paddingEnd="12dp" android:paddingTop="14dp" android:paddingBottom="0dp">
+        <include layout="@layout/ramadhan_card" android:id="@+id/lock_card" android:layout_width="match_parent" android:layout_height="wrap_content"  />
+    </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
+        android:paddingStart="12dp" android:paddingEnd="12dp" android:paddingTop="0dp" android:paddingBottom="8dp">
+        <include layout="@layout/ramadhan_section_header" android:id="@+id/section_menu" android:layout_width="match_parent" android:layout_height="wrap_content"  />
+        <LinearLayout android:id="@+id/menu_container" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+    </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
+        android:paddingStart="12dp" android:paddingEnd="12dp" android:paddingTop="0dp" android:paddingBottom="56dp">
+        <include layout="@layout/ramadhan_ornament" android:id="@+id/ornament" android:layout_width="match_parent" android:layout_height="wrap_content"  /><include layout="@layout/ramadhan_quote" android:id="@+id/quote" android:layout_width="match_parent" android:layout_height="wrap_content"  />
+    </LinearLayout>
+    </LinearLayout>
+</ScrollView>

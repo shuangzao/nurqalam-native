@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:id="@+id/player_bar"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="14dp"
+    android:elevation="6dp"
+    app:cardBackgroundColor="@color/surface" app:cardCornerRadius="16dp" app:cardElevation="6dp"
+    app:strokeColor="@color/hairline" app:strokeWidth="1dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
+        android:padding="10dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="center_vertical">
+            <FrameLayout android:id="@+id/player_artwork" android:layout_width="52dp" android:layout_height="52dp"
+                android:layout_marginEnd="12dp" android:background="@drawable/bg_input"
+                android:backgroundTint="@color/surface2" android:clipToOutline="true">
+                <ImageView android:layout_width="match_parent" android:layout_height="match_parent"
+                    android:scaleType="centerCrop" android:src="@drawable/ic3d2_masjid" android:contentDescription="@null" />
+                <LinearLayout android:id="@+id/eq_overlay" android:layout_width="match_parent" android:layout_height="24dp"
+                    android:layout_gravity="bottom" android:orientation="horizontal"
+                    android:gravity="bottom|center_horizontal" android:paddingBottom="6dp">
+                        <View android:id="@+id/eq_bar_0" android:layout_width="3dp" android:layout_height="14dp"
+                            android:layout_marginEnd="3dp" android:background="@drawable/bg_pill"
+                            android:backgroundTint="@color/accent" />
+
+                        <View android:id="@+id/eq_bar_1" android:layout_width="3dp" android:layout_height="14dp"
+                            android:layout_marginEnd="3dp" android:background="@drawable/bg_pill"
+                            android:backgroundTint="@color/accent" />
+
+                        <View android:id="@+id/eq_bar_2" android:layout_width="3dp" android:layout_height="14dp"
+                            android:layout_marginEnd="3dp" android:background="@drawable/bg_pill"
+                            android:backgroundTint="@color/accent" />
+
+                        <View android:id="@+id/eq_bar_3" android:layout_width="3dp" android:layout_height="14dp"
+                            android:layout_marginEnd="3dp" android:background="@drawable/bg_pill"
+                            android:backgroundTint="@color/accent" />
+                </LinearLayout>
+            </FrameLayout>
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                android:layout_marginEnd="8dp" android:orientation="vertical">
+                <TextView android:id="@+id/player_title" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:ellipsize="end" android:fontFamily="sans-serif-medium" android:maxLines="1"
+                    android:textColor="@color/text" android:textSize="14.5sp" />
+                <TextView android:id="@+id/player_sub" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp" android:ellipsize="end" android:fontFeatureSettings="tnum" android:maxLines="1"
+                    android:textColor="@color/muted" android:textSize="11.5sp" />
+            </LinearLayout>
+            <FrameLayout android:id="@+id/btn_restart" android:layout_width="38dp" android:layout_height="38dp"
+                android:clickable="true" android:focusable="true" android:contentDescription="Ulang pratinjau dari awal">
+                <ImageView android:layout_width="19dp" android:layout_height="19dp" android:layout_gravity="center"
+                    android:src="@drawable/ic_lucide_rotate_ccw" android:tint="@color/muted" android:contentDescription="@null" />
+            </FrameLayout>
+            <FrameLayout android:id="@+id/btn_play" android:layout_width="44dp" android:layout_height="44dp"
+                android:background="@drawable/bg_circle" android:backgroundTint="@color/pill" android:elevation="3dp"
+                android:clickable="true" android:focusable="true" android:contentDescription="Putar atau jeda pratinjau adzan">
+                <ImageView android:id="@+id/play_icon" android:layout_width="20dp" android:layout_height="20dp"
+                    android:layout_gravity="center" android:src="@drawable/ic_lucide_play"
+                    android:tint="@color/on_pill" android:contentDescription="@null" />
+            </FrameLayout>
+        </LinearLayout>
+        <include layout="@layout/pengaturan_progress" android:id="@+id/player_progress"
+            android:layout_width="match_parent" android:layout_height="3dp" android:layout_marginTop="10dp" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

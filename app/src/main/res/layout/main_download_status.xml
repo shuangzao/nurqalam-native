@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:layout_marginBottom="14dp">
+    <TextView android:id="@+id/status_percent" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:fontFamily="sans-serif-medium" android:fontFeatureSettings="tnum"
+        android:text="0%" android:textColor="@color/accent" android:textSize="34sp" />
+    <TextView android:id="@+id/status_detail" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="2dp" android:layout_marginBottom="10dp" android:fontFeatureSettings="tnum"
+        android:text="Belum mulai" android:textColor="@color/text" android:textSize="14sp" />
+    <include layout="@layout/main_progress" android:id="@+id/status_progress"
+        android:layout_width="match_parent" android:layout_height="8dp" />
+    <TextView android:id="@+id/status_label" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="10dp" android:lineSpacingMultiplier="1.32"
+        android:textColor="@color/muted" android:textSize="13sp" />
+</LinearLayout>

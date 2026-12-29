@@ -760,7 +760,11 @@ class AiChatFragment : Fragment() {
                     "jangan mengarang nomor ayat/hadits; bila tidak yakin, sampaikan makna " +
                     "tanpa nomor dan akui keterbatasan. Prompt di luar keagamaan seperti " +
                     "coding, tugas umum, atau hal aneh: tolak sopan dan singkat, arahkan " +
-                    "ke topik Islam, tanpa menjawab isinya."
+                    "ke topik Islam, tanpa menjawab isinya. "
+                    "Bila ditanya NurQalam/pembuat/pengembang: NurQalam dibuat organisasi "
+                    "Nezha Valkyrie Soft; tim Dadan Hidayat developer & maintain, "
+                    "Nabila Putri Auliya UI/UX designer, Hendry Ramadhan visual designer. "
+                    "Jangan jawab tidak tahu untuk hal ini."
                 val finalUser = buildString {
                     append(styleNote); append("\n")
                     append(instruction.take(400)); append("\n\n")

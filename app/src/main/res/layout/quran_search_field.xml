@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="12dp"
+    android:orientation="vertical">
+
+    <my.id.nurqalam.app.presentation.QuranSearchFieldLayout
+        android:id="@+id/quran_search_row"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:minHeight="52dp"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingEnd="8dp">
+
+        <ImageView
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:layout_marginEnd="10dp"
+            android:src="@drawable/ic_lucide_search"
+            app:tint="@color/muted" />
+
+        <EditText
+            android:id="@+id/quran_search_input"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:background="@android:color/transparent"
+            android:gravity="center_vertical"
+            android:hint="Cari surah…"
+            android:imeOptions="actionDone"
+            android:inputType="textCapSentences"
+            android:minHeight="0dp"
+            android:minLines="1"
+            android:paddingStart="0dp"
+            android:paddingTop="14dp"
+            android:paddingEnd="6dp"
+            android:paddingBottom="14dp"
+            android:singleLine="true"
+            android:textColor="@color/text"
+            android:textColorHighlight="@color/accent_soft"
+            android:textColorHint="@color/muted"
+            android:textSize="16sp" />
+
+        <FrameLayout
+            android:id="@+id/quran_search_clear"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:layout_marginEnd="4dp"
+            android:background="@drawable/bg_circle"
+            android:clickable="true"
+            android:contentDescription="Hapus isi"
+            android:focusable="true"
+            android:visibility="gone">
+
+            <ImageView
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:layout_gravity="center"
+                android:src="@drawable/ic_lucide_x"
+                app:tint="@color/text" />
+        </FrameLayout>
+    </my.id.nurqalam.app.presentation.QuranSearchFieldLayout>
+</LinearLayout>

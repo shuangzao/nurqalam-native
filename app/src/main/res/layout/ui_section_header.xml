@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/ui_section_header_root"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:layout_marginTop="20dp" android:layout_marginBottom="10dp"
+    android:orientation="vertical">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical">
+        <my.id.nurqalam.app.presentation.RosetteView
+            android:layout_width="20dp" android:layout_height="20dp"
+            android:layout_marginRight="9dp" />
+        <TextView android:id="@+id/ui_section_header_title"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textSize="19sp" android:letterSpacing="-0.01" android:maxLines="1"
+            android:ellipsize="end" android:fontFamily="sans-serif-medium"
+            android:textColor="@color/text" />
+        <View android:id="@+id/ui_section_header_line"
+            android:layout_width="0dp" android:layout_height="1dp"
+            android:layout_weight="1" android:layout_marginLeft="12dp"
+            android:background="@color/hairline" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginLeft="8dp" android:text="۞" android:textSize="13sp"
+            android:textColor="@color/accent" />
+    </LinearLayout>
+    <TextView android:id="@+id/ui_section_header_desc"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="4dp" android:textSize="13sp"
+        android:textColor="@color/muted" android:visibility="gone" />
+</LinearLayout>

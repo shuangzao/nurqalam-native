@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+    <include layout="@layout/main_download_status" android:id="@+id/status"
+        android:layout_width="match_parent" android:layout_height="wrap_content" />
+    <include layout="@layout/main_button_primary" android:id="@+id/btn_konten"
+        android:layout_width="match_parent" android:layout_height="wrap_content" />
+    <include layout="@layout/main_button_tonal" android:id="@+id/btn_semua"
+        android:layout_width="match_parent" android:layout_height="wrap_content" />
+    <include layout="@layout/main_button_tonal" android:id="@+id/btn_stop"
+        android:layout_width="match_parent" android:layout_height="wrap_content" />
+    <include layout="@layout/main_button_tonal" android:id="@+id/btn_nanti"
+        android:layout_width="match_parent" android:layout_height="wrap_content" />
+    <include layout="@layout/main_button_primary" android:id="@+id/btn_tutup"
+        android:layout_width="match_parent" android:layout_height="wrap_content" />
+</LinearLayout>

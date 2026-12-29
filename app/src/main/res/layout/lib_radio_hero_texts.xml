@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+    <TextView android:id="@+id/lib_radio_hero_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:gravity="center" android:text="Pilih surah untuk memutar" android:textSize="20sp" android:fontFamily="sans-serif-medium" android:textColor="@color/text"/>
+    <TextView android:id="@+id/lib_radio_hero_sub" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:gravity="center" android:text="Tetap memutar di latar • kontrol dari notifikasi kayak Spotify" android:textSize="13sp" android:textColor="@color/muted"/>
+</LinearLayout>

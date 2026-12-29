@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <TextView
+        android:id="@+id/quran_list_error_text"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="16dp"
+        android:lineSpacingMultiplier="1.35"
+        android:textColor="@color/muted"
+        android:textSize="14sp" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/quran_list_error_button"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="10dp"
+        android:letterSpacing="0"
+            android:fontFamily="sans-serif-medium"
+        android:minHeight="54dp"
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp"
+        android:text="Coba lagi"
+        android:textAllCaps="false"
+        android:textColor="@color/on_pill"
+        android:textSize="14.5sp"
+        app:backgroundTint="@color/pill"
+        app:cornerRadius="999dp"
+        app:insetBottom="0dp"
+        app:insetTop="0dp"
+        app:rippleColor="#22000000" />
+</LinearLayout>

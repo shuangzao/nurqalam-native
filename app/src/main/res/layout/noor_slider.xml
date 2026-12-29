@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical">
+        <TextView android:id="@+id/noor_slider_label"
+            android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:textSize="14.5sp"
+            android:textColor="@color/text" />
+        <TextView android:id="@+id/noor_slider_value"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textSize="14.5sp" android:fontFeatureSettings="tnum"
+            android:fontFamily="sans-serif-medium" android:textColor="@color/accent" />
+    </LinearLayout>
+    <com.google.android.material.slider.Slider
+        android:id="@+id/noor_slider_control"
+        android:layout_width="match_parent" android:layout_height="48dp" />
+</merge>

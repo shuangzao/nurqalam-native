@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+    <com.google.android.material.card.MaterialCardView android:id="@+id/hero_card"
+        android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="14dp"
+        android:clickable="true" android:focusable="true"
+        app:cardBackgroundColor="@android:color/transparent" app:cardCornerRadius="24dp" app:cardElevation="0dp"
+        app:strokeColor="@color/hairline" app:strokeWidth="1dp" app:rippleColor="@color/surface2">
+        <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content">
+            <FrameLayout android:layout_width="match_parent" android:layout_height="match_parent">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="horizontal">
+                    <View android:id="@+id/fold_left" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" />
+                    <View android:id="@+id/fold_right" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" />
+                </LinearLayout>
+                <View android:id="@+id/fold_shadow" android:layout_width="36dp" android:layout_height="match_parent"
+                    android:layout_gravity="center_horizontal" />
+                <View android:layout_width="1dp" android:layout_height="match_parent" android:layout_gravity="center_horizontal"
+                    android:background="#33D6B25E" />
+            </FrameLayout>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
+                android:background="@drawable/bg_hero"
+                android:paddingStart="20dp" android:paddingEnd="20dp" android:paddingTop="18dp" android:paddingBottom="18dp">
+                <include layout="@layout/hadits_ornament" android:id="@+id/hero_ornament" android:layout_width="match_parent" android:layout_height="wrap_content"  />
+                <include layout="@layout/hadits_eyebrow" android:id="@+id/hero_eyebrow"
+                    android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" />
+                <TextView android:id="@+id/hero_arab" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:ellipsize="end" android:gravity="center" android:includeFontPadding="true" android:maxLines="2"
+                    android:textColor="@color/text" android:textSize="20sp" />
+                <TextView android:id="@+id/hero_arti" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp" android:ellipsize="end" android:fontFamily="serif" android:gravity="center"
+                    android:maxLines="3" android:textColor="#FFE8F2EC" android:textSize="15sp" android:textStyle="italic" />
+                <TextView android:id="@+id/hero_sumber" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp" android:gravity="center"
+                    android:textColor="@color/accent" android:textSize="13sp" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp" android:orientation="horizontal">
+                    <include layout="@layout/hadits_button_tonal" android:id="@+id/btn_acak"
+                        android:layout_width="0dp" android:layout_height="50dp" android:layout_weight="1"
+                        android:layout_marginEnd="6dp" android:layout_marginBottom="0dp" />
+                    <include layout="@layout/hadits_button_tonal" android:id="@+id/btn_bagikan"
+                        android:layout_width="0dp" android:layout_height="50dp" android:layout_weight="1"
+                        android:layout_marginBottom="0dp" />
+                </LinearLayout>
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp"
+                    android:drawableEnd="@drawable/ic_lucide_chevron_right" android:drawablePadding="4dp"
+                    android:drawableTint="@color/muted" android:fontFamily="sans-serif-medium" android:gravity="center"
+                    android:text="Ketuk untuk baca lengkap" android:textColor="@color/muted" android:textSize="12.5sp" />
+            </LinearLayout>
+        </FrameLayout>
+    </com.google.android.material.card.MaterialCardView>
+    <include layout="@layout/hadits_search" android:id="@+id/search" android:layout_width="match_parent" android:layout_height="wrap_content"  />
+    <include layout="@layout/hadits_section_header" android:id="@+id/section_kategori" android:layout_width="match_parent" android:layout_height="wrap_content"  />
+    <include layout="@layout/hadits_chip_scroll" android:id="@+id/chips"
+        android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="6dp" />
+    <include layout="@layout/hadits_viewmode" android:id="@+id/viewmode" android:layout_width="match_parent" android:layout_height="wrap_content"  />
+    <LinearLayout android:id="@+id/list_box" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+</LinearLayout>

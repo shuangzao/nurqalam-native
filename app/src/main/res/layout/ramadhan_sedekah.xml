@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+    <include layout="@layout/ramadhan_eyebrow" android:id="@+id/eyebrow_total" android:layout_width="match_parent" android:layout_height="wrap_content"  />
+    <TextView android:id="@+id/total_label" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:fontFamily="sans-serif-medium" android:fontFeatureSettings="tnum" android:letterSpacing="-0.02"
+        android:textColor="@color/accent" android:textSize="34sp" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
+        android:layout_marginTop="16dp">
+        <include layout="@layout/ramadhan_stat_row" android:id="@+id/stats"
+            android:layout_width="match_parent" android:layout_height="wrap_content" />
+    </LinearLayout>
+    <include layout="@layout/ramadhan_section_header" android:id="@+id/section_catat" android:layout_width="match_parent" android:layout_height="wrap_content"  />
+    <include layout="@layout/ramadhan_input" android:id="@+id/nominal" android:layout_width="match_parent" android:layout_height="wrap_content"  />
+    <include layout="@layout/ramadhan_chip_scroll" android:id="@+id/chips" android:layout_width="match_parent" android:layout_height="wrap_content"  />
+    <include layout="@layout/ramadhan_button_gold" android:id="@+id/btn_catat" android:layout_width="match_parent" android:layout_height="wrap_content"  />
+    <include layout="@layout/ramadhan_section_header" android:id="@+id/section_riwayat" android:layout_width="match_parent" android:layout_height="wrap_content"  />
+    <LinearLayout android:id="@+id/history_box" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+    <include layout="@layout/ramadhan_button_tonal" android:id="@+id/btn_batal" android:layout_width="match_parent" android:layout_height="wrap_content"  />
+</LinearLayout>

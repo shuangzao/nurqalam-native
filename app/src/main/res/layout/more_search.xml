@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:layout_marginBottom="12dp" app:cardBackgroundColor="@color/surface2" app:cardCornerRadius="999dp"
+    app:cardElevation="0dp" app:strokeColor="@color/hairline" app:strokeWidth="1dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="52dp"
+        android:orientation="horizontal" android:gravity="center_vertical"
+        android:paddingStart="16dp" android:paddingEnd="8dp">
+        <ImageView android:layout_width="20dp" android:layout_height="20dp" android:layout_marginEnd="10dp"
+            android:src="@drawable/ic_lucide_search" android:tint="@color/muted" android:contentDescription="@null" />
+        <EditText android:id="@+id/search_input" android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:background="@null" android:hintTextColor="@color/muted"
+            android:imeOptions="actionDone" android:inputType="textCapSentences" android:maxLines="1"
+            android:paddingTop="14dp" android:paddingBottom="14dp" android:paddingEnd="6dp"
+            android:textColor="@color/text" android:textColorHighlight="@color/accent_soft" android:textSize="16sp" />
+        <FrameLayout android:id="@+id/search_clear" android:layout_width="34dp" android:layout_height="34dp"
+            android:layout_marginEnd="4dp" android:background="@drawable/bg_circle" android:clickable="true"
+            android:focusable="true" android:contentDescription="Hapus isi" android:visibility="gone">
+            <ImageView android:layout_width="16dp" android:layout_height="16dp" android:layout_gravity="center"
+                android:src="@drawable/ic_lucide_x" android:tint="@color/text" android:contentDescription="@null" />
+        </FrameLayout>
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

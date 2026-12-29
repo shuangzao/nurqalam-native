@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+    <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginBottom="14dp" app:cardBackgroundColor="@color/surface" app:cardCornerRadius="24dp"
+        app:cardElevation="0dp" app:strokeColor="@color/hairline" app:strokeWidth="1dp" app:rippleColor="@color/surface2">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
+            android:paddingStart="18dp" android:paddingEnd="18dp" android:paddingTop="16dp" android:paddingBottom="16dp">
+            <include layout="@layout/more_row" android:id="@+id/row_0" android:layout_width="match_parent" android:layout_height="wrap_content"  /><include layout="@layout/more_hairline" android:id="@+id/hairline_1" android:layout_width="match_parent" android:layout_height="wrap_content"  /><include layout="@layout/more_row" android:id="@+id/row_1" android:layout_width="match_parent" android:layout_height="wrap_content"  /><include layout="@layout/more_hairline" android:id="@+id/hairline_2" android:layout_width="match_parent" android:layout_height="wrap_content"  /><include layout="@layout/more_row" android:id="@+id/row_2" android:layout_width="match_parent" android:layout_height="wrap_content"  /><include layout="@layout/more_hairline" android:id="@+id/hairline_3" android:layout_width="match_parent" android:layout_height="wrap_content"  /><include layout="@layout/more_row" android:id="@+id/row_3" android:layout_width="match_parent" android:layout_height="wrap_content"  /><include layout="@layout/more_hairline" android:id="@+id/hairline_4" android:layout_width="match_parent" android:layout_height="wrap_content"  /><include layout="@layout/more_row" android:id="@+id/row_4" android:layout_width="match_parent" android:layout_height="wrap_content"  /><include layout="@layout/more_hairline" android:id="@+id/hairline_5" android:layout_width="match_parent" android:layout_height="wrap_content"  /><include layout="@layout/more_row" android:id="@+id/row_5" android:layout_width="match_parent" android:layout_height="wrap_content"  />
+            <include layout="@layout/more_button_tonal" android:id="@+id/btn_developer"
+                android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="14dp" />
+            <include layout="@layout/more_button_primary" android:id="@+id/btn_update"
+                android:layout_width="match_parent" android:layout_height="52dp"
+                android:layout_marginTop="8dp" android:layout_marginBottom="0dp" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+</LinearLayout>

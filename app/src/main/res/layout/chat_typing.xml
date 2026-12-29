@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/chat_typing_root"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:layout_marginBottom="14dp" android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:paddingTop="4dp" android:paddingBottom="4dp">
+    <FrameLayout android:id="@+id/chat_typing_avatar_wrap"
+        android:layout_width="54dp" android:layout_height="54dp"
+        android:layout_marginRight="12dp"
+        android:contentDescription="Nura sedang menjawab">
+        <ImageView android:id="@+id/chat_typing_avatar"
+            android:layout_width="42dp" android:layout_height="42dp"
+            android:layout_gravity="center" android:scaleType="centerCrop"
+            android:contentDescription="Nura" />
+    </FrameLayout>
+    <TextView android:id="@+id/chat_typing_status"
+        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:text="Sebentar ya, aku cari dulu" android:textSize="13.5sp"
+        android:textColor="@color/muted" />
+</LinearLayout>

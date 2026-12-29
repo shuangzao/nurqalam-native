@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+    <View android:id="@+id/noor_view_mode_indicator"
+        android:layout_width="0dp" android:layout_height="match_parent"
+        android:layout_margin="4dp" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
+        android:orientation="horizontal" android:gravity="center_vertical"
+        android:elevation="1dp">
+        <LinearLayout android:id="@+id/noor_view_mode_list"
+            android:layout_width="0dp" android:layout_height="match_parent"
+            android:layout_weight="1" android:orientation="horizontal"
+            android:gravity="center" android:clickable="true" android:focusable="true"
+            android:contentDescription="Tampilan Daftar">
+            <ImageView android:id="@+id/noor_view_mode_list_icon"
+                android:layout_width="17dp" android:layout_height="17dp"
+                android:layout_marginRight="6dp"
+                android:src="@drawable/ic_lucide_list" />
+            <TextView android:id="@+id/noor_view_mode_list_text"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="Daftar" android:textSize="13.5sp"
+                android:fontFamily="sans-serif-medium"
+                android:includeFontPadding="false" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/noor_view_mode_grid"
+            android:layout_width="0dp" android:layout_height="match_parent"
+            android:layout_weight="1" android:orientation="horizontal"
+            android:gravity="center" android:clickable="true" android:focusable="true"
+            android:contentDescription="Tampilan Grid">
+            <ImageView android:id="@+id/noor_view_mode_grid_icon"
+                android:layout_width="17dp" android:layout_height="17dp"
+                android:layout_marginRight="6dp"
+                android:src="@drawable/ic_lucide_layout_grid" />
+            <TextView android:id="@+id/noor_view_mode_grid_text"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="Grid" android:textSize="13.5sp"
+                android:fontFamily="sans-serif-medium"
+                android:includeFontPadding="false" />
+        </LinearLayout>
+    </LinearLayout>
+</merge>

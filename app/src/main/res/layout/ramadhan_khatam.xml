@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+    <FrameLayout android:layout_width="196dp" android:layout_height="196dp" android:layout_gravity="center_horizontal"
+        android:layout_marginBottom="8dp">
+        <FrameLayout android:id="@+id/ring_box" android:layout_width="match_parent" android:layout_height="match_parent" />
+        <TextView android:id="@+id/ring_label" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_gravity="center" android:fontFamily="sans-serif-medium" android:fontFeatureSettings="tnum"
+            android:gravity="center" android:textColor="@color/text" android:textSize="34sp" />
+    </FrameLayout>
+    <include layout="@layout/ramadhan_stat_row" android:id="@+id/stats"
+        android:layout_width="match_parent" android:layout_height="wrap_content" />
+    <include layout="@layout/ramadhan_sub" android:id="@+id/label" android:layout_width="match_parent" android:layout_height="wrap_content"  />
+    <include layout="@layout/ramadhan_section_header" android:id="@+id/section_stepper" android:layout_width="match_parent" android:layout_height="wrap_content"  />
+    <include layout="@layout/ramadhan_stepper" android:id="@+id/stepper" android:layout_width="match_parent" android:layout_height="wrap_content"  />
+    <include layout="@layout/ramadhan_section_header" android:id="@+id/section_grid" android:layout_width="match_parent" android:layout_height="wrap_content"  />
+    <include layout="@layout/ramadhan_day_grid" android:id="@+id/day_grid" android:layout_width="match_parent" android:layout_height="wrap_content"  />
+    <include layout="@layout/ramadhan_button_gold" android:id="@+id/btn_quran" android:layout_width="match_parent" android:layout_height="wrap_content"  />
+    <include layout="@layout/ramadhan_button_tonal" android:id="@+id/btn_reset" android:layout_width="match_parent" android:layout_height="wrap_content"  />
+</LinearLayout>

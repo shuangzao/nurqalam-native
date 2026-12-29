@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center_horizontal">
+    <TextView android:id="@+id/lib_asma_cell_nomor" android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="center" android:textSize="11.5sp" android:fontFeatureSettings="tnum" android:textColor="@color/accent"/>
+    <TextView android:id="@+id/lib_asma_cell_arab" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:maxLines="1" android:ellipsize="end" android:textColor="@color/text"/>
+    <TextView android:id="@+id/lib_asma_cell_latin" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:maxLines="1" android:ellipsize="end" android:fontFamily="sans-serif-medium" android:textColor="@color/text"/>
+    <TextView android:id="@+id/lib_asma_cell_arti" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:gravity="center" android:maxLines="2" android:ellipsize="end" android:lineSpacingMultiplier="1.35" android:textColor="@color/muted"/>
+</LinearLayout>

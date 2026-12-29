@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+    <include layout="@layout/ramadhan_stat_row" android:id="@+id/stats"
+        android:layout_width="match_parent" android:layout_height="wrap_content" />
+    <include layout="@layout/ramadhan_progress" android:id="@+id/progress"
+        android:layout_width="match_parent" android:layout_height="6dp"
+        android:layout_marginTop="2dp" android:layout_marginBottom="10dp" />
+    <include layout="@layout/ramadhan_sub" android:id="@+id/label"
+        android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="2dp" />
+    <include layout="@layout/ramadhan_section_header" android:id="@+id/section_rakaat" android:layout_width="match_parent" android:layout_height="wrap_content"  /><include layout="@layout/ramadhan_segmented" android:id="@+id/seg_rakaat" android:layout_width="match_parent" android:layout_height="wrap_content"  />
+    <include layout="@layout/ramadhan_section_header" android:id="@+id/section_grid" android:layout_width="match_parent" android:layout_height="wrap_content"  />
+    <include layout="@layout/ramadhan_day_grid" android:id="@+id/day_grid" android:layout_width="match_parent" android:layout_height="wrap_content"  />
+    <include layout="@layout/ramadhan_section_header" android:id="@+id/section_tips" android:layout_width="match_parent" android:layout_height="wrap_content"  />
+    <include layout="@layout/ramadhan_card" android:id="@+id/tips_card" android:layout_width="match_parent" android:layout_height="wrap_content"  />
+    <include layout="@layout/ramadhan_button_tonal" android:id="@+id/btn_reset" android:layout_width="match_parent" android:layout_height="wrap_content"  />
+</LinearLayout>

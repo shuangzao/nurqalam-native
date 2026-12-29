@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+    <FrameLayout android:id="@+id/lib_kuis_close" android:layout_width="42dp" android:layout_height="42dp" android:layout_marginRight="12dp" android:background="@drawable/bg_circle" android:clickable="true" android:contentDescription="Keluar kuis">
+        <ImageView android:layout_width="20dp" android:layout_height="20dp" android:layout_gravity="center" android:src="@drawable/ic_lucide_x" android:tint="@color/muted"/>
+    </FrameLayout>
+    <TextView android:id="@+id/lib_kuis_nyawa" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginLeft="12dp" android:textSize="16sp" android:fontFamily="sans-serif-medium" android:fontFeatureSettings="tnum" android:textColor="@color/danger"/>
+</LinearLayout>

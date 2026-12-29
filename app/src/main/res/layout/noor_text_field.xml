@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+    <TextView android:id="@+id/noor_field_label"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginBottom="8dp" android:layout_marginLeft="4dp"
+        android:textSize="13sp" android:fontFamily="sans-serif-medium"
+        android:textColor="@color/muted" android:visibility="gone" />
+    <LinearLayout android:id="@+id/noor_field_row"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical"
+        android:paddingRight="8dp">
+        <ImageView android:id="@+id/noor_field_leading_icon"
+            android:layout_width="20dp" android:layout_height="20dp"
+            android:layout_marginRight="10dp" android:tint="@color/muted"
+            android:visibility="gone" />
+        <TextView android:id="@+id/noor_field_prefix"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginRight="8dp" android:textSize="15sp"
+            android:fontFamily="sans-serif-medium" android:textColor="@color/accent"
+            android:visibility="gone" />
+        <EditText android:id="@+id/noor_field_edit"
+            android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:background="@null"
+            android:textSize="16sp" android:textColor="@color/text"
+            android:textColorHint="@color/muted"
+            android:textColorHighlight="@color/accent_soft"
+            android:imeOptions="actionDone"
+            android:paddingLeft="0dp" android:paddingTop="14dp"
+            android:paddingRight="6dp" android:paddingBottom="14dp" />
+        <FrameLayout android:id="@+id/noor_field_clear"
+            android:layout_width="34dp" android:layout_height="34dp"
+            android:layout_marginRight="4dp"
+            android:background="@drawable/bg_circle" android:clickable="true"
+            android:focusable="true" android:contentDescription="Hapus isi"
+            android:visibility="gone">
+            <ImageView android:layout_width="16dp" android:layout_height="16dp"
+                android:layout_gravity="center"
+                android:src="@drawable/ic_lucide_x" android:tint="@color/text" />
+        </FrameLayout>
+    </LinearLayout>
+</merge>

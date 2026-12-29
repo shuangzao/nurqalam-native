@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Urutan layer wajib: background scene -> tint -> pattern -> arc ->
+     scrim/veil -> konten teks PALING ATAS. Scrim tidak pernah menimpa teks. -->
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/home_hero_card"
+    android:layout_width="match_parent"
+    android:layout_height="268dp"
+    android:layout_marginStart="12dp"
+    android:layout_marginEnd="12dp"
+    android:layout_marginBottom="2dp"
+    app:cardBackgroundColor="@color/emerald_deep"
+    app:cardCornerRadius="28dp"
+    app:cardElevation="0dp"
+    app:rippleColor="@color/surface2"
+    app:strokeColor="@color/hairline"
+    app:strokeWidth="1dp">
+
+    <my.id.nurqalam.app.presentation.HomeBottomCropImageView
+        android:id="@+id/home_hero_scene_a"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <my.id.nurqalam.app.presentation.HomeBottomCropImageView
+        android:id="@+id/home_hero_scene_b"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:alpha="0" />
+
+    <View
+        android:id="@+id/home_hero_tint"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <my.id.nurqalam.app.presentation.HomePatternView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <my.id.nurqalam.app.presentation.HomePrayerArcView
+        android:id="@+id/home_hero_arc"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <my.id.nurqalam.app.presentation.HomeHeroVeilView
+        android:id="@+id/home_hero_veil"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <LinearLayout
+        android:id="@+id/home_hero_content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingStart="16dp"
+        android:paddingTop="14dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="14dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <my.id.nurqalam.app.presentation.HomeGlassPillLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="11dp"
+                android:paddingTop="6dp"
+                android:paddingEnd="11dp"
+                android:paddingBottom="6dp">
+
+                <ImageView
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:layout_marginEnd="5dp"
+                    android:src="@drawable/ic_lucide_map_pin"
+                    app:tint="@color/accent" />
+
+                <TextView
+                    android:id="@+id/home_hero_place"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:maxLines="1"
+                    android:shadowColor="#CC000000"
+                    android:shadowDx="0"
+                    android:shadowDy="1"
+                    android:shadowRadius="4"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="12sp" />
+            </my.id.nurqalam.app.presentation.HomeGlassPillLayout>
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <my.id.nurqalam.app.presentation.HomeGlassPillLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="11dp"
+                android:paddingTop="6dp"
+                android:paddingEnd="11dp"
+                android:paddingBottom="6dp">
+
+                <my.id.nurqalam.app.presentation.HomeMoonPhaseView
+                    android:id="@+id/home_hero_moon"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:layout_marginEnd="6dp" />
+
+                <TextView
+                    android:id="@+id/home_hero_hijri"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:maxLines="1"
+                    android:shadowColor="#CC000000"
+                    android:shadowDx="0"
+                    android:shadowDy="1"
+                    android:shadowRadius="4"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="12sp" />
+            </my.id.nurqalam.app.presentation.HomeGlassPillLayout>
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/home_hero_label"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:letterSpacing="0.18"
+            android:shadowColor="#CC000000"
+            android:shadowDx="0"
+            android:shadowDy="2"
+            android:shadowRadius="6"
+            android:textColor="#FFFFD98A"
+            android:textSize="11sp" />
+
+        <TextView
+            android:id="@+id/home_hero_time"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:fontFamily="sans-serif-light"
+            android:fontFeatureSettings="tnum"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:letterSpacing="-0.02"
+            android:maxLines="1"
+            android:shadowColor="#E6000000"
+            android:shadowDx="0"
+            android:shadowDy="3"
+            android:shadowRadius="10"
+            android:textColor="#FFFFFFFF"
+            android:textSize="52sp" />
+
+        <my.id.nurqalam.app.presentation.HomeGlassCountdownLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="6dp"
+            android:orientation="horizontal"
+            android:paddingStart="14dp"
+            android:paddingTop="6dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="6dp">
+
+            <TextView
+                android:id="@+id/home_hero_countdown"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:fontFeatureSettings="tnum"
+                android:gravity="center"
+                android:maxLines="1"
+                android:shadowColor="#CC000000"
+                android:shadowDx="0"
+                android:shadowDy="2"
+                android:shadowRadius="5"
+                android:textColor="#FFFFFFFF"
+                android:textSize="12.5sp" />
+        </my.id.nurqalam.app.presentation.HomeGlassCountdownLayout>
+
+        <my.id.nurqalam.app.presentation.HomeGlassTimelineLayout
+            android:id="@+id/home_hero_timeline"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="11dp"
+            android:orientation="horizontal"
+            android:paddingStart="6dp"
+            android:paddingTop="9dp"
+            android:paddingEnd="6dp"
+            android:paddingBottom="9dp" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

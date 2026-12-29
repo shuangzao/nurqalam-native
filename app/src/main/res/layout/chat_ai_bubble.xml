@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/chat_ai_bubble_root"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:layout_marginBottom="10dp" android:orientation="vertical">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginBottom="6dp" android:orientation="horizontal"
+        android:gravity="center_vertical">
+        <ImageView android:id="@+id/chat_ai_bubble_avatar"
+            android:layout_width="30dp" android:layout_height="30dp"
+            android:scaleType="centerCrop" android:contentDescription="Nura" />
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginLeft="8dp" android:text="Nura" android:textSize="13sp"
+            android:fontFamily="sans-serif-medium" android:textColor="@color/accent" />
+    </LinearLayout>
+    <TextView android:id="@+id/chat_ai_bubble_body"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:textSize="15sp" android:lineSpacingMultiplier="1.32"
+        android:textColor="@color/text" />
+    <LinearLayout android:id="@+id/chat_ai_bubble_actions"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" />
+    <LinearLayout android:id="@+id/chat_ai_bubble_extra"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" />
+</LinearLayout>

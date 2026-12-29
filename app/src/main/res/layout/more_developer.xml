@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+    <com.google.android.material.card.MaterialCardView android:id="@+id/hero_card"
+        android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="14dp"
+        app:cardBackgroundColor="@android:color/transparent" app:cardCornerRadius="24dp" app:cardElevation="0dp"
+        app:strokeColor="@color/hairline" app:strokeWidth="1dp" app:rippleColor="@color/surface2">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
+            android:background="@drawable/bg_hero"
+            android:paddingStart="20dp" android:paddingEnd="20dp" android:paddingTop="18dp" android:paddingBottom="18dp">
+            <include layout="@layout/more_eyebrow" android:id="@+id/hero_eyebrow" android:layout_width="match_parent" android:layout_height="wrap_content"  />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium" android:text="Nezha Valkyrie Soft"
+                android:textColor="@color/text" android:textSize="24sp" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp"
+                android:lineSpacingMultiplier="1.35"
+                android:text="Menyediakan aplikasi gratis dan berbayar untuk kebutuhan orang lain. NurQalam dibuat dan dirawat oleh tim kecil di bawah ini."
+                android:textColor="@color/muted" android:textSize="14sp" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+    <include layout="@layout/more_section_header" android:id="@+id/section_tim" android:layout_width="match_parent" android:layout_height="wrap_content"  />
+    
+        <include layout="@layout/more_person" android:id="@+id/person_0"
+            android:layout_width="match_parent" android:layout_height="wrap_content" />
+        <include layout="@layout/more_person" android:id="@+id/person_1"
+            android:layout_width="match_parent" android:layout_height="wrap_content" />
+        <include layout="@layout/more_person" android:id="@+id/person_2"
+            android:layout_width="match_parent" android:layout_height="wrap_content" />
+    <include layout="@layout/more_section_header" android:id="@+id/section_donasi" android:layout_width="match_parent" android:layout_height="wrap_content"  />
+    <include layout="@layout/more_card" android:id="@+id/donasi_card" android:layout_width="match_parent" android:layout_height="wrap_content"  />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp"
+        android:gravity="center" android:text="Nezha Valkyrie Soft" android:textColor="@color/muted" android:textSize="13sp" />
+</LinearLayout>
