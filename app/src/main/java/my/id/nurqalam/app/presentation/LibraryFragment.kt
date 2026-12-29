@@ -1333,6 +1333,9 @@ class RadioFragment : Fragment() {
         val playerBar = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            transitionName = "radio_player"
+            isClickable = true; isFocusable = true
+            contentDescription = "Buka player Radio Murottal"
             setBackgroundResource(R.drawable.bg_card)
             elevation = ctx.dp(10).toFloat()
             setPadding(ctx.dp(14), ctx.dp(10), ctx.dp(10), ctx.dp(10))
@@ -1384,6 +1387,10 @@ class RadioFragment : Fragment() {
             my.id.nurqalam.app.data.RadioService.send(
                 ctx, my.id.nurqalam.app.data.RadioService.ACTION_NEXT)
         })
+        playerBar.setOnClickListener {
+            (requireActivity() as MainActivity)
+                .pushShared(RadioPlayerFragment(), playerBar, "radio_player")
+        }
         frame.addView(playerBar)
         playerBar.alpha = 0f
         playerBar.translationY = ctx.dp(90).toFloat()

@@ -26,11 +26,17 @@ object RadioState {
     @Volatile var surahNomor: Int = 0
     @Volatile var surahLatin: String = ""
     @Volatile var surahArab: String = ""
+    @Volatile var surahArti: String = ""
+    @Volatile var surahTurun: String = ""
     @Volatile var ayat: Int = 0
     @Volatile var totalAyat: Int = 0
     @Volatile var playing: Boolean = false
     @Volatile var loading: Boolean = false
     @Volatile var error: String? = null
+    @Volatile var positionMs: Int = 0
+    @Volatile var durationMs: Int = 0
+    /** 0 mati, 1 ulang ayat, 2 ulang surah. */
+    @Volatile var repeatMode: Int = 0
     val active: Boolean get() = surahNomor > 0
 }
 
@@ -49,6 +55,17 @@ class RadioService : Service() {
     private var index: Int = 0
     private var paused: Boolean = false
     private var playGen = 0 // anti loncat: callback player lama diabaikan
+    private val ticker = android.os.Handler(android.os.Looper.getMainLooper())
+    private val tick = object : Runnable {
+        override fun run() {
+            val p = player
+            if (p != null) runCatching {
+                RadioState.positionMs = p.currentPosition.coerceAtLeast(0)
+                RadioState.durationMs = p.duration.coerceAtLeast(0)
+            }
+            ticker.postDelayed(this, 350)
+        }
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -58,6 +75,7 @@ class RadioService : Service() {
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL, "Radio Murottal", NotificationManager.IMPORTANCE_LOW)
         )
+        ticker.post(tick)
         session = MediaSessionCompat(this, "NurQalamRadio").apply {
             setCallback(object : MediaSessionCompat.Callback() {
                 override fun onPlay() = toggle(play = true)
@@ -65,6 +83,7 @@ class RadioService : Service() {
                 override fun onSkipToNext() = step(1)
                 override fun onSkipToPrevious() = step(-1)
                 override fun onStop() = stopRadio()
+                override fun onSeekTo(pos: Long) = seekTo(pos.toInt())
             })
             isActive = true
         }
@@ -77,6 +96,11 @@ class RadioService : Service() {
             ACTION_NEXT -> step(1)
             ACTION_PREV -> step(-1)
             ACTION_STOP -> stopRadio()
+            ACTION_SEEK -> seekTo(intent.getIntExtra(EXTRA_POSITION, 0))
+            ACTION_REPEAT -> {
+                RadioState.repeatMode = (RadioState.repeatMode + 1) % 3
+                updateNotification()
+            }
         }
         return START_STICKY
     }
@@ -108,17 +132,24 @@ class RadioService : Service() {
         val a = ayatList[i]
         RadioState.apply {
             surahNomor = s.nomor; surahLatin = s.latin; surahArab = s.nama
+            surahArti = s.arti; surahTurun = s.turun
             ayat = a.nomor; totalAyat = s.ayat; loading = true; playing = false
+            positionMs = 0; durationMs = 0
         }
         updateSession(); updateNotification()
         val repo = Repository(this)
         val cached = repo.cachedAyahAudio(s.nomor, a.nomor)
         player?.release()
         var advanced = false
-        fun advanceOnce() {
+        fun advanceOnce(fromCompletion: Boolean = false) {
             if (advanced || gen != playGen) return
             advanced = true
-            playIndex(i + 1)
+            when {
+                fromCompletion && RadioState.repeatMode == 1 -> playIndex(i)
+                fromCompletion && RadioState.repeatMode == 2 &&
+                    i >= ayatList.lastIndex -> playIndex(0)
+                else -> playIndex(i + 1)
+            }
         }
         val mp = MediaPlayer()
         player = mp
@@ -130,13 +161,16 @@ class RadioService : Service() {
         }
         mp.setOnPreparedListener {
             if (gen != playGen || player !== mp) return@setOnPreparedListener
+            RadioState.durationMs = runCatching { it.duration }.getOrDefault(0)
+                .coerceAtLeast(0)
+            RadioState.positionMs = 0
             it.start()
             RadioState.loading = false; RadioState.playing = true
             updateSession(); updateNotification()
         }
         mp.setOnCompletionListener {
             if (player !== mp) return@setOnCompletionListener
-            advanceOnce()
+            advanceOnce(fromCompletion = true)
         }
         mp.setOnErrorListener { _, _, _ ->
             if (gen != playGen || player !== mp) return@setOnErrorListener true
@@ -151,6 +185,18 @@ class RadioService : Service() {
             true
         }
         mp.prepareAsync()
+    }
+
+    private fun seekTo(position: Int) {
+        val p = player ?: return
+        runCatching {
+            val duration = p.duration.coerceAtLeast(0)
+            val target = if (duration > 0) position.coerceIn(0, duration) else position.coerceAtLeast(0)
+            p.seekTo(target)
+            RadioState.positionMs = target
+            if (duration > 0) RadioState.durationMs = duration
+        }
+        updateSession(); updateNotification()
     }
 
     private fun toggle(play: Boolean? = null) {
@@ -177,6 +223,7 @@ class RadioService : Service() {
         player?.release(); player = null
         RadioState.apply {
             surahNomor = 0; ayat = 0; playing = false; loading = false
+            positionMs = 0; durationMs = 0
         }
         session?.isActive = false
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -184,6 +231,7 @@ class RadioService : Service() {
     }
 
     override fun onDestroy() {
+        ticker.removeCallbacks(tick)
         player?.release(); player = null
         session?.release()
         io.shutdown()
@@ -208,9 +256,10 @@ class RadioService : Service() {
                     PlaybackStateCompat.ACTION_PLAY or PlaybackStateCompat.ACTION_PAUSE or
                         PlaybackStateCompat.ACTION_SKIP_TO_NEXT or
                         PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS or
-                        PlaybackStateCompat.ACTION_STOP
+                        PlaybackStateCompat.ACTION_STOP or
+                        PlaybackStateCompat.ACTION_SEEK_TO
                 )
-                .setState(state, PlaybackStateCompat.PLAYBACK_POSITION_UNKNOWN, 1f)
+                .setState(state, RadioState.positionMs.toLong(), 1f)
                 .build()
         )
     }
@@ -287,11 +336,21 @@ class RadioService : Service() {
         const val ACTION_NEXT = "my.id.nurqalam.RADIO_NEXT"
         const val ACTION_PREV = "my.id.nurqalam.RADIO_PREV"
         const val ACTION_STOP = "my.id.nurqalam.RADIO_STOP"
+        const val ACTION_SEEK = "my.id.nurqalam.RADIO_SEEK"
+        const val ACTION_REPEAT = "my.id.nurqalam.RADIO_REPEAT"
         const val EXTRA_SURAH = "surah"
+        const val EXTRA_POSITION = "position"
 
         fun playSurah(ctx: Context, nomor: Int) {
             val intent = Intent(ctx, RadioService::class.java)
                 .setAction(ACTION_PLAY_SURAH).putExtra(EXTRA_SURAH, nomor)
+            if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(intent)
+            else ctx.startService(intent)
+        }
+
+        fun seek(ctx: Context, positionMs: Int) {
+            val intent = Intent(ctx, RadioService::class.java)
+                .setAction(ACTION_SEEK).putExtra(EXTRA_POSITION, positionMs)
             if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(intent)
             else ctx.startService(intent)
         }
