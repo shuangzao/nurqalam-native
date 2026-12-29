@@ -24,6 +24,8 @@ import my.id.nurqalam.app.BuildConfig
 import my.id.nurqalam.app.R
 import my.id.nurqalam.app.data.AdhanScheduler
 import my.id.nurqalam.app.data.Repository
+import my.id.nurqalam.app.data.workManagerOrInit
+import my.id.nurqalam.app.data.workManagerOrNull
 import my.id.nurqalam.app.data.SahurAlarm
 import my.id.nurqalam.app.data.Updater
 import my.id.nurqalam.app.domain.RamadhanLock
@@ -667,7 +669,7 @@ class PengaturanFragment : Fragment() {
         kontenCard.addView(audioStatus)
         lateinit var btnAudio: my.id.nurqalam.app.presentation.components.NoorButton
         lateinit var btnStopAudio: my.id.nurqalam.app.presentation.components.NoorButton
-        val wmAudio = androidx.work.WorkManager.getInstance(ctx)
+        val wmAudio = ctx.workManagerOrNull()
         fun audioBtnLabel() =
             if (repo.audioCount() >= 6236) "Audio Lengkap 6.236 Ayat"
             else if (repo.audioCount() > 0)
@@ -684,18 +686,18 @@ class PengaturanFragment : Fragment() {
                         .setRequiredNetworkType(androidx.work.NetworkType.CONNECTED)
                         .build()
                 ).build()
-            wmAudio.enqueueUniqueWork(
+            (wmAudio ?: ctx.workManagerOrInit())?.enqueueUniqueWork(
                 "unduh-aset-offline",
                 androidx.work.ExistingWorkPolicy.KEEP, request
             )
         }
         kontenCard.addView(btnAudio)
         btnStopAudio = ctx.tonalButton("Stop Unduh Audio") {
-            wmAudio.cancelUniqueWork("unduh-aset-offline")
+            wmAudio?.cancelUniqueWork("unduh-aset-offline")
         }
         btnStopAudio.visibility = View.GONE
         kontenCard.addView(btnStopAudio)
-        wmAudio.getWorkInfosForUniqueWorkLiveData("unduh-aset-offline")
+        wmAudio?.getWorkInfosForUniqueWorkLiveData("unduh-aset-offline")
             .observe(viewLifecycleOwner) { infos ->
                 val info = infos?.firstOrNull {
                     it.state == androidx.work.WorkInfo.State.RUNNING ||

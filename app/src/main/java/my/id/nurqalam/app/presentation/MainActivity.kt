@@ -23,6 +23,8 @@ import kotlinx.coroutines.withContext
 import my.id.nurqalam.app.data.NurQalamWidget
 import my.id.nurqalam.app.data.Repository
 import my.id.nurqalam.app.data.Updater
+import my.id.nurqalam.app.data.workManagerOrInit
+import my.id.nurqalam.app.data.workManagerOrNull
 import my.id.nurqalam.app.presentation.components.NoorButton
 import my.id.nurqalam.app.presentation.components.NoorButtonStyle
 import my.id.nurqalam.app.presentation.components.NoorDownloadStatus
@@ -501,7 +503,8 @@ class MainActivity : AppCompatActivity() {
                         .setRequiredNetworkType(androidx.work.NetworkType.CONNECTED)
                         .build()
                 ).build()
-            val wm = androidx.work.WorkManager.getInstance(this)
+            val wm = workManagerOrInit()
+            if (wm == null) { gagal("layanan unduhan latar tidak tersedia"); return }
             wm.enqueueUniqueWork(
                 "unduh-aset-offline",
                 androidx.work.ExistingWorkPolicy.KEEP, request
@@ -559,8 +562,7 @@ class MainActivity : AppCompatActivity() {
         btnTutup = NoorButton(this, "Tutup") { sheet.dismiss() }
         btnTutup.visibility = View.GONE
         btnStop = NoorButton(this, "Stop Unduh", NoorButtonStyle.TONAL) {
-            androidx.work.WorkManager.getInstance(this)
-                .cancelUniqueWork("unduh-aset-offline")
+            workManagerOrNull()?.cancelUniqueWork("unduh-aset-offline")
         }
         btnStop.visibility = View.GONE
         sheet = NoorSheet(

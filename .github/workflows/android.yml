@@ -5,6 +5,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -21,11 +22,18 @@ jobs:
         run: |
           chmod +x gradlew
           set +e
-          ./gradlew testDebugUnitTest assembleRelease lintRelease > build.log 2>&1
+          ./gradlew testDebugUnitTest assembleRelease > build.log 2>&1
           code=$?
-          tail -60 build.log
+          tail -40 build.log
           if [ $code -ne 0 ]; then
-            grep -E "^e: |error:|FAILED|What went wrong|AssertionError|IllegalState|Caused by" -A3 build.log | head -80 | while IFS= read -r line; do echo "::error::$line"; done
+            grep -E "^e: |error:|FAILED|What went wrong|AssertionError|IllegalState|Caused by|PUSHDIAG" -A3 build.log | head -80 | while IFS= read -r line; do echo "::error::$line"; done
+            exit $code
+          fi
+          ./gradlew lintRelease > lint.log 2>&1
+          code=$?
+          tail -60 lint.log
+          if [ $code -ne 0 ]; then
+            grep -E "Error:|error:|FAILED|What went wrong" -A3 lint.log | head -80 | while IFS= read -r line; do echo "::error::$line"; done
           fi
           exit $code
         env:

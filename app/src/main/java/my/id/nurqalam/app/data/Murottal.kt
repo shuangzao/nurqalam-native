@@ -211,7 +211,7 @@ object Murottal {
             .setInputData(workDataOf("slug" to v.slug))
             .addTag("murottal_${v.slug}")
             .build()
-        WorkManager.getInstance(ctx).enqueueUniqueWork(
+        ctx.workManagerOrInit()?.enqueueUniqueWork(
             "murottal_${v.slug}", ExistingWorkPolicy.KEEP, req)
     }
 
@@ -221,7 +221,7 @@ object Murottal {
 
     fun cancel(ctx: Context, v: MurottalVersion) {
         prefs(ctx).edit().putBoolean("${v.slug}_pause", false).apply()
-        WorkManager.getInstance(ctx).cancelUniqueWork("murottal_${v.slug}")
+        ctx.workManagerOrNull()?.cancelUniqueWork("murottal_${v.slug}")
         setState(ctx, v.slug, "idle", downloadedCount(ctx, v), downloadedBytes(ctx, v), 0)
     }
 
@@ -231,7 +231,7 @@ object Murottal {
         val req = OneTimeWorkRequestBuilder<MurottalDownloadWorker>()
             .setInputData(workDataOf("slug" to v.slug, "surah" to surah))
             .addTag("murottal_${v.slug}_$surah").build()
-        WorkManager.getInstance(ctx).enqueueUniqueWork(
+        ctx.workManagerOrInit()?.enqueueUniqueWork(
             "murottal_${v.slug}_$surah", ExistingWorkPolicy.KEEP, req)
     }
 
