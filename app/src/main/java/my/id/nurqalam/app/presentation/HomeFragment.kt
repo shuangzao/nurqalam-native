@@ -352,7 +352,7 @@ class HomeFragment : Fragment() {
                 val veil = View(ctx).apply {
                     background = android.graphics.drawable.GradientDrawable(
                         android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                        intArrayOf(0x59081F17, 0x2E081F17, 0xB3081F17))
+                        intArrayOf(0x59081F17.toInt(), 0x2E081F17.toInt(), 0xB3081F17.toInt()))
                     layoutParams = FrameLayout.LayoutParams(-1, -1)
                 }
                 addLayer(sceneA, 0)
@@ -681,7 +681,7 @@ class HomeFragment : Fragment() {
                         detailBox.animate().alpha(1f).setDuration(450).start()
                     }
                 }.onFailure { e ->
-                    if (shownDay == null && isAdded) showError(e)
+                    if (shownDay == null && isAdded) showError(e as? Exception ?: Exception(e))
                     // Ada cache tampil: refresh gagal diam-diam, UI tetap.
                 }
             }
