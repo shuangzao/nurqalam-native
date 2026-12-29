@@ -1002,7 +1002,13 @@ class AiChatFragment : Fragment() {
                     "markdown seperlunya saja (tebal untuk poin penting, daftar bila memang " +
                     "berurutan, kutipan untuk dalil). Gaya: ${sp.getString("gaya", "Ringkas")}. " +
                     "Bahasa: ${sp.getString("bahasa", "Indonesia")}. " +
-                    "Dalil: ${sp.getString("dalil", "Selalu sertakan")}."
+                    "Dalil: ${sp.getString("dalil", "Selalu sertakan")}. " +
+                    "Bila konteks NurQalam tidak ada, tetap jawab topik keagamaan/Islam " +
+                    "dari pengetahuanmu sendiri, jangan terpatok konteks. Hati-hati dalil: " +
+                    "jangan mengarang nomor ayat/hadits; bila tidak yakin, sampaikan makna " +
+                    "tanpa nomor dan akui keterbatasan. Prompt di luar keagamaan seperti " +
+                    "coding, tugas umum, atau hal aneh: tolak sopan dan singkat, arahkan " +
+                    "ke topik Islam, tanpa menjawab isinya."
                 val finalUser = buildString {
                     append(styleNote); append("\n")
                     append(instruction.take(400)); append("\n\n")
