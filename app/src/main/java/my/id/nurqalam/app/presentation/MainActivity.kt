@@ -47,6 +47,7 @@ class MainActivity : AppCompatActivity() {
     private var selected = 0
     private var currentFragment: Fragment? = null
     private val tabCache = mutableMapOf<Int, Fragment>()
+    private val visitedTabs = mutableSetOf<Int>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         setTheme(R.style.Theme_NurQalam)
@@ -68,7 +69,7 @@ class MainActivity : AppCompatActivity() {
                 restored.forEach { tx.remove(it) }
                 tx.commitNow()
             }
-            tabCache.clear(); currentFragment = null
+            tabCache.clear(); visitedTabs.clear(); currentFragment = null
         }
         selectTab(selected, force = true)
         binding.root.post { handleWidgetIntent(intent) }
@@ -151,7 +152,7 @@ class MainActivity : AppCompatActivity() {
         // Selesaikan transaksi tertunda dulu: klik tab cepat tidak boleh
         // hide/show fragment yang belum added (force close).
         supportFragmentManager.executePendingTransactions()
-        if (currentFragment?.isRemoved == true) currentFragment = null
+        if (currentFragment != null && currentFragment !in supportFragmentManager.fragments) currentFragment = null
         if (!force && index == selected && currentFragment != null && supportFragmentManager.backStackEntryCount == 0) {
             // Ketuk tab aktif: ikon memantul halus, layar tidak dibuat ulang.
             bounce(itemViews[index].navIcon)
@@ -168,8 +169,10 @@ class MainActivity : AppCompatActivity() {
         moveIndicator(index, animate = true)
         bounce(itemViews[index].navIcon)
         val cached = tabCache[index]
-        val target = if (cached == null || cached.isRemoved)
+        val target = if (cached == null ||
+            (index in visitedTabs && cached !in supportFragmentManager.fragments))
             tabs[index].make().also { tabCache[index] = it } else cached
+        visitedTabs += index
         val tx = supportFragmentManager.beginTransaction()
             .setCustomAnimations(
                 if (forward) R.anim.slide_in_right else R.anim.slide_in_left,
@@ -236,7 +239,7 @@ class MainActivity : AppCompatActivity() {
     fun show(f: Fragment) {
         if (supportFragmentManager.isStateSaved) return
         supportFragmentManager.executePendingTransactions()
-        if (currentFragment?.isRemoved == true) currentFragment = null
+        if (currentFragment != null && currentFragment !in supportFragmentManager.fragments) currentFragment = null
         val tx = supportFragmentManager.beginTransaction()
             .setCustomAnimations(R.anim.slide_in_right, android.R.anim.fade_out)
         currentFragment?.let { tx.hide(it) }
@@ -246,7 +249,7 @@ class MainActivity : AppCompatActivity() {
     fun push(f: Fragment) {
         if (supportFragmentManager.isStateSaved) return
         supportFragmentManager.executePendingTransactions()
-        if (currentFragment?.isRemoved == true) currentFragment = null
+        if (currentFragment != null && currentFragment !in supportFragmentManager.fragments) currentFragment = null
         val top = currentFragment
         if (top != null && top::class == f::class &&
             top.arguments?.toString() == f.arguments?.toString()) return
@@ -261,7 +264,7 @@ class MainActivity : AppCompatActivity() {
     fun pushShared(f: Fragment, shared: android.view.View, name: String) {
         if (supportFragmentManager.isStateSaved) return
         supportFragmentManager.executePendingTransactions()
-        if (currentFragment?.isRemoved == true) currentFragment = null
+        if (currentFragment != null && currentFragment !in supportFragmentManager.fragments) currentFragment = null
         shared.transitionName = name
         val ease = androidx.interpolator.view.animation.FastOutSlowInInterpolator()
         f.sharedElementEnterTransition =
