@@ -243,7 +243,7 @@ class GuideFragment : Fragment() {
         root.addView(progress)
 
         // Kontrol baca: ukuran huruf + bagikan
-        var fontSp = 16f
+        var fontSp = ReadingSettings.scaledArti(ctx, 16f)
         val bodyViews = mutableListOf<TextView>()
         val kontrol = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -260,6 +260,16 @@ class GuideFragment : Fragment() {
                 snack("Ukuran huruf ${fontSp.toInt()}sp")
             }
         }
+        root.addView(ctx.tonalButton("Aa  Pengaturan Visual Arab") {
+            ReadingSettings.showSheet(ctx, "panduan") {
+                parentFragmentManager.beginTransaction()
+                    .replace(R.id.container, GuideFragment.newInstance(guide.id))
+                    .commit()
+            }
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(50))
+                .apply { bottomMargin = ctx.dp(10) }
+        })
         kontrol.addView(fontBtn("A−", -1f))
         kontrol.addView(fontBtn("A+", 1f))
         kontrol.addView(NoorButton(ctx, "Bagikan", NoorButtonStyle.TONAL).apply {
@@ -1109,10 +1119,21 @@ class HijaiyahFragment : Fragment() {
         root.addView(ctx.backBar("KEMBALI") { parentFragmentManager.popBackStack() })
         root.addView(ctx.pageHeader("NurQalam", "Mode Anak — Hijaiyah", null, R.drawable.ic3d3_hijaiyah))
         root.addView(ctx.sub("28 huruf"))
+        var rerenderHijaiyah: () -> Unit = {}
+        root.addView(ctx.tonalButton("Aa  Pengaturan Visual Arab") {
+            ReadingSettings.showSheet(ctx, "hijaiyah") { rerenderHijaiyah() }
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(50))
+                .apply { bottomMargin = ctx.dp(12) }
+        })
         // Layar huruf besar di kartu emerald
         val besarCard = ctx.heroCard()
         val besar = TextView(ctx).apply {
-            text = "ا — Alif"; textSize = 42f; gravity = Gravity.CENTER
+            text = "ا — Alif"
+            textSize = ReadingSettings.scaledArab(ctx, 42f)
+            gravity = Gravity.CENTER
+            typeface = ReadingSettings.typeface(ctx)
+            setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
             setTextColor(ctx.color(R.color.text))
             setPadding(0, ctx.dp(10), 0, ctx.dp(10))
         }
@@ -1137,7 +1158,11 @@ class HijaiyahFragment : Fragment() {
                     setMargins(ctx.dp(4), ctx.dp(4), ctx.dp(4), ctx.dp(4))
                 }
                 addView(TextView(ctx).apply {
-                    text = huruf; textSize = 26f; gravity = Gravity.CENTER
+                    text = huruf
+                    textSize = ReadingSettings.scaledArab(ctx, 26f)
+                    gravity = Gravity.CENTER
+                    typeface = ReadingSettings.typeface(ctx)
+                    setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
                     setTextColor(ctx.color(R.color.text))
                 })
                 addView(TextView(ctx).apply {
@@ -1163,6 +1188,10 @@ class HijaiyahFragment : Fragment() {
             row.addView(tile)
         }
                 root.addView(row)
+        rerenderHijaiyah = {
+            parentFragmentManager.beginTransaction()
+                .replace(R.id.container, HijaiyahFragment()).commit()
+        }
         return view
     }
 }
@@ -1431,7 +1460,10 @@ class RadioFragment : Fragment() {
                             })
                         })
                         addView(TextView(ctx).apply {
-                            text = s.nama; textSize = 22f
+                            text = s.nama
+                            textSize = ReadingSettings.scaledArab(ctx, 22f)
+                            typeface = ReadingSettings.typeface(ctx)
+                            setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
                             setTextColor(ctx.color(R.color.text))
                             layoutParams = LinearLayout.LayoutParams(-2, -2)
                                 .apply { rightMargin = ctx.dp(10) }
@@ -1518,6 +1550,13 @@ class BookmarkFragment : Fragment() {
         val repo = Repository(ctx)
         root.addView(ctx.backBar("KEMBALI") { parentFragmentManager.popBackStack() })
         root.addView(ctx.pageHeader("NurQalam", "Bookmark Ayat", null, R.drawable.ic3d3_bookmark))
+        var rerenderBookmark: () -> Unit = {}
+        root.addView(ctx.tonalButton("Aa  Pengaturan Visual Arab") {
+            ReadingSettings.showSheet(ctx, "bookmark") { rerenderBookmark() }
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(50))
+                .apply { bottomMargin = ctx.dp(12) }
+        })
         val box = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
         root.addView(box)
         fun render() {
@@ -1597,10 +1636,13 @@ class BookmarkFragment : Fragment() {
                     })
                     if (ayat != null) {
                         card.addView(TextView(ctx).apply {
-                            text = ayat.arab; textSize = 24f
+                            text = if (ReadingSettings.tajwid(ctx))
+                                ReadingSettings.tajwidColorize(ctx, ayat.arab)
+                            else ayat.arab
+                            textSize = ReadingSettings.scaledArab(ctx, 24f)
                             gravity = Gravity.END
-                            typeface = ctx.arabTypeface()
-                            setLineSpacing(0f, 1.32f)
+                            typeface = ReadingSettings.typeface(ctx)
+                            setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
                             maxLines = 2
                             ellipsize = android.text.TextUtils.TruncateAt.END
                             setTextColor(ctx.color(R.color.text))
@@ -1608,9 +1650,10 @@ class BookmarkFragment : Fragment() {
                                 .apply { topMargin = ctx.dp(12) }
                         })
                         card.addView(ctx.ornament())
-                        card.addView(TextView(ctx).apply {
-                            text = ayat.arti; textSize = 14.5f
-                            setLineSpacing(0f, 1.38f)
+                        if (ReadingSettings.showArti(ctx)) card.addView(TextView(ctx).apply {
+                            text = ayat.arti
+                            textSize = ReadingSettings.scaledArti(ctx, 14.5f)
+                            setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
                             maxLines = 3
                             ellipsize = android.text.TextUtils.TruncateAt.END
                             setTextColor(ctx.color(R.color.muted))
@@ -1626,6 +1669,7 @@ class BookmarkFragment : Fragment() {
                 }
             }
         }
+        rerenderBookmark = { render() }
         render()
         root.addView(View(ctx).apply {
             layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(110))
@@ -1679,21 +1723,37 @@ class AsmaFragment : Fragment() {
         val repo = Repository(ctx)
         root.addView(ctx.backBar("KEMBALI") { parentFragmentManager.popBackStack() })
         root.addView(ctx.pageHeader("NurQalam", "Asmaul Husna", null, R.drawable.ic3d3_asma))
+        var rerenderAsma: () -> Unit = {}
+        root.addView(ctx.tonalButton("Aa  Pengaturan Visual Arab") {
+            ReadingSettings.showSheet(ctx, "Asmaul Husna") { rerenderAsma() }
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(50))
+                .apply { bottomMargin = ctx.dp(12) }
+        })
         // Hero nama terpilih, ketuk grid untuk ganti
         val hero = ctx.heroCard()
         val heroArab = TextView(ctx).apply {
-            textSize = 52f; gravity = Gravity.CENTER
-            typeface = ctx.arabTypeface()
-            setLineSpacing(0f, 1.22f)
+            textSize = ReadingSettings.scaledArab(ctx, 52f)
+            gravity = Gravity.CENTER
+            typeface = ReadingSettings.typeface(ctx)
+            setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
             setTextColor(ctx.color(R.color.text))
         }
         val heroLatin = TextView(ctx).apply {
-            textSize = 19f; gravity = Gravity.CENTER
+            textSize = ReadingSettings.scaledLatin(ctx, 19f)
+            gravity = Gravity.CENTER
+            visibility = if (ReadingSettings.showLatin(ctx))
+                View.VISIBLE else View.GONE
+            setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             setTextColor(ctx.color(R.color.text))
         }
         val heroArti = TextView(ctx).apply {
-            textSize = 14f; gravity = Gravity.CENTER
+            textSize = ReadingSettings.scaledArti(ctx, 14f)
+            gravity = Gravity.CENTER
+            visibility = if (ReadingSettings.showArti(ctx))
+                View.VISIBLE else View.GONE
+            setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
             setTextColor(0xFFBFE3D2.toInt())
             layoutParams = LinearLayout.LayoutParams(-1, -2)
                 .apply { topMargin = ctx.dp(4) }
@@ -1723,9 +1783,19 @@ class AsmaFragment : Fragment() {
         fun hafalCount() = semua.count { repo.trackerGet("asma_${it.nomor}") }
         fun setTerpilih(a: Asma, animate: Boolean = true) {
             terpilih = a
-            heroArab.text = a.arab
+            heroArab.text = if (ReadingSettings.tajwid(ctx))
+                ReadingSettings.tajwidColorize(ctx, a.arab) else a.arab
+            heroArab.textSize = ReadingSettings.scaledArab(ctx, 52f)
+            heroArab.typeface = ReadingSettings.typeface(ctx)
+            heroArab.setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
             heroLatin.text = "${a.nomor}. ${a.latin}"
+            heroLatin.textSize = ReadingSettings.scaledLatin(ctx, 19f)
+            heroLatin.visibility = if (ReadingSettings.showLatin(ctx))
+                View.VISIBLE else View.GONE
             heroArti.text = a.arti
+            heroArti.textSize = ReadingSettings.scaledArti(ctx, 14f)
+            heroArti.visibility = if (ReadingSettings.showArti(ctx))
+                View.VISIBLE else View.GONE
             heroCount.text = "${hafalCount()} dari 99 ditandai hafal • " +
                 "ketuk lama nama untuk tandai"
             if (animate) listOf(heroArab, heroLatin, heroArti)
@@ -1791,23 +1861,29 @@ class AsmaFragment : Fragment() {
                             if (hafal) R.color.green else R.color.accent))
                     })
                     cell.addView(TextView(ctx).apply {
-                        text = asma.arab; textSize = 25f
+                        text = if (ReadingSettings.tajwid(ctx))
+                            ReadingSettings.tajwidColorize(ctx, asma.arab)
+                        else asma.arab
+                        textSize = ReadingSettings.scaledArab(ctx, 25f)
                         gravity = Gravity.CENTER
-                        typeface = ctx.arabTypeface()
-                        setLineSpacing(0f, 1.25f); maxLines = 1
+                        typeface = ReadingSettings.typeface(ctx)
+                        setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
+                        maxLines = 1
                         ellipsize = android.text.TextUtils.TruncateAt.END
                         setTextColor(ctx.color(R.color.text))
                     })
-                    cell.addView(TextView(ctx).apply {
-                        text = asma.latin; textSize = 12.5f
+                    if (ReadingSettings.showLatin(ctx)) cell.addView(TextView(ctx).apply {
+                        text = asma.latin
+                        textSize = ReadingSettings.scaledLatin(ctx, 12.5f)
                         gravity = Gravity.CENTER; maxLines = 1
                         ellipsize = android.text.TextUtils.TruncateAt.END
                         typeface = Typeface.create(
                             "sans-serif-medium", Typeface.NORMAL)
                         setTextColor(ctx.color(R.color.text))
                     })
-                    cell.addView(TextView(ctx).apply {
-                        text = asma.arti; textSize = 10.5f
+                    if (ReadingSettings.showArti(ctx)) cell.addView(TextView(ctx).apply {
+                        text = asma.arti
+                        textSize = ReadingSettings.scaledArti(ctx, 10.5f)
                         gravity = Gravity.CENTER; maxLines = 2
                         ellipsize = android.text.TextUtils.TruncateAt.END
                         setLineSpacing(0f, 1.35f)
@@ -1834,6 +1910,10 @@ class AsmaFragment : Fragment() {
                 kotlinx.coroutines.delay(250)
                 if (isAdded) renderGrid(teks)
             }
+        }
+        rerenderAsma = {
+            terpilih?.let { setTerpilih(it, animate = false) }
+            renderGrid(search.text)
         }
         vm.load()
         lifecycleScope.launch { vm.state.collect { state ->
@@ -2373,10 +2453,22 @@ class GuideDetailFragment : Fragment() {
                 .apply { topMargin = ctx.dp(6) }
         })
         root.addView(hero)
+        root.addView(ctx.tonalButton("Aa  Pengaturan Visual Arab") {
+            ReadingSettings.showSheet(ctx, "panduan") {
+                parentFragmentManager.beginTransaction()
+                    .replace(R.id.container,
+                        GuideDetailFragment.newInstance(guide.id, i))
+                    .commit()
+            }
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(50))
+                .apply { topMargin = ctx.dp(12); bottomMargin = ctx.dp(12) }
+        })
 
         val card = ctx.card()
         contentParagraphs(isi).forEachIndexed { pi, p ->
-            card.addView(ctx.contentText(p, 16f).apply {
+            card.addView(ctx.contentText(
+                p, ReadingSettings.scaledArti(ctx, 16f)).apply {
                 layoutParams = LinearLayout.LayoutParams(-1, -2)
                     .apply { topMargin = ctx.dp(if (pi == 0) 2 else 10) }
                 alpha = 0f; translationY = ctx.dp(10).toFloat()
