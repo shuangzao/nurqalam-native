@@ -1243,6 +1243,7 @@ class NamaBayiFragment : Fragment() {
                 val semua = withContext(Dispatchers.IO) { Content.namaBayi(ctx) }
                 val indeks = Content.namaIndex
                 var generasi = 0
+                var renderedKey = ""; var renderedCount = 0; var moreBtn: View? = null
                 fun render(f: String) {
                     currentQuery = f
                     val gen = ++generasi
@@ -1255,8 +1256,11 @@ class NamaBayiFragment : Fragment() {
                             }.map { semua[it] }
                         }
                         if (gen != generasi || !isAdded) return@launch
-                        box.clear()
-                        val cards = hasil.take(tampil).map { nama ->
+                        val rKey = "${f.trim().lowercase()}|$gridMode"
+                        val appendOnly = rKey == renderedKey && tampil > renderedCount && renderedCount > 0
+                        if (!appendOnly) { box.clear(); renderedCount = 0 }
+                        else moreBtn?.let { box.removeView(it) }
+                        val cards = hasil.subList(renderedCount, minOf(tampil, hasil.size)).map { nama ->
                             ctx.card().apply {
                                 isClickable = true; pressScale()
                                 setOnClickListener {
@@ -1279,10 +1283,14 @@ class NamaBayiFragment : Fragment() {
                         }
                         if (gridMode) box.addGridRows(cards, columns = 2)
                         else cards.forEach { box.addView(it) }
+                        if (appendOnly) cards.forEach { c -> c.alpha = 0f
+                            c.translationY = ctx.dp(10).toFloat()
+                            c.animate().alpha(1f).translationY(0f).setDuration(260).start() }
+                        renderedKey = rKey; renderedCount = minOf(tampil, hasil.size)
                         if (hasil.isEmpty()) box.addView(ctx.sub("Tidak ada nama cocok."))
-                        if (hasil.size > tampil) box.addView(ctx.tonalButton(
+                        if (hasil.size > tampil) { moreBtn = ctx.tonalButton(
                             "Tampilkan Lagi (${hasil.size - tampil} tersisa)"
-                        ) { tampil += 40; render(f) })
+                        ) { tampil += 40; render(f) }; box.addView(moreBtn) } else moreBtn = null
                     }
                 }
                 renderRef = { render(it) }
@@ -1360,6 +1368,10 @@ class RadioFragment : Fragment() {
             orientation = LinearLayout.HORIZONTAL
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(10) }
         }
+        val singleBtnRow = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(8) }
+        }
         lateinit var refreshDl: () -> Unit
         fun dlButton(label: String, primary: Boolean, onTap: () -> Unit) =
             NoorButton(ctx, label,
@@ -1428,10 +1440,6 @@ class RadioFragment : Fragment() {
                         .apply { rightMargin = ctx.dp(6); bottomMargin = 0 }
                 })
             }
-        }
-        val singleBtnRow = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(8) }
         }
         val dlCard = ctx.card()
         dlCard.addView(chipRow)
