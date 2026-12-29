@@ -239,7 +239,10 @@ class MainActivity : AppCompatActivity() {
         } catch (e: Throwable) {
             android.util.Log.e("NurQalamNav", "selectTab($index) gagal", e)
             System.out.println("NAVERR tab=$index ${e.javaClass.name}: ${e.message}")
-            e.stackTrace.take(8).forEach {
+            e.stackTrace.filter {
+                it.className.startsWith("my.id.nurqalam") ||
+                    it.className.contains("Fragment")
+            }.take(15).forEach {
                 System.out.println("NAVERR at $it")
             }
             runCatching { io.sentry.Sentry.captureException(e) }
