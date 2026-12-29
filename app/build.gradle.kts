@@ -1,3 +1,4 @@
+import java.time.Duration
 plugins { alias(libs.plugins.android.application); alias(libs.plugins.kotlin.android); alias(libs.plugins.ksp); alias(libs.plugins.hilt) }
 
 // Signing rilis TETAP dari GitHub Actions secret (jangan debug key:
@@ -50,4 +51,4 @@ dependencies {
     testImplementation(libs.androidx.test.core)
 }
 
-tasks.withType<Test> { timeout.set(java.time.Duration.ofMinutes(8)) }
+tasks.withType<Test> { timeout.set(Duration.ofMinutes(8)) }
