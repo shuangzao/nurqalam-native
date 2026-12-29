@@ -1,8 +1,14 @@
 package my.id.nurqalam.app.presentation
 
 import android.Manifest
+import android.content.Context
 import android.content.pm.PackageManager
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.location.LocationManager
 import android.os.Bundle
 import android.view.Gravity
@@ -15,7 +21,6 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
-import coil.load
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -27,104 +32,93 @@ import my.id.nurqalam.app.R
 import my.id.nurqalam.app.data.AdhanScheduler
 import my.id.nurqalam.app.data.Repository
 import my.id.nurqalam.app.data.SahurAlarm
+import my.id.nurqalam.app.domain.Content
 import my.id.nurqalam.app.domain.PrayerDay
 import my.id.nurqalam.app.domain.RamadhanLock
 import my.id.nurqalam.app.presentation.components.NoorProgress
 import my.id.nurqalam.app.presentation.components.NoorSwitch
-import my.id.nurqalam.app.presentation.components.noorBg
 import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.Date
 import java.util.Locale
+import kotlin.math.cos
+import kotlin.math.sin
 
+/**
+ * Beranda NurQalam: hero gurun 6 waktu dengan arc perjalanan
+ * matahari/bulan + titik waktu sholat, fase bulan, tracker ringkas,
+ * akses cepat, lanjut baca, ayat & doa hari ini, Nura, hadits,
+ * imsakiyah. Simple premium, pattern Islami halus, card netral Threads.
+ */
 class HomeFragment : Fragment() {
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+    override fun onCreateView(
+        inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?
+    ): View {
         val view = inflater.inflate(R.layout.fragment_home, container, false)
         val root = view.findViewById<LinearLayout>(R.id.root)
         val ctx = requireContext()
         val act = requireActivity() as MainActivity
         NurQalamApp.checkCrash(act)
         val repo = Repository(ctx)
-
-        // ── App bar: logo + nama + lokasi ────────────────────────────────
-        val appBarBox = ctx.sectionBox(topDp = 14, bottomDp = 16)
-        root.addView(appBarBox)
-        appBarBox.addView(LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            addView(ImageView(ctx).apply {
-                setImageResource(R.drawable.ic3d2_quran)
-                scaleType = ImageView.ScaleType.FIT_CENTER
-                layoutParams = LinearLayout.LayoutParams(ctx.dp(46), ctx.dp(46))
-            })
-            addView(LinearLayout(ctx).apply {
-                orientation = LinearLayout.VERTICAL
-                layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = ctx.dp(12) }
-                addView(TextView(ctx).apply {
-                    text = "NurQalam"; textSize = 19f; letterSpacing = -0.01f
-                    typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                    setTextColor(ctx.color(R.color.text))
-                })
-                addView(TextView(ctx).apply {
-                    text = "Ahlan wa Sahlan"; textSize = 13f
-                    setTextColor(ctx.color(R.color.muted))
-                })
-            })
-            addView(FrameLayout(ctx).apply {
-                setBackgroundResource(R.drawable.bg_circle)
-                isClickable = true; pressScale()
-                setOnClickListener { act.push(LibraryFragment()) }
-                layoutParams = LinearLayout.LayoutParams(ctx.dp(44), ctx.dp(44))
-                addView(ImageView(ctx).apply {
-                    setImageResource(R.drawable.ic_lucide_search)
-                    setColorFilter(ctx.color(R.color.text))
-                    layoutParams = FrameLayout.LayoutParams(ctx.dp(20), ctx.dp(20), Gravity.CENTER)
-                })
-            })
-            riseIn()
-        })
-
-        // ── Hero jadwal (diisi setelah data datang) ──────────────────────
-        val heroBox = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            minimumHeight = ctx.dp(252)
+        val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+        val salam = when (hour) {
+            in 4..10 -> "Selamat pagi"
+            in 11..14 -> "Selamat siang"
+            in 15..17 -> "Selamat sore"
+            else -> "Selamat malam"
         }
-        heroBox.addView(FrameLayout(ctx).apply {
-            setBackgroundColor(ctx.color(R.color.emerald_deep))
-            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(252))
+
+        // ── App bar ringkas ──────────────────────────────────────────────
+        root.addView(ctx.sectionBox(topDp = 12, bottomDp = 12).apply {
             addView(LinearLayout(ctx).apply {
-                orientation = LinearLayout.VERTICAL
-                setPadding(ctx.dp(16), ctx.dp(18), ctx.dp(16), ctx.dp(16))
-                layoutParams = FrameLayout.LayoutParams(-1, -1)
-                addView(ctx.skeleton(16).apply {
-                    layoutParams = LinearLayout.LayoutParams(ctx.dp(180), ctx.dp(16))
-                })
-                addView(ctx.skeleton(14).apply {
-                    layoutParams = LinearLayout.LayoutParams(ctx.dp(150), ctx.dp(14))
-                        .apply { topMargin = ctx.dp(22) }
-                })
-                addView(ctx.skeleton(58).apply {
-                    layoutParams = LinearLayout.LayoutParams(ctx.dp(150), ctx.dp(58))
-                        .apply { topMargin = ctx.dp(8) }
-                })
-                addView(ctx.skeleton(28).apply {
-                    layoutParams = LinearLayout.LayoutParams(ctx.dp(210), ctx.dp(28))
-                        .apply { topMargin = ctx.dp(10) }
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                addView(ImageView(ctx).apply {
+                    setImageResource(R.drawable.ic3d2_quran)
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                    layoutParams = LinearLayout.LayoutParams(ctx.dp(44), ctx.dp(44))
                 })
                 addView(LinearLayout(ctx).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    layoutParams = LinearLayout.LayoutParams(-1, -2)
-                        .apply { topMargin = ctx.dp(22) }
-                    repeat(5) {
-                        addView(ctx.skeleton(34).apply {
-                            layoutParams = LinearLayout.LayoutParams(0, ctx.dp(34), 1f)
-                                .apply { rightMargin = ctx.dp(8) }
-                        })
-                    }
+                    orientation = LinearLayout.VERTICAL
+                    layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+                        .apply { leftMargin = ctx.dp(11) }
+                    addView(TextView(ctx).apply {
+                        text = "Assalamu'alaikum"; textSize = 12f
+                        letterSpacing = 0.06f
+                        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                        setTextColor(ctx.color(R.color.accent))
+                    })
+                    addView(TextView(ctx).apply {
+                        text = "NurQalam • $salam"; textSize = 17f
+                        letterSpacing = -0.01f
+                        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                        setTextColor(ctx.color(R.color.text))
+                        layoutParams = LinearLayout.LayoutParams(-1, -2)
+                            .apply { topMargin = ctx.dp(1) }
+                    })
                 })
+                addView(circleButton(ctx, R.drawable.ic3d3_ai, "Tanya Nura") {
+                    act.push(AiChatFragment())
+                }.apply {
+                    (layoutParams as LinearLayout.LayoutParams).rightMargin = ctx.dp(8)
+                })
+                addView(circleButton(ctx, R.drawable.ic_lucide_search, "Cari fitur", tint = true) {
+                    act.push(LibraryFragment())
+                })
+                riseIn()
             })
         })
+
+        // ── Hero (skeleton seukuran asli, diisi data cache/network) ─────
+        val heroBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        heroBox.addView(heroSkeleton(ctx))
         root.addView(heroBox)
 
-        // ── Countdown Ramadhan: muncul 1 bulan sebelum, hilang saat tiba ──
+        // ── Tracker ringkas hari ini (data nyata) ────────────────────────
+        root.addView(ctx.sectionBox(topDp = 12).apply {
+            addView(trackerStrip(ctx, repo, act))
+        })
+
+        // ── Countdown Ramadhan + ring (1 bulan sebelum, hilang saat tiba)
         val ramadhanStart = RamadhanLock.nextRamadhanStart()
         if (RamadhanLock.showCountdown() && ramadhanStart != null) {
             val hijriYear = RamadhanLock.hijri(ramadhanStart).first
@@ -133,160 +127,131 @@ class HomeFragment : Fragment() {
             val cdCard = ctx.card()
             cdCard.orientation = LinearLayout.HORIZONTAL
             cdCard.gravity = Gravity.CENTER_VERTICAL
-            cdCard.addView(ImageView(ctx).apply {
-                setImageResource(R.drawable.ic3d2_puasa)
-                scaleType = ImageView.ScaleType.FIT_CENTER
-                layoutParams = LinearLayout.LayoutParams(ctx.dp(56), ctx.dp(56))
+            val ringBox = FrameLayout(ctx).apply {
+                layoutParams = LinearLayout.LayoutParams(ctx.dp(76), ctx.dp(76))
                     .apply { rightMargin = ctx.dp(14) }
-            })
+            }
+            val ring = RingView(ctx).apply {
+                layoutParams = FrameLayout.LayoutParams(-1, -1)
+            }
+            val ringDays = TextView(ctx).apply {
+                gravity = Gravity.CENTER; textSize = 20f
+                fontFeatureSettings = "tnum"; includeFontPadding = false
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                setTextColor(ctx.color(R.color.text))
+                layoutParams = FrameLayout.LayoutParams(-1, -1, Gravity.CENTER)
+            }
+            ringBox.addView(ring); ringBox.addView(ringDays)
+            cdCard.addView(ringBox)
             val cdText = LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL
                 layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
             }
             cdText.addView(ctx.eyebrow("Menuju Ramadhan $hijriYear H"))
             val cdBig = TextView(ctx).apply {
-                textSize = 26f; fontFeatureSettings = "tnum"
+                textSize = 19f; fontFeatureSettings = "tnum"
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 setTextColor(ctx.color(R.color.text))
             }
             cdText.addView(cdBig)
             cdText.addView(TextView(ctx).apply {
                 text = "1 Ramadhan perkiraan $tanggal • menunggu sidang isbat"
-                textSize = 13f; setTextColor(ctx.color(R.color.muted))
-                layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(2) }
+                textSize = 12.5f; setTextColor(ctx.color(R.color.muted))
+                setLineSpacing(0f, 1.3f)
+                layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(3) }
             })
             cdCard.addView(cdText)
-            cdCard.riseIn()
-            root.addView(ctx.sectionBox(topDp = 14, bottomDp = 2).apply { addView(cdCard) })
-            // Hitung mundur hidup: hari • jam • menit • detik
+            root.addView(ctx.sectionBox(topDp = 2, bottomDp = 2).apply { addView(cdCard) })
             lifecycleScope.launch {
                 while (isAdded) {
                     val diff = (ramadhanStart.timeInMillis - System.currentTimeMillis()) / 1000
-                    if (diff <= 0) { cdBig.text = "Ramadhan telah tiba"; break }
-                    cdBig.text = "%d hari %02d:%02d:%02d lagi".format(
-                        diff / 86400, diff % 86400 / 3600, diff % 3600 / 60, diff % 60)
+                    if (diff <= 0) {
+                        cdBig.text = "Ramadhan telah tiba"; ringDays.text = "0"
+                        ring.progress = 1f; break
+                    }
+                    val days = diff / 86400
+                    ringDays.text = "$days\nhari"
+                    ringDays.textSize = 15f
+                    ring.progress = (1f - days / 30f).coerceIn(0.02f, 1f)
+                    cdBig.text = "%02d:%02d:%02d lagi".format(
+                        diff % 86400 / 3600, diff % 3600 / 60, diff % 60)
                     delay(1000)
                 }
             }
         }
 
-        // ── Akses cepat ──────────────────────────────────────────────────
-        val cepatBox = ctx.sectionBox()
-        root.addView(cepatBox)
-        cepatBox.addView(ctx.sectionHeader("Akses Cepat"))
-        cepatBox.addView(ctx.featureGrid(buildList {
-            add(Feature(R.drawable.ic3d2_quran, "Al-Qur'an") { act.push(QuranFragment()) })
-            add(Feature(R.drawable.ic3d2_kiblat, "Kiblat") { act.push(QiblaFragment()) })
-            add(Feature(R.drawable.ic3d2_dzikir, "Dzikir") { act.push(DzikirFragment()) })
-            if (repo.ramadhanVisible())
-                add(Feature(R.drawable.ic3d2_puasa, "Ramadhan") { act.push(RamadhanFragment()) })
-            add(Feature(R.drawable.ic3d2_sholat, "Tracker Sholat") { act.push(TrackerFragment.newInstance("sholat")) })
-            add(Feature(R.drawable.ic3d2_zakat, "Kalkulator Zakat") { act.push(ZakatFragment()) })
-            add(Feature(R.drawable.ic3d2_radio, "Radio Murottal") { act.push(RadioFragment()) })
-            add(Feature(R.drawable.ic3d2_buku, "Semua Fitur") { act.push(LibraryFragment()) })
-        }))
+        // ── Akses cepat: tile netral, ikon 3D unik ───────────────────────
+        root.addView(ctx.sectionBox().apply {
+            addView(ctx.sectionHeader("Akses Cepat"))
+            addView(quickGrid(ctx, buildList {
+                add(Feature(R.drawable.ic3d2_quran, "Al-Qur'an") { act.push(QuranFragment()) })
+                add(Feature(R.drawable.ic3d2_kiblat, "Kiblat") { act.push(QiblaFragment()) })
+                add(Feature(R.drawable.ic3d2_dzikir, "Dzikir") { act.push(DzikirFragment()) })
+                if (repo.ramadhanVisible())
+                    add(Feature(R.drawable.ic3d2_puasa, "Ramadhan") { act.push(RamadhanFragment()) })
+                else
+                    add(Feature(R.drawable.ic3d2_sholat, "Tracker") {
+                        act.push(TrackerFragment.newInstance("sholat"))
+                    })
+                add(Feature(R.drawable.ic3d2_doa, "Doa") { act.push(DoaFragment()) })
+                add(Feature(R.drawable.ic3d2_zakat, "Zakat") { act.push(ZakatFragment()) })
+                add(Feature(R.drawable.ic3d2_radio, "Radio") { act.push(RadioFragment()) })
+                add(Feature(R.drawable.ic3d2_buku, "Semua Fitur") { act.push(LibraryFragment()) })
+            }))
+        })
 
-        // ── Tanya Nura (fitur terpisah, modul diunduh sekali) ─────────────
-        val aiCard = ctx.heroCard()
-        aiCard.orientation = LinearLayout.HORIZONTAL
-        aiCard.gravity = Gravity.CENTER_VERTICAL
-        aiCard.isClickable = true; aiCard.pressScale()
-        aiCard.setOnClickListener { act.push(AiChatFragment()) }
-        aiCard.addView(ImageView(ctx).apply {
-            setImageResource(R.drawable.ic3d3_ai)
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            layoutParams = LinearLayout.LayoutParams(ctx.dp(54), ctx.dp(54)).apply {
-                rightMargin = ctx.dp(12)
+        // ── Lanjut baca (posisi nyata) ───────────────────────────────────
+        root.addView(ctx.sectionBox(topDp = 4).apply {
+            addView(lanjutBacaCard(ctx, repo, act))
+        })
+
+        // ── Ayat & doa hari ini ──────────────────────────────────────────
+        root.addView(ctx.sectionBox().apply {
+            addView(ctx.sectionHeader("Hari Ini"))
+            addView(ayatHariIniCard(ctx, act))
+            val doaSlot = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+            doaSlot.addView(ctx.skeleton(118))
+            addView(doaSlot)
+            lifecycleScope.launch {
+                val doa = withContext(Dispatchers.IO) {
+                    runCatching { Content.doa(ctx) }.getOrNull()
+                }
+                if (!isAdded || doa.isNullOrEmpty()) return@launch
+                val dayOfYear = Calendar.getInstance().get(Calendar.DAY_OF_YEAR)
+                val pick = doa[dayOfYear % doa.size]
+                doaSlot.clear()
+                doaSlot.addView(doaCard(ctx, pick.judul, pick.arab, pick.arti) {
+                    act.push(DoaFragment())
+                })
             }
         })
-        aiCard.addView(LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-            addView(ctx.eyebrow("Asisten AI NurQalam"))
-            addView(TextView(ctx).apply {
-                text = "Tanya Nura"; textSize = 18f
-                typeface = android.graphics.Typeface.create(
-                    "sans-serif-medium", android.graphics.Typeface.NORMAL)
-                setTextColor(ctx.color(R.color.text))
-            })
-            addView(TextView(ctx).apply {
-                text = if (my.id.nurqalam.app.data.AiModule.installed(ctx))
-                    "Nura menjawab berdalil dari konten NurQalam"
-                else "Unduh sekali, lalu tanya Nura berdalil dari konten NurQalam"
-                textSize = 13f; setTextColor(ctx.color(R.color.muted))
-                setLineSpacing(0f, 1.32f)
-                layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
-                    topMargin = ctx.dp(2)
-                }
-            })
-        })
-        aiCard.addView(ImageView(ctx).apply {
-            setImageResource(R.drawable.ic_lucide_chevron_right)
-            setColorFilter(ctx.color(R.color.accent))
-            layoutParams = LinearLayout.LayoutParams(ctx.dp(22), ctx.dp(22))
-        })
-        root.addView(ctx.sectionBox().apply { addView(aiCard) })
 
-        // ── Lanjutkan membaca ────────────────────────────────────────────
-        val ayatHariIni = repo.intGet("ayat_hari_ini")
-        val lanjut = ctx.card()
-        lanjut.orientation = LinearLayout.HORIZONTAL; lanjut.gravity = Gravity.CENTER_VERTICAL
-        lanjut.isClickable = true; lanjut.pressScale()
-        lanjut.setOnClickListener { act.push(QuranFragment()) }
-        lanjut.addView(ImageView(ctx).apply {
-            setImageResource(R.drawable.ic3d3_khatam)
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            layoutParams = LinearLayout.LayoutParams(ctx.dp(52), ctx.dp(52)).apply { rightMargin = ctx.dp(12) }
-        })
-        lanjut.addView(LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-            addView(ctx.eyebrow("Tilawah hari ini"))
-            addView(TextView(ctx).apply {
-                text = if (ayatHariIni > 0) "$ayatHariIni ayat dibaca" else "Mulai satu ayat saja"
-                textSize = 17f
-                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                setTextColor(ctx.color(R.color.text))
-            })
-            addView(TextView(ctx).apply {
-                text = "Target: 10 ayat/hari"
-                textSize = 13f; setTextColor(ctx.color(R.color.muted))
-                layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(2) }
-            })
-        })
-        lanjut.addView(ImageView(ctx).apply {
-            setImageResource(R.drawable.ic_lucide_chevron_right)
-            setColorFilter(ctx.color(R.color.accent))
-            layoutParams = LinearLayout.LayoutParams(ctx.dp(22), ctx.dp(22))
-        })
-        root.addView(ctx.sectionBox().apply { addView(lanjut) })
+        // ── Tanya Nura ───────────────────────────────────────────────────
+        root.addView(ctx.sectionBox().apply { addView(nuraCard(ctx, repo, act)) })
 
         // ── Hadits hari ini ──────────────────────────────────────────────
         val hadits = ctx.card()
+        hadits.addLayer(PatternView(ctx, alphaScale = 0.55f), 0)
+        hadits.addView(ctx.eyebrow("Hadits Hari Ini"))
         hadits.addView(TextView(ctx).apply {
-            text = "“"; textSize = 44f; setTextColor(ctx.color(R.color.accent))
-            typeface = Typeface.create("serif", Typeface.NORMAL)
-            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(34))
-        })
-        hadits.addView(TextView(ctx).apply {
-            text = "Janganlah kalian saling menzhalimi."
-            textSize = 20f; setLineSpacing(0f, 1.35f)
+            text = "“Janganlah kalian saling menzhalimi.”"
+            textSize = 19f; setLineSpacing(0f, 1.35f)
             typeface = Typeface.create("serif", Typeface.ITALIC)
             setTextColor(ctx.color(R.color.text))
         })
         hadits.addView(TextView(ctx).apply {
             text = "Hadits qudsi dari Abu Dzar Al-Ghifary (HR. Muslim) • Arbain 24"
-            textSize = 13f; setTextColor(ctx.color(R.color.muted))
+            textSize = 12.5f; setTextColor(ctx.color(R.color.muted))
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
-                topMargin = ctx.dp(10); bottomMargin = ctx.dp(14)
+                topMargin = ctx.dp(8); bottomMargin = ctx.dp(12)
             }
         })
         hadits.addView(ctx.tonalButton("Buka Halaman Hadits") {
             act.push(HaditsFragment())
-        }.apply { layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(50)) })
+        }.apply { layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(48)) })
         root.addView(ctx.sectionBox().apply { addView(hadits) })
 
-        // ── Jadwal lengkap + alat Ramadhan (diisi setelah data) ──────────
+        // ── Imsakiyah + Ramadhan (diisi setelah data) ────────────────────
         val detailBox = ctx.sectionBox(bottomDp = 44)
         root.addView(detailBox)
 
@@ -299,7 +264,9 @@ class HomeFragment : Fragment() {
             == PackageManager.PERMISSION_GRANTED) {
             val lm = ctx.getSystemService(LocationManager::class.java)
             val loc = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
-                .firstNotNullOfOrNull { p -> try { lm.getLastKnownLocation(p) } catch (_: Exception) { null } }
+                .firstNotNullOfOrNull { p ->
+                    try { lm.getLastKnownLocation(p) } catch (_: Exception) { null }
+                }
             if (loc != null) {
                 lat = loc.latitude; lon = loc.longitude; place = "Lokasi kamu"
                 repo.strSet("home_lat", lat.toString())
@@ -308,11 +275,10 @@ class HomeFragment : Fragment() {
             }
         } else requestPermissions(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION), 2)
 
-        var countdownJob: Job? = null
-        var bukaJob: Job? = null
         var sceneJob: Job? = null
         var shownDay: PrayerDay? = null
         var refreshAction: () -> Unit = {}
+
         fun renderDay(day: PrayerDay) {
             shownDay = day
             heroBox.clear()
@@ -324,155 +290,130 @@ class HomeFragment : Fragment() {
             val nowMin = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
             fun minutes(hm: String) = hm.split(":").let { it[0].toInt() * 60 + it[1].toInt() }
             val next = day.times.firstOrNull { minutes(it.second) > nowMin }
+            val five = day.times.filter {
+                it.first in listOf("Subuh", "Dzuhur", "Ashar", "Maghrib", "Isya")
+            }
 
-            // Hero emerald
-            heroBox.clear()
-            val hero = ctx.heroCard().apply {
-                radius = 0f; strokeWidth = 0
-                layoutParams = LinearLayout.LayoutParams(-1, -2)
+            // ── Hero gurun + arc perjalanan + glass timeline ─────────────
+            val hero = ctx.card().apply {
+                radius = ctx.dp(28).toFloat()
+                layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(268)).apply {
+                    leftMargin = ctx.dp(12); rightMargin = ctx.dp(12)
+                    bottomMargin = ctx.dp(2)
+                }
                 setCardBackgroundColor(ctx.color(R.color.emerald_deep))
                 inner.background = null
-                inner.setPadding(ctx.dp(16), ctx.dp(18), ctx.dp(16), ctx.dp(16))
-                // Pemandangan gurun tanpa bangunan, 6 suasana waktu.
-                val sceneA = ImageView(ctx).apply {
-                    scaleType = ImageView.ScaleType.CENTER_CROP
-                    layoutParams = FrameLayout.LayoutParams(-1, -1)
-                }
-                val sceneB = ImageView(ctx).apply {
-                    scaleType = ImageView.ScaleType.CENTER_CROP
-                    alpha = 0f
-                    layoutParams = FrameLayout.LayoutParams(-1, -1)
-                }
-                val tint = View(ctx).apply {
-                    layoutParams = FrameLayout.LayoutParams(-1, -1)
-                }
-                val celestial = HeroCelestialView(ctx).apply {
-                    layoutParams = FrameLayout.LayoutParams(-1, -1)
-                }
-                val veil = View(ctx).apply {
-                    background = android.graphics.drawable.GradientDrawable(
-                        android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                        intArrayOf(0x59081F17.toInt(), 0x2E081F17.toInt(), 0xB3081F17.toInt()))
-                    layoutParams = FrameLayout.LayoutParams(-1, -1)
-                }
-                addLayer(sceneA, 0)
-                addLayer(sceneB, 1)
-                addLayer(tint, 2)
-                addLayer(celestial, 3)
-                addLayer(veil, 4)
-                sceneJob?.cancel()
-                sceneJob = lifecycleScope.launch {
-                    while (isAdded) {
-                        val phase = heroPhase(day)
-                        if (sceneA.tag != phase.fromRes) {
-                            sceneA.tag = phase.fromRes
-                            sceneA.setImageResource(phase.fromRes)
-                        }
-                        if (sceneB.tag != phase.toRes) {
-                            sceneB.tag = phase.toRes
-                            sceneB.setImageResource(phase.toRes)
-                        }
-                        sceneB.animate().alpha(phase.fraction)
-                            .setDuration(1800).start()
-                        tint.setBackgroundColor(phase.tint)
-                        celestial.update(phase.sunProgress, phase.nightAlpha)
-                        delay(20_000)
+                inner.setPadding(ctx.dp(16), ctx.dp(14), ctx.dp(16), ctx.dp(14))
+            }
+            val sceneA = BottomCropImageView(ctx).apply {
+                layoutParams = FrameLayout.LayoutParams(-1, -1)
+            }
+            val sceneB = BottomCropImageView(ctx).apply {
+                alpha = 0f
+                layoutParams = FrameLayout.LayoutParams(-1, -1)
+            }
+            val tint = View(ctx).apply { layoutParams = FrameLayout.LayoutParams(-1, -1) }
+            val veil = View(ctx).apply {
+                background = GradientDrawable(
+                    GradientDrawable.Orientation.TOP_BOTTOM,
+                    intArrayOf(0x66000000, 0x1A000000, 0x99000000)
+                )
+                layoutParams = FrameLayout.LayoutParams(-1, -1)
+            }
+            hero.addLayer(sceneA, 0)
+            hero.addLayer(sceneB, 1)
+            hero.addLayer(tint, 2)
+            hero.addLayer(PatternView(ctx), 3)
+            hero.addLayer(veil, 4)
+            val arc = PrayerArcView(ctx).apply {
+                layoutParams = FrameLayout.LayoutParams(-1, -1)
+            }
+            hero.addLayer(arc, 5)
+            sceneJob?.cancel()
+            sceneJob = lifecycleScope.launch {
+                while (isAdded) {
+                    val phase = heroPhase(day)
+                    if (sceneA.tag != phase.fromRes) {
+                        sceneA.tag = phase.fromRes
+                        sceneA.setImageResource(phase.fromRes)
                     }
+                    if (sceneB.tag != phase.toRes) {
+                        sceneB.tag = phase.toRes
+                        sceneB.setImageResource(phase.toRes)
+                    }
+                    sceneB.animate().alpha(phase.fraction).setDuration(1800).start()
+                    tint.setBackgroundColor(phase.tint)
+                    arc.update(day, phase)
+                    delay(20_000)
                 }
             }
+
+            // Baris atas: lokasi + fase bulan/Hijriah (glass pill)
             hero.addView(LinearLayout(ctx).apply {
                 orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-                addView(ImageView(ctx).apply {
-                    setImageResource(R.drawable.ic_lucide_map_pin)
-                    setColorFilter(ctx.color(R.color.accent))
-                    layoutParams = LinearLayout.LayoutParams(ctx.dp(16), ctx.dp(16)).apply {
-                        rightMargin = ctx.dp(6)
-                    }
+                addView(glassPill(ctx).apply {
+                    addView(ImageView(ctx).apply {
+                        setImageResource(R.drawable.ic_lucide_map_pin)
+                        setColorFilter(ctx.color(R.color.accent))
+                        layoutParams = LinearLayout.LayoutParams(ctx.dp(14), ctx.dp(14))
+                            .apply { rightMargin = ctx.dp(5) }
+                    })
+                    addView(TextView(ctx).apply {
+                        text = place; textSize = 12.5f
+                        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                        setTextColor(0xFFF7F3EA.toInt())
+                    })
                 })
-                addView(TextView(ctx).apply {
-                    text = "$place • ${day.hijri}"; textSize = 13f
-                    setTextColor(0xFFBFE3D2.toInt())
-                    layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+                addView(View(ctx).apply {
+                    layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
                 })
-                addView(ImageView(ctx).apply {
-                    setImageResource(R.drawable.ic_lucide_moon_star)
-                    scaleType = ImageView.ScaleType.FIT_CENTER
-                    layoutParams = LinearLayout.LayoutParams(ctx.dp(44), ctx.dp(44))
+                addView(glassPill(ctx).apply {
+                    val hijriDay = day.hijri.filter { it.isDigit() }
+                        .take(2).toIntOrNull() ?: 15
+                    addView(MoonPhaseView(ctx, hijriDay).apply {
+                        layoutParams = LinearLayout.LayoutParams(ctx.dp(18), ctx.dp(18))
+                            .apply { rightMargin = ctx.dp(6) }
+                    })
+                    addView(TextView(ctx).apply {
+                        text = day.hijri; textSize = 12.5f
+                        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                        setTextColor(0xFFF7F3EA.toInt())
+                    })
                 })
             })
+
+            // Tengah: label + jam besar + countdown pill
             hero.addView(TextView(ctx).apply {
                 text = if (next != null) "SHOLAT BERIKUTNYA • ${next.first.uppercase()}"
-                    else "JADWAL HARI INI SELESAI"
-                textSize = 11f; letterSpacing = 0.18f
+                else "JADWAL HARI INI SELESAI"
+                textSize = 11f; letterSpacing = 0.18f; gravity = Gravity.CENTER
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 setTextColor(ctx.color(R.color.accent))
-                layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(10) }
+                layoutParams = LinearLayout.LayoutParams(-1, -2)
+                    .apply { topMargin = ctx.dp(14) }
             })
             hero.addView(TextView(ctx).apply {
-                text = next?.second ?: "—"; textSize = 58f; letterSpacing = -0.02f
-                fontFeatureSettings = "tnum"
+                text = next?.second ?: "—"; textSize = 56f
+                letterSpacing = -0.02f; gravity = Gravity.CENTER
+                fontFeatureSettings = "tnum"; includeFontPadding = false
                 typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
                 setTextColor(0xFFF7F3EA.toInt())
                 layoutParams = LinearLayout.LayoutParams(-1, -2)
+                    .apply { topMargin = ctx.dp(2) }
             })
             val countdown = TextView(ctx).apply {
-                textSize = 13f; setTextColor(ctx.color(R.color.accent))
+                textSize = 12.5f; gravity = Gravity.CENTER
+                setTextColor(0xFFF7F3EA.toInt())
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                setBackgroundResource(R.drawable.bg_chip_pill)
-                setPadding(ctx.dp(14), ctx.dp(7), ctx.dp(14), ctx.dp(7))
-                layoutParams = LinearLayout.LayoutParams(-2, -2).apply { bottomMargin = ctx.dp(18) }
+                fontFeatureSettings = "tnum"
+                background = glassBg(ctx, 999)
+                setPadding(ctx.dp(14), ctx.dp(6), ctx.dp(14), ctx.dp(6))
+                layoutParams = LinearLayout.LayoutParams(-2, -2).apply {
+                    gravity = Gravity.CENTER_HORIZONTAL
+                    topMargin = ctx.dp(8)
+                }
             }
             hero.addView(countdown)
-            // Strip 5 waktu
-            val strip = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
-            day.times.filter { it.first in listOf("Subuh", "Dzuhur", "Ashar", "Maghrib", "Isya") }
-                .forEach { (name, hm) ->
-                    val active = next?.first == name
-                    strip.addView(LinearLayout(ctx).apply {
-                        orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
-                        layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-                        setPadding(0, ctx.dp(8), 0, ctx.dp(2))
-                        addView(TextView(ctx).apply {
-                            text = name; textSize = 11f; gravity = Gravity.CENTER
-                            letterSpacing = 0.04f
-                            typeface = Typeface.create(
-                                if (active) "sans-serif-medium" else "sans-serif",
-                                Typeface.NORMAL
-                            )
-                            setTextColor(if (active) ctx.color(R.color.accent) else 0xFF9FC4B2.toInt())
-                        })
-                        addView(TextView(ctx).apply {
-                            text = hm; textSize = if (active) 15f else 14f
-                            gravity = Gravity.CENTER
-                            fontFeatureSettings = "tnum"
-                            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                            setTextColor(
-                                if (active) 0xFFFFFFFF.toInt() else 0xFFD8E6DE.toInt()
-                            )
-                            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(3) }
-                        })
-                        // Indikator aktif: titik emas kecil + garis tipis, tanpa oval
-                        addView(View(ctx).apply {
-                            setBackgroundResource(R.drawable.bg_nav_indicator)
-                            alpha = if (active) 1f else 0f
-                            layoutParams = LinearLayout.LayoutParams(ctx.dp(18), ctx.dp(3))
-                                .apply { topMargin = ctx.dp(7) }
-                            if (active) {
-                                scaleX = 0.2f
-                                animate().scaleX(1f).setDuration(450)
-                                    .setInterpolator(android.view.animation.DecelerateInterpolator())
-                                    .start()
-                            }
-                        })
-                    })
-                }
-            hero.addView(View(ctx).apply {
-                setBackgroundColor(0xFF2E5B47.toInt())
-                layoutParams = LinearLayout.LayoutParams(-1, 1).apply { bottomMargin = ctx.dp(6) }
-            })
-            hero.addView(strip)
-            heroBox.addView(hero)
-
             if (next != null) lifecycleScope.launch {
                 while (isAdded) {
                     val target = Calendar.getInstance().apply {
@@ -488,7 +429,72 @@ class HomeFragment : Fragment() {
                 }
             } else countdown.text = day.gregorian
 
-            // Imsakiyah lengkap
+            // Bawah: glass timeline 5 waktu
+            hero.addView(LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                background = glassBg(ctx, 18)
+                setPadding(ctx.dp(6), ctx.dp(10), ctx.dp(6), ctx.dp(10))
+                layoutParams = LinearLayout.LayoutParams(-1, -2)
+                    .apply { topMargin = ctx.dp(14) }
+                five.forEach { (name, hm) ->
+                    val active = next?.first == name
+                    val lewat = minutes(hm) <= nowMin
+                    addView(LinearLayout(ctx).apply {
+                        orientation = LinearLayout.VERTICAL
+                        gravity = Gravity.CENTER_HORIZONTAL
+                        layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+                        addView(View(ctx).apply {
+                            background = GradientDrawable().apply {
+                                shape = GradientDrawable.OVAL
+                                setColor(
+                                    when {
+                                        active -> ctx.color(R.color.accent)
+                                        lewat -> 0xFF8FA89A.toInt()
+                                        else -> 0x66F7F3EA
+                                    }
+                                )
+                            }
+                            val s = if (active) 8 else 6
+                            layoutParams = LinearLayout.LayoutParams(ctx.dp(s), ctx.dp(s))
+                            if (active) {
+                                scaleX = 0.4f; scaleY = 0.4f
+                                animate().scaleX(1f).scaleY(1f).setDuration(450)
+                                    .setInterpolator(
+                                        android.view.animation.OvershootInterpolator(2f)
+                                    ).start()
+                            }
+                        })
+                        addView(TextView(ctx).apply {
+                            text = name; textSize = 11f; gravity = Gravity.CENTER
+                            letterSpacing = 0.03f
+                            typeface = Typeface.create(
+                                if (active) "sans-serif-medium" else "sans-serif",
+                                Typeface.NORMAL
+                            )
+                            setTextColor(
+                                if (active) ctx.color(R.color.accent)
+                                else 0xCCF7F3EA.toInt()
+                            )
+                            layoutParams = LinearLayout.LayoutParams(-1, -2)
+                                .apply { topMargin = ctx.dp(5) }
+                        })
+                        addView(TextView(ctx).apply {
+                            text = hm; textSize = if (active) 14.5f else 13.5f
+                            gravity = Gravity.CENTER
+                            fontFeatureSettings = "tnum"
+                            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                            setTextColor(
+                                if (active) 0xFFFFFFFF.toInt() else 0xE6F7F3EA.toInt()
+                            )
+                            layoutParams = LinearLayout.LayoutParams(-1, -2)
+                                .apply { topMargin = ctx.dp(1) }
+                        })
+                    })
+                }
+            })
+            heroBox.addView(hero)
+
+            // ── Imsakiyah lengkap ────────────────────────────────────────
             detailBox.addView(ctx.sectionHeader("Imsakiyah Hari Ini", day.gregorian))
             val card = ctx.card()
             day.times.forEachIndexed { i, (name, hm) ->
@@ -497,8 +503,7 @@ class HomeFragment : Fragment() {
             }
             detailBox.addView(card)
 
-            // Buka puasa + alarm sahur: hero nyaman, segmen waktu,
-            // progres puasa hari ini, sahur satu baris rapi.
+            // ── Buka puasa + alarm sahur (Ramadhan) ──────────────────────
             val maghrib = day.times.firstOrNull { it.first == "Maghrib" }?.second
             val imsak = day.times.firstOrNull { it.first == "Imsak" }?.second
             if (repo.ramadhanVisible() && (maghrib != null || imsak != null)) {
@@ -507,29 +512,24 @@ class HomeFragment : Fragment() {
                     val p = hm.split(":")
                     return p[0].toInt() * 60 + p[1].toInt()
                 }
-                fun fmtMenit(m: Int) =
-                    "%02d:%02d".format((m / 60) % 24, m % 60)
+                fun fmtMenit(m: Int) = "%02d:%02d".format((m / 60) % 24, m % 60)
                 if (maghrib != null) {
-                    val hero = ctx.heroCard()
-                    hero.addView(ctx.eyebrow(
-                        "Buka Puasa • Maghrib $maghrib").apply {
+                    val buka = ctx.heroCard()
+                    buka.addView(ctx.eyebrow("Buka Puasa • Maghrib $maghrib").apply {
                         gravity = Gravity.CENTER
                     })
-                    // Simple: satu angka besar, tanpa kotak-kotak
                     val countdownBig = TextView(ctx).apply {
-                        text = "00:00:00"; textSize = 56f
+                        text = "00:00:00"; textSize = 52f
                         gravity = Gravity.CENTER
-                        fontFeatureSettings = "tnum"
-                        includeFontPadding = false
+                        fontFeatureSettings = "tnum"; includeFontPadding = false
                         letterSpacing = -0.02f
-                        typeface = Typeface.create(
-                            "sans-serif-light", Typeface.NORMAL)
+                        typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
                         setTextColor(ctx.color(R.color.text))
                         layoutParams = LinearLayout.LayoutParams(-1, -2)
-                            .apply { topMargin = ctx.dp(14) }
+                            .apply { topMargin = ctx.dp(12) }
                     }
-                    hero.addView(countdownBig)
-                    hero.addView(TextView(ctx).apply {
+                    buka.addView(countdownBig)
+                    buka.addView(TextView(ctx).apply {
                         text = "jam : menit : detik lagi"
                         textSize = 12f; gravity = Gravity.CENTER
                         setTextColor(ctx.color(R.color.muted))
@@ -540,68 +540,59 @@ class HomeFragment : Fragment() {
                         textSize = 13.5f; gravity = Gravity.CENTER
                         setTextColor(ctx.color(R.color.muted))
                         layoutParams = LinearLayout.LayoutParams(-1, -2)
-                            .apply { topMargin = ctx.dp(14) }
+                            .apply { topMargin = ctx.dp(12) }
                     }
-                    hero.addView(statusBuka)
+                    buka.addView(statusBuka)
                     val progresPuasa = NoorProgress(ctx, max = 1000).apply {
                         layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(8))
                             .apply { topMargin = ctx.dp(10) }
                     }
-                    hero.addView(progresPuasa)
-                    if (imsak != null) hero.addView(
-                        LinearLayout(ctx).apply {
-                            orientation = LinearLayout.HORIZONTAL
-                            layoutParams = LinearLayout.LayoutParams(-1, -2)
-                                .apply { topMargin = ctx.dp(8) }
-                            addView(TextView(ctx).apply {
-                                text = "Imsak $imsak"; textSize = 12f
-                                fontFeatureSettings = "tnum"
-                                setTextColor(ctx.color(R.color.muted))
-                                layoutParams = LinearLayout.LayoutParams(
-                                    0, -2, 1f)
-                            })
-                            addView(TextView(ctx).apply {
-                                text = "Maghrib $maghrib"; textSize = 12f
-                                fontFeatureSettings = "tnum"
-                                gravity = Gravity.END
-                                setTextColor(ctx.color(R.color.muted))
-                                layoutParams = LinearLayout.LayoutParams(
-                                    0, -2, 1f)
-                            })
+                    buka.addView(progresPuasa)
+                    if (imsak != null) buka.addView(LinearLayout(ctx).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        layoutParams = LinearLayout.LayoutParams(-1, -2)
+                            .apply { topMargin = ctx.dp(8) }
+                        addView(TextView(ctx).apply {
+                            text = "Imsak $imsak"; textSize = 12f
+                            fontFeatureSettings = "tnum"
+                            setTextColor(ctx.color(R.color.muted))
+                            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
                         })
-                    detailBox.addView(hero)
+                        addView(TextView(ctx).apply {
+                            text = "Maghrib $maghrib"; textSize = 12f
+                            fontFeatureSettings = "tnum"; gravity = Gravity.END
+                            setTextColor(ctx.color(R.color.muted))
+                            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+                        })
+                    })
+                    detailBox.addView(buka)
                     lifecycleScope.launch {
                         while (isAdded) {
-                            val now = Calendar.getInstance()
+                            val nowC = Calendar.getInstance()
                             val target = Calendar.getInstance().apply {
-                                set(Calendar.HOUR_OF_DAY,
-                                    maghrib.split(":")[0].toInt())
-                                set(Calendar.MINUTE,
-                                    maghrib.split(":")[1].toInt())
+                                set(Calendar.HOUR_OF_DAY, maghrib.split(":")[0].toInt())
+                                set(Calendar.MINUTE, maghrib.split(":")[1].toInt())
                                 set(Calendar.SECOND, 0)
                             }.timeInMillis
-                            val diff = (target -
-                                System.currentTimeMillis()) / 1000
+                            val diff = (target - System.currentTimeMillis()) / 1000
                             if (diff <= 0) {
                                 countdownBig.text = "00:00:00"
-                                statusBuka.text =
-                                    "Sudah waktu berbuka, selamat berbuka"
+                                statusBuka.text = "Sudah waktu berbuka, selamat berbuka"
                                 progresPuasa.progress = 1000
                                 break
                             }
                             countdownBig.text = "%02d:%02d:%02d".format(
-                                diff / 3600, diff % 3600 / 60, diff % 60)
-                            statusBuka.text =
-                                "Menuju adzan Maghrib, tetap semangat"
+                                diff / 3600, diff % 3600 / 60, diff % 60
+                            )
+                            statusBuka.text = "Menuju adzan Maghrib, tetap semangat"
                             if (imsak != null) {
                                 val mulai = menitDari(imsak) * 60
                                 val selesai = menitDari(maghrib) * 60
-                                val kini = now.get(Calendar.HOUR_OF_DAY) *
-                                    3600 + now.get(Calendar.MINUTE) * 60 +
-                                    now.get(Calendar.SECOND)
+                                val kini = nowC.get(Calendar.HOUR_OF_DAY) * 3600 +
+                                    nowC.get(Calendar.MINUTE) * 60 +
+                                    nowC.get(Calendar.SECOND)
                                 progresPuasa.progress =
-                                    ((kini - mulai) * 1000 /
-                                        maxOf(1, selesai - mulai))
+                                    ((kini - mulai) * 1000 / maxOf(1, selesai - mulai))
                                         .coerceIn(0, 1000)
                             }
                             delay(1000)
@@ -616,10 +607,9 @@ class HomeFragment : Fragment() {
                         gravity = Gravity.CENTER_VERTICAL
                         addView(ImageView(ctx).apply {
                             setImageResource(R.drawable.ic3d3_pagi_petang)
-                            layoutParams = LinearLayout.LayoutParams(
-                                ctx.dp(46), ctx.dp(46)).apply {
-                                rightMargin = ctx.dp(14)
-                            }
+                            scaleType = ImageView.ScaleType.FIT_CENTER
+                            layoutParams = LinearLayout.LayoutParams(ctx.dp(46), ctx.dp(46))
+                                .apply { rightMargin = ctx.dp(14) }
                         })
                         addView(LinearLayout(ctx).apply {
                             orientation = LinearLayout.VERTICAL
@@ -628,21 +618,20 @@ class HomeFragment : Fragment() {
                             addView(TextView(ctx).apply {
                                 text = "Alarm Sahur"; textSize = 16f
                                 typeface = Typeface.create(
-                                    "sans-serif-medium", Typeface.NORMAL)
+                                    "sans-serif-medium", Typeface.NORMAL
+                                )
                                 setTextColor(ctx.color(R.color.text))
                             })
                             addView(TextView(ctx).apply {
                                 text = "Berbunyi ${fmtMenit(alarmMenit)} • " +
                                     "30 menit sebelum imsak $imsak"
-                                textSize = 13f
-                                setLineSpacing(0f, 1.35f)
+                                textSize = 13f; setLineSpacing(0f, 1.35f)
                                 setTextColor(ctx.color(R.color.muted))
-                                layoutParams = LinearLayout.LayoutParams(
-                                    -1, -2).apply { topMargin = ctx.dp(3) }
+                                layoutParams = LinearLayout.LayoutParams(-1, -2)
+                                    .apply { topMargin = ctx.dp(3) }
                             })
                         })
-                        addView(NoorSwitch(ctx,
-                            repo.trackerGet("alarm_sahur")) { v ->
+                        addView(NoorSwitch(ctx, repo.trackerGet("alarm_sahur")) { v ->
                             repo.trackerSet("alarm_sahur", v)
                             SahurAlarm.schedule(ctx, imsak, v)
                         })
@@ -653,7 +642,8 @@ class HomeFragment : Fragment() {
                 }
             }
             detailBox.addView(ctx.tonalButton("Muat ulang jadwal") { refreshAction() })
-            detailBox.addView(ctx.sub("Kemenag RI • 5 waktu"))        }
+            detailBox.addView(ctx.sub("Kemenag RI • 5 waktu"))
+        }
 
         fun showError(e: Exception) {
             heroBox.clear(); detailBox.clear()
@@ -673,31 +663,26 @@ class HomeFragment : Fragment() {
                 }.onSuccess { fresh ->
                     if (!isAdded) return@onSuccess
                     if (fresh != shownDay) {
-                        // Layout tetap: konten lama tidak dikosongkan dulu,
-                        // penggantian hanya saat data baru siap + fade halus.
                         heroBox.alpha = 0.94f; detailBox.alpha = 0.94f
                         renderDay(fresh)
                         heroBox.animate().alpha(1f).setDuration(450).start()
                         detailBox.animate().alpha(1f).setDuration(450).start()
                     }
                 }.onFailure { e ->
-                    if (shownDay == null && isAdded) showError(e as? Exception ?: Exception(e))
-                    // Ada cache tampil: refresh gagal diam-diam, UI tetap.
+                    if (shownDay == null && isAdded)
+                        showError(e as? Exception ?: Exception(e))
                 }
             }
         }
         refreshAction = { refreshInBackground(force = true) }
 
-        // Cache-first: tampil instan dari cache lokal (jadwal, lokasi,
-        // Hijriah), refresh background berkala tanpa loading bar.
+        // Cache-first: tampil instan, refresh background tanpa loading.
         val cached = repo.cachedPrayerDay(lat, lon)
         if (cached != null) {
             renderDay(cached)
-            if (repo.prayerCacheAgeMs(lat, lon) > 6 * 60 * 60 * 1000L) {
+            if (repo.prayerCacheAgeMs(lat, lon) > 6 * 60 * 60 * 1000L)
                 refreshInBackground(force = true)
-            }
         } else {
-            // Pertama kali tanpa cache: skeleton seukuran konten asli.
             detailBox.addView(ctx.skeleton(30).apply {
                 layoutParams = LinearLayout.LayoutParams(ctx.dp(220), ctx.dp(30))
                     .apply { topMargin = ctx.dp(20); bottomMargin = ctx.dp(10) }
@@ -707,6 +692,587 @@ class HomeFragment : Fragment() {
         }
         return view
     }
+}
+
+// ── Komponen kecil beranda ────────────────────────────────────────────────
+
+private fun circleButton(
+    ctx: Context, icon: Int, desc: String, tint: Boolean = false,
+    onClick: () -> Unit
+): FrameLayout = FrameLayout(ctx).apply {
+    setBackgroundResource(R.drawable.bg_circle)
+    isClickable = true; isFocusable = true; pressScale()
+    contentDescription = desc
+    setOnClickListener { onClick() }
+    layoutParams = LinearLayout.LayoutParams(ctx.dp(44), ctx.dp(44))
+    addView(ImageView(ctx).apply {
+        setImageResource(icon)
+        scaleType = ImageView.ScaleType.FIT_CENTER
+        if (tint) setColorFilter(ctx.color(R.color.text))
+        val s = if (tint) 20 else 30
+        layoutParams = FrameLayout.LayoutParams(ctx.dp(s), ctx.dp(s), Gravity.CENTER)
+    })
+}
+
+private fun glassBg(ctx: Context, radiusDp: Int): GradientDrawable =
+    GradientDrawable().apply {
+        shape = GradientDrawable.RECTANGLE
+        cornerRadius = ctx.dp(radiusDp).toFloat()
+        setColor(0x40000000)
+        setStroke(maxOf(1, ctx.dp(1) / 2), 0x33F7F3EA)
+    }
+
+private fun glassPill(ctx: Context): LinearLayout = LinearLayout(ctx).apply {
+    orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+    background = glassBg(ctx, 999)
+    setPadding(ctx.dp(11), ctx.dp(6), ctx.dp(11), ctx.dp(6))
+    layoutParams = LinearLayout.LayoutParams(-2, -2)
+}
+
+private fun heroSkeleton(ctx: Context): View {
+    val card = ctx.card().apply {
+        radius = ctx.dp(28).toFloat()
+        layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(268)).apply {
+            leftMargin = ctx.dp(12); rightMargin = ctx.dp(12); bottomMargin = ctx.dp(2)
+        }
+        setCardBackgroundColor(ctx.color(R.color.emerald_deep))
+        inner.background = null
+        inner.setPadding(ctx.dp(16), ctx.dp(14), ctx.dp(16), ctx.dp(14))
+    }
+    card.addLayer(PatternView(ctx), 0)
+    card.addView(LinearLayout(ctx).apply {
+        orientation = LinearLayout.HORIZONTAL
+        addView(ctx.skeleton(26).apply {
+            layoutParams = LinearLayout.LayoutParams(ctx.dp(120), ctx.dp(26))
+        })
+        addView(View(ctx).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) })
+        addView(ctx.skeleton(26).apply {
+            layoutParams = LinearLayout.LayoutParams(ctx.dp(130), ctx.dp(26))
+        })
+    })
+    card.addView(ctx.skeleton(14).apply {
+        layoutParams = LinearLayout.LayoutParams(ctx.dp(170), ctx.dp(14)).apply {
+            gravity = Gravity.CENTER_HORIZONTAL; topMargin = ctx.dp(22)
+        }
+    })
+    card.addView(ctx.skeleton(56).apply {
+        layoutParams = LinearLayout.LayoutParams(ctx.dp(150), ctx.dp(56)).apply {
+            gravity = Gravity.CENTER_HORIZONTAL; topMargin = ctx.dp(8)
+        }
+    })
+    card.addView(ctx.skeleton(28).apply {
+        layoutParams = LinearLayout.LayoutParams(ctx.dp(200), ctx.dp(28)).apply {
+            gravity = Gravity.CENTER_HORIZONTAL; topMargin = ctx.dp(10)
+        }
+    })
+    card.addView(ctx.skeleton(58).apply {
+        layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(58))
+            .apply { topMargin = ctx.dp(16) }
+    })
+    return card
+}
+
+/** Tiga mini-card tracker: sholat, tilawah, dzikir — data nyata. */
+private fun trackerStrip(ctx: Context, repo: Repository, act: MainActivity): LinearLayout {
+    val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+    val waktu = listOf("Subuh", "Dzuhur", "Ashar", "Maghrib", "Isya")
+    val sholatDone = waktu.count { repo.trackerGet("sholat_${today}_$it") }
+    val ayat = repo.intGet("ayat_hari_ini")
+    val dzikir = repo.intGet("dzikir_count")
+    val dzikirTarget = if (repo.intGet("dzikir_target", 33) == 100) 100 else 33
+
+    fun mini(
+        icon: Int, label: String, value: String, sub: String,
+        progress: Float, onClick: () -> Unit
+    ): LinearLayout = LinearLayout(ctx).apply {
+        orientation = LinearLayout.VERTICAL
+        background = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = ctx.dp(20).toFloat()
+            setColor(ctx.color(R.color.surface))
+            setStroke(maxOf(1, ctx.dp(1) / 2), ctx.color(R.color.hairline))
+        }
+        setPadding(ctx.dp(12), ctx.dp(12), ctx.dp(12), ctx.dp(12))
+        isClickable = true; isFocusable = true; pressScale()
+        contentDescription = label
+        setOnClickListener { onClick() }
+        layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        addView(LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            addView(ImageView(ctx).apply {
+                setImageResource(icon)
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                layoutParams = LinearLayout.LayoutParams(ctx.dp(26), ctx.dp(26))
+                    .apply { rightMargin = ctx.dp(7) }
+            })
+            addView(TextView(ctx).apply {
+                text = label; textSize = 11f; letterSpacing = 0.08f
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                setTextColor(ctx.color(R.color.muted))
+            })
+        })
+        addView(TextView(ctx).apply {
+            text = value; textSize = 20f; fontFeatureSettings = "tnum"
+            includeFontPadding = false
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(ctx.color(R.color.text))
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(9) }
+        })
+        addView(TextView(ctx).apply {
+            text = sub; textSize = 11.5f
+            setTextColor(ctx.color(R.color.muted))
+            maxLines = 1
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(2) }
+        })
+        addView(FrameLayout(ctx).apply {
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = ctx.dp(999).toFloat()
+                setColor(ctx.color(R.color.surface2))
+            }
+            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(5))
+                .apply { topMargin = ctx.dp(10) }
+            addView(View(ctx).apply {
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.RECTANGLE
+                    cornerRadius = ctx.dp(999).toFloat()
+                    setColor(ctx.color(R.color.accent))
+                }
+                layoutParams = FrameLayout.LayoutParams(0, -1)
+                post {
+                    val w = (parent as View).width
+                    layoutParams = FrameLayout.LayoutParams(
+                        (w * progress.coerceIn(0f, 1f)).toInt().coerceAtLeast(
+                            if (progress > 0f) ctx.dp(8) else 0
+                        ), -1
+                    )
+                }
+            })
+        })
+        riseIn()
+    }
+
+    return LinearLayout(ctx).apply {
+        orientation = LinearLayout.HORIZONTAL
+        addView(mini(
+            R.drawable.ic3d2_sholat, "SHOLAT", "$sholatDone/5",
+            if (sholatDone == 5) "Lengkap hari ini" else "Sudah tercatat",
+            sholatDone / 5f
+        ) { act.push(TrackerFragment.newInstance("sholat")) }.apply {
+            (layoutParams as LinearLayout.LayoutParams).rightMargin = ctx.dp(8)
+        })
+        addView(mini(
+            R.drawable.ic3d3_khatam, "TILAWAH", "$ayat",
+            "Ayat • target 10",
+            ayat / 10f
+        ) { act.push(QuranFragment()) }.apply {
+            (layoutParams as LinearLayout.LayoutParams).rightMargin = ctx.dp(8)
+        })
+        addView(mini(
+            R.drawable.ic3d2_dzikir, "DZIKIR", "$dzikir",
+            "Dari target $dzikirTarget",
+            dzikir.toFloat() / dzikirTarget
+        ) { act.push(DzikirFragment()) })
+    }
+}
+
+/** Grid akses cepat: tile netral lembut, ikon 3D tanpa container keras. */
+private fun quickGrid(ctx: Context, features: List<Feature>): LinearLayout =
+    LinearLayout(ctx).apply {
+        orientation = LinearLayout.VERTICAL
+        features.chunked(4).forEach { chunk ->
+            addView(LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(-1, -2)
+                    .apply { bottomMargin = ctx.dp(8) }
+                chunk.forEachIndexed { i, f ->
+                    addView(LinearLayout(ctx).apply {
+                        orientation = LinearLayout.VERTICAL
+                        gravity = Gravity.CENTER_HORIZONTAL
+                        background = GradientDrawable().apply {
+                            shape = GradientDrawable.RECTANGLE
+                            cornerRadius = ctx.dp(20).toFloat()
+                            setColor(ctx.color(R.color.surface))
+                            setStroke(
+                                maxOf(1, ctx.dp(1) / 2), ctx.color(R.color.hairline)
+                            )
+                        }
+                        setPadding(ctx.dp(4), ctx.dp(13), ctx.dp(4), ctx.dp(11))
+                        isClickable = true; isFocusable = true; pressScale()
+                        contentDescription = f.label
+                        setOnClickListener { f.onClick() }
+                        layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply {
+                            if (i < chunk.lastIndex) rightMargin = ctx.dp(8)
+                        }
+                        addView(ImageView(ctx).apply {
+                            setImageResource(f.icon)
+                            scaleType = ImageView.ScaleType.FIT_CENTER
+                            layoutParams = LinearLayout.LayoutParams(ctx.dp(50), ctx.dp(50))
+                        })
+                        addView(TextView(ctx).apply {
+                            text = f.label; textSize = 11.5f; gravity = Gravity.CENTER
+                            maxLines = 1
+                            typeface = Typeface.create(
+                                "sans-serif-medium", Typeface.NORMAL
+                            )
+                            setTextColor(ctx.color(R.color.text))
+                            layoutParams = LinearLayout.LayoutParams(-1, -2)
+                                .apply { topMargin = ctx.dp(7) }
+                        })
+                    })
+                }
+                repeat(4 - chunk.size) {
+                    addView(View(ctx).apply {
+                        layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
+                    })
+                }
+            })
+        }
+        riseIn()
+    }
+
+private fun lanjutBacaCard(ctx: Context, repo: Repository, act: MainActivity): View {
+    val parts = repo.strGet("last_read")?.split(":")
+    val sn = parts?.getOrNull(0)?.toIntOrNull()
+    val sa = parts?.getOrNull(1)?.toIntOrNull()
+    val nama = parts?.getOrNull(2)
+    val card = ctx.card()
+    card.addLayer(PatternView(ctx, alphaScale = 0.55f), 0)
+    card.orientation = LinearLayout.HORIZONTAL
+    card.gravity = Gravity.CENTER_VERTICAL
+    card.isClickable = true; card.pressScale()
+    card.setOnClickListener {
+        if (sn != null && sa != null) act.push(SurahFragment.newInstance(sn, sa))
+        else act.push(QuranFragment())
+    }
+    card.addView(ImageView(ctx).apply {
+        setImageResource(R.drawable.ic3d3_khatam)
+        scaleType = ImageView.ScaleType.FIT_CENTER
+        layoutParams = LinearLayout.LayoutParams(ctx.dp(54), ctx.dp(54))
+            .apply { rightMargin = ctx.dp(13) }
+    })
+    card.addView(LinearLayout(ctx).apply {
+        orientation = LinearLayout.VERTICAL
+        layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        addView(ctx.eyebrow("Lanjut Baca"))
+        addView(TextView(ctx).apply {
+            text = if (sn != null && sa != null)
+                "${nama ?: "Surah $sn"} • ayat $sa"
+            else "Mulai satu ayat saja"
+            textSize = 17f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(ctx.color(R.color.text))
+        })
+        addView(TextView(ctx).apply {
+            text = if (sn != null) "Ketuk untuk melanjutkan tilawah"
+            else "Buka Al-Qur'an dan mulai membaca"
+            textSize = 12.5f; setTextColor(ctx.color(R.color.muted))
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(2) }
+        })
+    })
+    card.addView(FrameLayout(ctx).apply {
+        background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(ctx.color(R.color.accent))
+        }
+        layoutParams = LinearLayout.LayoutParams(ctx.dp(42), ctx.dp(42))
+        addView(ImageView(ctx).apply {
+            setImageResource(R.drawable.ic_lucide_play)
+            setColorFilter(ctx.color(R.color.on_accent))
+            layoutParams = FrameLayout.LayoutParams(ctx.dp(18), ctx.dp(18), Gravity.CENTER)
+        })
+    })
+    return card
+}
+
+private data class AyatPilihan(
+    val arab: String, val arti: String, val ref: String, val surah: Int, val ayat: Int
+)
+
+private val AYAT_HARI_INI = listOf(
+    AyatPilihan(
+        "فَإِنَّ مَعَ الْعُسْرِ يُسْرًا",
+        "Sesungguhnya beserta kesulitan ada kemudahan.",
+        "QS. Asy-Syarh: 5", 94, 5
+    ),
+    AyatPilihan(
+        "فَاذْكُرُونِي أَذْكُرْكُمْ وَاشْكُرُوا لِي وَلَا تَكْفُرُونِ",
+        "Ingatlah Aku, niscaya Aku ingat kepadamu. Bersyukurlah kepada-Ku.",
+        "QS. Al-Baqarah: 152", 2, 152
+    ),
+    AyatPilihan(
+        "أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ",
+        "Ingatlah, hanya dengan mengingat Allah hati menjadi tenteram.",
+        "QS. Ar-Ra'd: 28", 13, 28
+    ),
+    AyatPilihan(
+        "وَقَالَ رَبُّكُمُ ادْعُونِي أَسْتَجِبْ لَكُمْ",
+        "Tuhanmu berfirman: Berdoalah kepada-Ku, niscaya Kukabulkan.",
+        "QS. Ghafir: 60", 40, 60
+    ),
+    AyatPilihan(
+        "وَلَا تَهِنُوا وَلَا تَحْزَنُوا وَأَنتُمُ الْأَعْلَوْنَ إِن كُنتُم مُّؤْمِنِينَ",
+        "Janganlah kamu bersikap lemah dan bersedih hati.",
+        "QS. Ali 'Imran: 139", 3, 139
+    ),
+    AyatPilihan(
+        "لَئِن شَكَرْتُمْ لَأَزِيدَنَّكُمْ",
+        "Jika kamu bersyukur, niscaya Aku tambahkan nikmat kepadamu.",
+        "QS. Ibrahim: 7", 14, 7
+    ),
+    AyatPilihan(
+        "وَمَن يَتَّقِ اللَّهَ يَجْعَل لَّهُ مَخْرَجًا",
+        "Siapa bertakwa kepada Allah, Dia adakan jalan keluar baginya.",
+        "QS. At-Talaq: 2", 65, 2
+    )
+)
+
+private fun ayatHariIniCard(ctx: Context, act: MainActivity): View {
+    val dayOfYear = Calendar.getInstance().get(Calendar.DAY_OF_YEAR)
+    val pick = AYAT_HARI_INI[dayOfYear % AYAT_HARI_INI.size]
+    val card = ctx.card()
+    card.addLayer(PatternView(ctx, alphaScale = 0.7f), 0)
+    card.isClickable = true; card.pressScale()
+    card.setOnClickListener { act.push(SurahFragment.newInstance(pick.surah, pick.ayat)) }
+    card.addView(LinearLayout(ctx).apply {
+        orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+        addView(ctx.eyebrow("Ayat Hari Ini").apply {
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        })
+        addView(TextView(ctx).apply {
+            text = pick.ref; textSize = 12f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(ctx.color(R.color.accent))
+        })
+    })
+    card.addView(ctx.arabText(pick.arab, 27f).apply { gravity = Gravity.CENTER })
+    card.addView(TextView(ctx).apply {
+        text = pick.arti; textSize = 14f; gravity = Gravity.CENTER
+        setLineSpacing(0f, 1.4f)
+        setTextColor(ctx.color(R.color.muted))
+        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(4) }
+    })
+    return card
+}
+
+private fun doaCard(
+    ctx: Context, judul: String, arab: String, arti: String, onClick: () -> Unit
+): View {
+    val card = ctx.card()
+    card.isClickable = true; card.pressScale()
+    card.setOnClickListener { onClick() }
+    card.addView(LinearLayout(ctx).apply {
+        orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+        addView(ImageView(ctx).apply {
+            setImageResource(R.drawable.ic3d2_doa)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            layoutParams = LinearLayout.LayoutParams(ctx.dp(34), ctx.dp(34))
+                .apply { rightMargin = ctx.dp(10) }
+        })
+        addView(LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+            addView(ctx.eyebrow("Doa Hari Ini").apply {
+                layoutParams = LinearLayout.LayoutParams(-1, -2)
+            })
+            addView(TextView(ctx).apply {
+                text = judul; textSize = 15.5f; maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                setTextColor(ctx.color(R.color.text))
+            })
+        })
+        addView(ImageView(ctx).apply {
+            setImageResource(R.drawable.ic_lucide_chevron_right)
+            setColorFilter(ctx.color(R.color.muted))
+            layoutParams = LinearLayout.LayoutParams(ctx.dp(20), ctx.dp(20))
+        })
+    })
+    card.addView(ctx.arabText(arab, 24f).apply {
+        maxLines = 2
+        ellipsize = android.text.TextUtils.TruncateAt.END
+    })
+    card.addView(TextView(ctx).apply {
+        text = arti; textSize = 13.5f; maxLines = 2
+        ellipsize = android.text.TextUtils.TruncateAt.END
+        setLineSpacing(0f, 1.38f)
+        setTextColor(ctx.color(R.color.muted))
+    })
+    return card
+}
+
+private fun nuraCard(ctx: Context, repo: Repository, act: MainActivity): View {
+    val card = ctx.card()
+    card.addLayer(PatternView(ctx, alphaScale = 0.55f), 0)
+    card.isClickable = true; card.pressScale()
+    card.setOnClickListener { act.push(AiChatFragment()) }
+    card.addView(LinearLayout(ctx).apply {
+        orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+        addView(ImageView(ctx).apply {
+            setImageResource(R.drawable.ic3d3_ai)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            layoutParams = LinearLayout.LayoutParams(ctx.dp(54), ctx.dp(54))
+                .apply { rightMargin = ctx.dp(13) }
+        })
+        addView(LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+            addView(ctx.eyebrow("Asisten AI NurQalam"))
+            addView(TextView(ctx).apply {
+                text = "Tanya Nura"; textSize = 18f
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                setTextColor(ctx.color(R.color.text))
+            })
+            addView(TextView(ctx).apply {
+                text = if (my.id.nurqalam.app.data.AiModule.installed(ctx))
+                    "Jawaban berdalil dari konten NurQalam"
+                else "Unduh sekali, lalu tanya berdalil"
+                textSize = 12.5f; setTextColor(ctx.color(R.color.muted))
+                layoutParams = LinearLayout.LayoutParams(-1, -2)
+                    .apply { topMargin = ctx.dp(2) }
+            })
+        })
+        addView(ImageView(ctx).apply {
+            setImageResource(R.drawable.ic_lucide_chevron_right)
+            setColorFilter(ctx.color(R.color.accent))
+            layoutParams = LinearLayout.LayoutParams(ctx.dp(22), ctx.dp(22))
+        })
+    })
+    card.addView(LinearLayout(ctx).apply {
+        orientation = LinearLayout.HORIZONTAL
+        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(13) }
+        listOf("Dalil sabar", "Doa pagi", "Arti ayat").forEachIndexed { i, s ->
+            addView(TextView(ctx).apply {
+                text = s; textSize = 12.5f
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                setTextColor(ctx.color(R.color.text))
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.RECTANGLE
+                    cornerRadius = ctx.dp(999).toFloat()
+                    setColor(ctx.color(R.color.surface2))
+                    setStroke(maxOf(1, ctx.dp(1) / 2), ctx.color(R.color.hairline))
+                }
+                setPadding(ctx.dp(13), ctx.dp(7), ctx.dp(13), ctx.dp(7))
+                layoutParams = LinearLayout.LayoutParams(-2, -2).apply {
+                    if (i < 2) rightMargin = ctx.dp(8)
+                }
+            })
+        }
+    })
+    return card
+}
+
+// ── Visual hero ───────────────────────────────────────────────────────────
+
+/** Gambar gurun dipotong dari bawah: dunes selalu terlihat, bukan langit kosong. */
+private class BottomCropImageView(ctx: Context) : ImageView(ctx) {
+    init { scaleType = ScaleType.MATRIX }
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        super.onLayout(changed, l, t, r, b)
+        val d = drawable ?: return
+        if (width == 0 || d.intrinsicWidth <= 0) return
+        val scale = maxOf(
+            width.toFloat() / d.intrinsicWidth,
+            height.toFloat() / d.intrinsicHeight
+        )
+        val dx = (width - d.intrinsicWidth * scale) / 2f
+        // Jangkar bawah 82%: horizon + dunes masuk frame, langit secukupnya.
+        val dy = height - d.intrinsicHeight * scale * 0.96f
+        imageMatrix = android.graphics.Matrix().apply {
+            setScale(scale, scale)
+            postTranslate(dx, dy.coerceAtMost(0f))
+        }
+    }
+    override fun setImageResource(resId: Int) {
+        super.setImageResource(resId)
+        post { requestLayout() }
+    }
+}
+
+/** Pattern geometri Islami halus: kisi belah ketupat + bintang delapan. */
+private class PatternView(ctx: Context, private val alphaScale: Float = 1f) : View(ctx) {
+    private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = ctx.dp(1).toFloat() * 0.8f
+        color = ctx.color(R.color.accent)
+    }
+    private val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+        color = ctx.color(R.color.accent)
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val step = context.dp(54).toFloat()
+        val r = step * 0.30f
+        stroke.alpha = (26 * alphaScale).toInt()
+        dot.alpha = (34 * alphaScale).toInt()
+        var row = 0
+        var y = -step / 2
+        while (y < height + step) {
+            var x = if (row % 2 == 0) -step / 2 else 0f
+            while (x < width + step) {
+                // Bintang delapan tipis
+                val path = Path()
+                for (i in 0 until 16) {
+                    val rr = if (i % 2 == 0) r else r * 0.72f
+                    val a = Math.PI * i / 8 - Math.PI / 2
+                    val px = x + (rr * cos(a)).toFloat()
+                    val py = y + (rr * sin(a)).toFloat()
+                    if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
+                }
+                path.close()
+                canvas.drawPath(path, stroke)
+                canvas.drawCircle(x, y, context.dp(1).toFloat() * 1.1f, dot)
+                x += step
+            }
+            y += step * 0.86f
+            row++
+        }
+    }
+}
+
+/** Fase bulan dari tanggal Hijriah: sabit membesar lalu mengecil. */
+private class MoonPhaseView(ctx: Context, private val hijriDay: Int) : View(ctx) {
+    private val light = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL; color = 0xFFF2DFA7.toInt()
+    }
+    private val dark = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL; color = 0x59000000
+    }
+    private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = ctx.dp(1).toFloat() * 0.8f
+        color = 0x66F7F3EA
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val cx = width / 2f; val cy = height / 2f
+        val r = minOf(cx, cy) - ring.strokeWidth
+        canvas.drawCircle(cx, cy, r, dark)
+        // Fraksi terang: hari 1 sabit tipis, 15 purnama, 29 sabit akhir.
+        val frac = (1 - cos(2 * Math.PI * (hijriDay.coerceIn(1, 30) - 1) / 29.5)) / 2
+        canvas.save()
+        val clip = Path().apply { addCircle(cx, cy, r, Path.Direction.CW) }
+        canvas.clipPath(clip)
+        val terminator = (1 - 2 * frac).toFloat() * r
+        val rect = RectF(cx - r, cy - r, cx + r, cy + r)
+        if (hijriDay <= 15) {
+            canvas.drawArc(rect, -90f, 180f, true, light)
+            val oval = RectF(cx - kotlin.math.abs(terminator), cy - r,
+                cx + kotlin.math.abs(terminator), cy + r)
+            canvas.drawOval(oval, if (frac < 0.5) dark else light)
+        } else {
+            canvas.drawArc(rect, 90f, 180f, true, light)
+            val oval = RectF(cx - kotlin.math.abs(terminator), cy - r,
+                cx + kotlin.math.abs(terminator), cy + r)
+            canvas.drawOval(oval, if (frac < 0.5) dark else light)
+        }
+        canvas.restore()
+        canvas.drawCircle(cx, cy, r, ring)
+    }
+}
 
 private data class HeroPhase(
     val fromRes: Int, val toRes: Int, val fraction: Float,
@@ -714,9 +1280,8 @@ private data class HeroPhase(
 )
 
 /**
- * Fase hero mengikuti jadwal sholat hari ini: anchor subuh, pagi,
- * siang, ashar, maghrib, isya. Di antara anchor, gambar crossfade
- * dan tint berubah bertahap (smoothstep), tidak lompat mendadak.
+ * Fase hero mengikuti jadwal sholat: subuh, pagi, siang, ashar,
+ * maghrib, isya. Crossfade + tint smoothstep, tidak lompat mendadak.
  */
 private fun heroPhase(day: PrayerDay): HeroPhase {
     fun min(name: String, fallback: Int): Int =
@@ -736,8 +1301,10 @@ private fun heroPhase(day: PrayerDay): HeroPhase {
         maghrib to R.drawable.hero_maghrib,
         (isya + 30) to R.drawable.hero_isya
     )
-    val tints = listOf(0x2E3B2A5E, 0x140E4A3A, 0x0A0E4A3A,
-        0x1F7A4A12, 0x336B2410, 0x2E06121F)
+    val tints = listOf(
+        0x2E3B2A5E, 0x140E4A3A, 0x0A0E4A3A,
+        0x1F7A4A12, 0x336B2410, 0x2E06121F
+    )
     val now = Calendar.getInstance()
     val nowMin = now.get(Calendar.HOUR_OF_DAY) * 60f +
         now.get(Calendar.MINUTE) + now.get(Calendar.SECOND) / 60f
@@ -758,7 +1325,7 @@ private fun heroPhase(day: PrayerDay): HeroPhase {
     }
     val cur = if (nowMin >= start) nowMin else nowMin + 24 * 60
     val raw = ((cur - start) / maxOf(1, end - start)).coerceIn(0f, 1f)
-    val fraction = raw * raw * (3f - 2f * raw) // smoothstep
+    val fraction = raw * raw * (3f - 2f * raw)
     fun lerpColor(a: Int, b: Int, f: Float): Int {
         fun ch(shift: Int): Int {
             val av = (a shr shift) and 0xFF; val bv = (b shr shift) and 0xFF
@@ -766,62 +1333,114 @@ private fun heroPhase(day: PrayerDay): HeroPhase {
         }
         return (ch(24) shl 24) or (ch(16) shl 16) or (ch(8) shl 8) or ch(0)
     }
-    val sunProgress = ((nowMin - syuruq) / maxOf(1, maghrib - syuruq))
-        .coerceIn(0f, 1f)
+    val sunProgress = ((nowMin - syuruq) / maxOf(1, maghrib - syuruq)).coerceIn(0f, 1f)
     val nightAlpha = when {
         nowMin >= isya || nowMin < subuh -> 1f
         nowMin >= maghrib -> (nowMin - maghrib) / maxOf(1, isya - maghrib)
         nowMin < syuruq -> 1f - (nowMin - subuh) / maxOf(1, syuruq - subuh)
         else -> 0f
     }.coerceIn(0f, 1f)
-    return HeroPhase(from.second, to.second, fraction,
-        lerpColor(fromTint, toTint, fraction), sunProgress, nightAlpha)
+    return HeroPhase(
+        from.second, to.second, fraction,
+        lerpColor(fromTint, toTint, fraction), sunProgress, nightAlpha
+    )
 }
 
-/** Matahari/bulan bergerak pelan melintasi hero + bintang saat malam. */
-private class HeroCelestialView(context: android.content.Context) : View(context) {
-    private val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
-    private var sunProgress = 0.5f
-    private var nightAlpha = 0f
+/**
+ * Arc perjalanan matahari/bulan melintasi hero: garis putus-putus halus,
+ * titik lima waktu sholat di sepanjang arc, penanda posisi sekarang
+ * (matahari emas siang hari, sabit malam hari), bintang saat malam.
+ */
+private class PrayerArcView(ctx: Context) : View(ctx) {
+    private val arcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = ctx.dp(1).toFloat() * 1.1f
+        color = 0x59F7F3EA
+        pathEffect = android.graphics.DashPathEffect(
+            floatArrayOf(ctx.dp(4).toFloat(), ctx.dp(5).toFloat()), 0f
+        )
+    }
+    private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private var day: PrayerDay? = null
+    private var phase: HeroPhase? = null
 
-    fun update(sun: Float, night: Float) {
-        sunProgress = sun; nightAlpha = night; invalidate()
+    fun update(day: PrayerDay, phase: HeroPhase) {
+        this.day = day; this.phase = phase; invalidate()
     }
 
-    override fun onDraw(canvas: android.graphics.Canvas) {
+    override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
+        val day = day ?: return
+        val phase = phase ?: return
         val w = width.toFloat(); val h = height.toFloat()
-        if (nightAlpha > 0.03f) {
-            paint.style = android.graphics.Paint.Style.FILL
-            for (i in 0 until 46) {
+        fun min(name: String, fallback: Int): Int =
+            day.times.firstOrNull { it.first == name }?.second
+                ?.split(":")?.let { it[0].toInt() * 60 + it[1].toInt() } ?: fallback
+        val subuh = min("Subuh", 270)
+        val isya = min("Isya", 1170)
+        val now = Calendar.getInstance()
+        val nowMin = now.get(Calendar.HOUR_OF_DAY) * 60f + now.get(Calendar.MINUTE)
+
+        // Bintang halus saat malam
+        if (phase.nightAlpha > 0.05f) {
+            fill.color = 0xFFF7F3EA.toInt()
+            for (i in 0 until 42) {
                 val x = ((i * 173) % 1000) / 1000f * w
-                val y = ((i * 97) % 430) / 1000f * h
-                paint.color = android.graphics.Color.argb(
-                    (170 * nightAlpha).toInt(), 247, 243, 234)
-                canvas.drawCircle(x, y, if (i % 6 == 0) 2f else 1.1f, paint)
+                val y = ((i * 97) % 380) / 1000f * h
+                fill.alpha = (150 * phase.nightAlpha).toInt()
+                canvas.drawCircle(x, y, if (i % 6 == 0) 2f else 1.1f, fill)
             }
-            // Bulan sabit bergerak dari kanan ke kiri sepanjang malam.
-            val mx = w * (0.86f - 0.55f * sunProgress)
-            val my = h * 0.16f
-            paint.color = android.graphics.Color.argb(
-                (235 * nightAlpha).toInt(), 247, 230, 184)
-            canvas.drawCircle(mx, my, w * 0.026f, paint)
-            paint.color = android.graphics.Color.argb(
-                (200 * nightAlpha).toInt(), 10, 24, 38)
-            canvas.drawCircle(mx + w * 0.014f, my - h * 0.012f, w * 0.022f, paint)
         }
-        if (nightAlpha < 0.97f) {
-            // Matahari: busur timur -> barat mengikuti Syuruq..Maghrib.
-            val sx = w * (0.10f + 0.80f * sunProgress)
-            val sy = h * (0.34f - 0.22f *
-                kotlin.math.sin(sunProgress * Math.PI).toFloat())
-            val alpha = ((1f - nightAlpha) * 255).toInt()
-            paint.style = android.graphics.Paint.Style.FILL
-            paint.color = android.graphics.Color.argb(alpha / 4, 255, 196, 86)
-            canvas.drawCircle(sx, sy, w * 0.055f, paint)
-            paint.color = android.graphics.Color.argb(alpha, 255, 220, 140)
-            canvas.drawCircle(sx, sy, w * 0.020f, paint)
+
+        // Arc: elips lebar di sepertiga atas hero
+        val cx = w / 2f
+        val cy = h * 0.62f
+        val rx = w * 0.46f
+        val ry = h * 0.52f
+        val rect = RectF(cx - rx, cy - ry, cx + rx, cy + ry)
+        canvas.drawArc(rect, 180f, 180f, false, arcPaint)
+
+        fun pointAt(frac: Float): Pair<Float, Float> {
+            val a = Math.PI * (1 - frac.coerceIn(0f, 1f))
+            return (cx + rx * cos(a)).toFloat() to (cy - ry * sin(a)).toFloat()
+        }
+        fun fracOf(minute: Int): Float =
+            (minute - subuh).toFloat() / maxOf(1, isya - subuh)
+
+        // Titik lima waktu sholat
+        listOf("Subuh", "Dzuhur", "Ashar", "Maghrib", "Isya").forEach { name ->
+            val m = min(name, subuh)
+            val (x, y) = pointAt(fracOf(m))
+            val lewat = m <= nowMin
+            fill.color = if (lewat) 0xFFD6B25E.toInt() else 0x99F7F3EA.toInt()
+            fill.alpha = 255
+            canvas.drawCircle(x, y, context.dp(3).toFloat(), fill)
+            fill.color = 0x40000000
+            canvas.drawCircle(x, y, context.dp(3).toFloat() + 1.5f, Paint(
+                Paint.ANTI_ALIAS_FLAG
+            ).apply {
+                style = Paint.Style.STROKE; strokeWidth = 1.5f
+                color = 0x40000000
+            })
+        }
+
+        // Penanda sekarang: matahari / sabit di posisi arc
+        val (mx, my) = pointAt(fracOf(nowMin.toInt()))
+        if (phase.nightAlpha > 0.55f) {
+            fill.color = 0xFFF2DFA7.toInt(); fill.alpha = 255
+            canvas.drawCircle(mx, my, context.dp(7).toFloat(), fill)
+            fill.color = 0xCC0A1426.toInt()
+            canvas.drawCircle(
+                mx + context.dp(4).toFloat(), my - context.dp(3).toFloat(),
+                context.dp(6).toFloat(), fill
+            )
+        } else {
+            fill.color = 0xFFFFC456.toInt(); fill.alpha = 70
+            canvas.drawCircle(mx, my, context.dp(13).toFloat(), fill)
+            fill.color = 0xFFFFD98A.toInt(); fill.alpha = 255
+            canvas.drawCircle(mx, my, context.dp(7).toFloat(), fill)
+            fill.color = 0xFFFFF3D6.toInt()
+            canvas.drawCircle(mx, my, context.dp(4).toFloat() * 0.9f, fill)
         }
     }
-}
 }
