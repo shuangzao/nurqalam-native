@@ -307,8 +307,12 @@ class HomeFragment : Fragment() {
                 if (next != null)
                     "SHOLAT BERIKUTNYA • ${next.first.uppercase()}"
                 else "JADWAL HARI INI SELESAI"
-            hero.findViewById<TextView>(R.id.home_hero_time).text =
-                next?.second ?: "—"
+            // Jadwal selesai: sembunyikan jam besar. Teks "—" pada 52sp
+            // terlihat seperti garis putih melayang di tengah hero.
+            hero.findViewById<TextView>(R.id.home_hero_time).apply {
+                if (next != null) text = next.second
+                else visibility = View.GONE
+            }
             val countdown = hero.findViewById<TextView>(
                 R.id.home_hero_countdown)
             if (next != null) viewLifecycleOwner.lifecycleScope.launch {
@@ -773,6 +777,17 @@ class HomeBottomCropImageView : ImageView {
 
     init { scaleType = ScaleType.MATRIX }
 
+    // Scene hanya latar: ukuran intrinsik gambar (1080x760 nodpi) tidak
+    // boleh menentukan tinggi kartu. Tanpa ini kartu memanjang mengikuti
+    // gambar, arc ketarik vertikal, dan ada ruang kosong besar di bawah
+    // timeline. Tinggi kartu murni dari konten teks.
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        setMeasuredDimension(
+            resolveSize(0, widthMeasureSpec),
+            resolveSize(0, heightMeasureSpec)
+        )
+    }
+
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
         super.onLayout(changed, l, t, r, b)
         val d = drawable ?: return
@@ -1225,11 +1240,14 @@ class HomePrayerArcView : View {
             }
         }
 
-        // Arc elips lebar di area langit hero, di bawah layer teks.
+        // Arc di area langit hero, di bawah layer teks. Ujung arc diberi
+        // inset 30dp dari tepi kartu agar titik Subuh/Isya + halo penanda
+        // tidak kepotong tepi, dan garis ujung berhenti di atas timeline
+        // (bukan menembus/menghilang di balik glass timeline).
         val cx = w / 2f
-        val cy = h * 0.62f
-        val rx = w * 0.43f
-        val ry = h * 0.42f
+        val cy = h - context.dp(98).toFloat()
+        val rx = (w / 2f - context.dp(30)).coerceAtLeast(context.dp(60).toFloat())
+        val ry = (cy - context.dp(60)).coerceAtLeast(context.dp(40).toFloat())
         val rect = RectF(cx - rx, cy - ry, cx + rx, cy + ry)
         canvas.drawArc(rect, 180f, 180f, false, glowPaint)
         canvas.drawArc(rect, 180f, 180f, false, midPaint)
@@ -1269,19 +1287,19 @@ class HomePrayerArcView : View {
         }
         val (mx, my) = pointAt(markerFrac)
         if (phase.nightAlpha > 0.55f) {
-            fill.color = 0xFFF2DFA7.toInt(); fill.alpha = 120
-            canvas.drawCircle(mx, my, context.dp(13).toFloat(), fill)
+            fill.color = 0xFFF2DFA7.toInt(); fill.alpha = 110
+            canvas.drawCircle(mx, my, context.dp(10).toFloat(), fill)
             fill.alpha = 255
-            canvas.drawCircle(mx, my, context.dp(7).toFloat(), fill)
+            canvas.drawCircle(mx, my, context.dp(6).toFloat(), fill)
             fill.color = 0xCC0A1426.toInt()
             canvas.drawCircle(
-                mx + context.dp(4).toFloat(), my - context.dp(3).toFloat(),
-                context.dp(6).toFloat(), fill)
+                mx + context.dp(3).toFloat(), my - context.dp(2).toFloat(),
+                context.dp(5).toFloat(), fill)
         } else {
-            fill.color = 0xFFFFC456.toInt(); fill.alpha = 120
-            canvas.drawCircle(mx, my, context.dp(14).toFloat(), fill)
+            fill.color = 0xFFFFC456.toInt(); fill.alpha = 110
+            canvas.drawCircle(mx, my, context.dp(11).toFloat(), fill)
             fill.alpha = 170
-            canvas.drawCircle(mx, my, context.dp(8).toFloat(), fill)
+            canvas.drawCircle(mx, my, context.dp(7).toFloat(), fill)
             fill.color = 0xFFFFD98A.toInt(); fill.alpha = 255
             canvas.drawCircle(mx, my, context.dp(5).toFloat(), fill)
             fill.color = 0xFFFFF3D6.toInt()
