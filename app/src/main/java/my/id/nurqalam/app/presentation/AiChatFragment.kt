@@ -47,6 +47,10 @@ class AiChatFragment : Fragment() {
     private lateinit var repo: Repository
     private var sending = false
     private var typingJob: Job? = null
+    private var lastSendQuestion = ""
+    private var lastSendAt = 0L
+    private var statusView: TextView? = null
+    private var statusDot: View? = null
 
     // Riwayat untuk konteks AI (role to text), tanpa blok konteks harness.
     private val history = mutableListOf<Pair<String, String>>()
@@ -168,7 +172,7 @@ class AiChatFragment : Fragment() {
                     if (isAdded) rebuild()
                 } catch (e: Exception) {
                     btn.isEnabled = true
-                    status.failure("Gagal: ${e.message ?: "koneksi terputus"}. Coba lagi.")
+                    status.failure(AiModule.humanError(e, isOnline()))
                 }
             }
         }
@@ -225,9 +229,12 @@ class AiChatFragment : Fragment() {
                 addView(View(ctx).apply {
                     background = ctx.noorBg(R.color.green, 999)
                     layoutParams = LinearLayout.LayoutParams(ctx.dp(7), ctx.dp(7))
+                    statusDot = this
                 })
                 addView(TextView(ctx).apply {
-                    text = "Asisten AI NurQalam • siap membantu"
+                    text = if (isOnline()) "Asisten AI NurQalam • siap membantu"
+                    else "Offline • sambungkan internet"
+                    statusView = this
                     textSize = 12f; setTextColor(ctx.color(R.color.muted))
                     maxLines = 1
                     ellipsize = android.text.TextUtils.TruncateAt.END
@@ -654,7 +661,7 @@ class AiChatFragment : Fragment() {
             }
             iconBtn(R.drawable.ic_lucide_rotate_ccw, "Buat ulang") {
                 val q = history.lastOrNull { it.first == "user" }?.second
-                if (q != null && !sending) send(q)
+                if (q != null && !sending) send(q, reuseUserBubble = true, bypassCache = true)
             }
             iconBtn(R.drawable.ic_lucide_ellipsis, "Lainnya") {
                 NoorSheet(ctx, "Jawaban AI", null)
@@ -896,16 +903,43 @@ class AiChatFragment : Fragment() {
         }
     }
 
+    private fun isOnline(): Boolean {
+        val ctx = context ?: return false
+        val cm = ctx.getSystemService(android.content.Context.CONNECTIVITY_SERVICE)
+            as? android.net.ConnectivityManager ?: return true
+        val network = cm.activeNetwork ?: return false
+        val caps = cm.getNetworkCapabilities(network) ?: return false
+        return caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)
+    }
+
+    private fun setChatStatus(text: String, online: Boolean = true) {
+        statusView?.text = text
+        val ctx = context ?: return
+        statusDot?.background = ctx.noorBg(
+            if (online) R.color.green else R.color.danger, 999)
+    }
+
     // ── Kirim: harness lokal → Worker → kartu/tombol ────────────────────
-    private fun send(prefill: String? = null) {
+    private fun send(
+        prefill: String? = null,
+        reuseUserBubble: Boolean = false,
+        bypassCache: Boolean = false
+    ) {
         if (sending) return
         val ctx = requireContext()
         val question = (prefill ?: input.text.toString()).trim()
         if (question.isBlank()) return
-        input.setText("")
-        emptyBox.visibility = View.GONE
-        sugBar?.visibility = View.VISIBLE
-        addUserBubble(question)
+        val now = android.os.SystemClock.elapsedRealtime()
+        // Debounce ketuk dobel (kirim/saran/kartu awal) untuk pertanyaan sama.
+        if (!reuseUserBubble && question == lastSendQuestion &&
+            now - lastSendAt < 1500) return
+        lastSendQuestion = question; lastSendAt = now
+        if (!reuseUserBubble) {
+            input.setText("")
+            emptyBox.visibility = View.GONE
+            sugBar?.visibility = View.VISIBLE
+            addUserBubble(question)
+        }
         // Perintah "buka kiblat" dsb: fitur langsung terbuka otomatis
         val cmd = Regex(
             "^(tolong\\s+)?(buka|bukakan|masuk|tampilkan|pergi ke)\\s+" +
@@ -921,20 +955,26 @@ class AiChatFragment : Fragment() {
                 "tracker sholat", "sholat" -> "sholat"
                 else -> w
             }
-            history += "user" to question
-            saved += JSONObject().put("role", "user").put("text", question)
-            AiModule.saveHistory(ctx, saved)
+            if (!reuseUserBubble) {
+                history += "user" to question
+                saved += JSONObject().put("role", "user").put("text", question)
+                AiModule.saveHistory(ctx, saved)
+            }
             scrollToBottom(false)
             openAction(key)
             return
         }
-        history += "user" to question
-        saved += JSONObject().put("role", "user").put("text", question)
-        AiModule.saveHistory(ctx, saved)
+        if (!reuseUserBubble) {
+            history += "user" to question
+            saved += JSONObject().put("role", "user").put("text", question)
+            AiModule.saveHistory(ctx, saved)
+        }
         scrollToBottom()
 
         sending = true
+        sendBtn.isEnabled = false
         sendBtn.alpha = 0.45f
+        setChatStatus("Nura sedang menjawab…", isOnline())
         val typing = addTyping()
         scrollToBottom()
 
@@ -963,15 +1003,21 @@ class AiChatFragment : Fragment() {
                     append(found.contextBlock.take(1400)); append("\n")
                     append("PERTANYAAN: "); append(question.take(500))
                 }.take(2600)
-                val messages = history.dropLast(1).takeLast(4)
+                val lastUserIndex = history.indexOfLast {
+                    it.first == "user" && it.second == question
+                }
+                val contextHistory = if (lastUserIndex >= 0)
+                    history.take(lastUserIndex) else history.dropLast(1)
+                val messages = contextHistory.takeLast(4)
                     .map { (r, t) -> r to t.take(700) } + ("user" to finalUser)
                 // 3) Worker proxy (token hanya di secret Worker)
                 val replyKey = (cacheKey + "|" +
                     sp.getString("gaya", "Ringkas") + "|" +
                     sp.getString("bahasa", "Indonesia") + "|" +
-                    (history.dropLast(1).lastOrNull()?.second?.hashCode() ?: 0))
+                    (contextHistory.lastOrNull()?.second?.hashCode() ?: 0))
                     .hashCode().toString()
-                val raw = AiModule.cachedReply(ctx, replyKey)
+                val raw = (if (bypassCache) null
+                    else AiModule.cachedReply(ctx, replyKey))
                     ?: withContext(Dispatchers.IO) { AiModule.chat(ctx, messages) }
                         .also { AiModule.cacheReply(ctx, replyKey, it) }
                 val parsed = AiHarness.parseReply(raw)
@@ -1013,6 +1059,7 @@ class AiChatFragment : Fragment() {
                 saved += o
                 AiModule.saveHistory(ctx, saved)
                 addAiBubble(o)
+                setChatStatus("Asisten AI NurQalam • siap membantu", true)
                 updateSuggestions(followUps)
                 if (aiPrefs().getString("suara", "Mati") == "Nyala") {
                     if (tts == null) tts = android.speech.tts.TextToSpeech(ctx) { st ->
@@ -1028,11 +1075,18 @@ class AiChatFragment : Fragment() {
             } catch (e: Exception) {
                 if (!isAdded) return@launch
                 messagesBox.removeView(typing)
-                addError(e.message ?: "Koneksi bermasalah. Coba lagi.", question)
+                val online = isOnline()
+                setChatStatus(
+                    if (online) "Koneksi bermasalah • coba lagi"
+                    else "Offline • sambungkan internet", online)
+                addError(AiModule.humanError(e, online), question)
                 scrollToBottom()
             } finally {
                 sending = false
-                if (::sendBtn.isInitialized) sendBtn.alpha = 1f
+                if (::sendBtn.isInitialized) {
+                    sendBtn.isEnabled = true
+                    sendBtn.alpha = 1f
+                }
             }
         }
     }
@@ -1107,17 +1161,23 @@ class AiChatFragment : Fragment() {
         wrap.addView(TextView(ctx).apply {
             text = message; textSize = 14.5f
             setLineSpacing(0f, 1.38f)
-            setTextColor(ctx.color(R.color.danger))
-        })
-        wrap.addView(pillBtn("Coba Lagi", gold = true) {
-            messagesBox.flipRemove(wrap)
-            // buang pertanyaan terakhir dari riwayat agar tidak dobel
-            if (history.lastOrNull()?.first == "user") {
-                history.removeAt(history.lastIndex)
-                if (saved.isNotEmpty()) saved.removeAt(saved.lastIndex)
+            setTextColor(ctx.color(R.color.text))
+            background = ctx.noorBg(R.color.surface, 18, R.color.hairline)
+            setPadding(ctx.dp(14), ctx.dp(12), ctx.dp(14), ctx.dp(12))
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                topMargin = ctx.dp(8)
             }
-            send(question)
-        }.apply {
+        })
+        lateinit var retryBtn: TextView
+        retryBtn = pillBtn("Coba Lagi", gold = true) {
+            if (sending) return@pillBtn
+            retryBtn.isEnabled = false
+            retryBtn.alpha = 0.45f
+            messagesBox.flipRemove(wrap)
+            // Bubble + riwayat user yang sama dipakai lagi, tidak dobel.
+            send(question, reuseUserBubble = true)
+        }
+        wrap.addView(retryBtn.apply {
             layoutParams = LinearLayout.LayoutParams(-2, -2).apply {
                 topMargin = ctx.dp(10)
             }
