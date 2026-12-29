@@ -202,8 +202,23 @@ fun Context.pageHeader(eyebrowText: String, titleText: String, subText: String? 
         addView(LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-            addView(eyebrow(eyebrowText))
-            addView(title(titleText, 32f).apply {
+            addView(LinearLayout(context).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6) }
+                addView(eyebrow(eyebrowText).apply {
+                    layoutParams = LinearLayout.LayoutParams(-2, -2)
+                })
+                addView(View(context).apply {
+                    background = android.graphics.drawable.GradientDrawable(
+                        android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                        intArrayOf(0x99E8C476.toInt(), 0x00000000))
+                    layoutParams = LinearLayout.LayoutParams(dp(56), maxOf(1, dp(1))).apply {
+                        leftMargin = dp(10)
+                    }
+                })
+            })
+            addView(title(titleText, 34f).apply {
+                typeface = Typeface.create("serif", Typeface.BOLD)
                 maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END
                 layoutParams = LinearLayout.LayoutParams(-1, -2)
             })
@@ -220,10 +235,104 @@ fun Context.pageHeader(eyebrowText: String, titleText: String, subText: String? 
         riseIn()
     }
 
+
+// ── Scene header: foto realistis di belakang judul, gradient blend ─────
+// menyatu ke bg (fade mask bawah + gelap kiri), eyebrow emas + garis,
+// judul besar, sub — pola referensi Kompas/Qur'an/Ramadhan.
+fun Context.sceneHeader(
+    sceneRes: Int, eyebrowText: String, titleText: String, subText: String?,
+    serifTitle: Boolean = true, pillText: String? = null,
+    bleedDp: Int = 12, topBleedDp: Int = 14, heightDp: Int = 296,
+    topBar: View? = null
+): FrameLayout = FrameLayout(this).apply {
+    layoutParams = LinearLayout.LayoutParams(-1, dp(heightDp)).apply {
+        leftMargin = -dp(bleedDp); rightMargin = -dp(bleedDp)
+        topMargin = -dp(topBleedDp); bottomMargin = dp(6)
+    }
+    addView(ImageView(context).apply {
+        setImageResource(sceneRes); scaleType = ImageView.ScaleType.CENTER_CROP
+        layoutParams = FrameLayout.LayoutParams(-1, -1)
+    })
+    // Gradient blend vertikal: scene memudar menyatu ke bg di bawah.
+    addView(View(context).apply {
+        background = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(0x5904120D, 0x0004120D, 0x8004120D.toInt(), 0xFF04120D.toInt())
+        ).apply { setGradientCenter(0.5f, 0.72f) }
+        layoutParams = FrameLayout.LayoutParams(-1, -1)
+    })
+    // Gelap kiri agar judul terbaca, kanan scene tetap bercahaya.
+    addView(View(context).apply {
+        background = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+            intArrayOf(0xB304120D.toInt(), 0x3304120D, 0x0004120D)
+        )
+        layoutParams = FrameLayout.LayoutParams(-1, -1)
+    })
+    addView(LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(18), dp(16), dp(18), dp(10))
+        layoutParams = FrameLayout.LayoutParams(-1, -1)
+        if (topBar != null) addView(topBar)
+        addView(View(context).apply {
+            layoutParams = LinearLayout.LayoutParams(-1, 0, 1f)
+        })
+        addView(LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            addView(RosetteView(context).apply {
+                layoutParams = LinearLayout.LayoutParams(dp(18), dp(18)).apply {
+                    rightMargin = dp(8)
+                }
+            })
+            addView(TextView(context).apply {
+                text = eyebrowText.uppercase(); textSize = 11.5f
+                letterSpacing = 0.20f
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                setTextColor(color(R.color.accent))
+                setShadowLayer(6f, 0f, 1f, 0xCC000000.toInt())
+            })
+            addView(View(context).apply {
+                background = android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                    intArrayOf(0xCCE8C476.toInt(), 0x00000000))
+                layoutParams = LinearLayout.LayoutParams(dp(64), maxOf(1, dp(1))).apply {
+                    leftMargin = dp(12)
+                }
+            })
+        })
+        addView(TextView(context).apply {
+            text = titleText; textSize = 40f; letterSpacing = -0.01f
+            maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+            typeface = if (serifTitle) Typeface.create("serif", Typeface.BOLD)
+                else Typeface.create("sans-serif-medium", Typeface.BOLD)
+            setTextColor(color(R.color.text))
+            setShadowLayer(10f, 0f, 2f, 0xCC000000.toInt())
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) }
+        })
+        if (subText != null) addView(TextView(context).apply {
+            text = subText; textSize = 14f; setLineSpacing(0f, 1.35f)
+            setTextColor(0xFFE8EFE9.toInt())
+            setShadowLayer(8f, 0f, 1f, 0xCC000000.toInt())
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                topMargin = dp(5); rightMargin = dp(96)
+            }
+        })
+        if (pillText != null) addView(TextView(context).apply {
+            text = pillText; textSize = 12f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(color(R.color.accent))
+            setBackgroundResource(R.drawable.bg_chip_pill)
+            setPadding(dp(12), dp(5), dp(12), dp(5))
+            layoutParams = LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(10) }
+        })
+    })
+    riseIn()
+}
+
 // Circular back button bar for pushed screens.
 fun Context.aaButton(onAa: () -> Unit): FrameLayout =
     FrameLayout(this).apply {
-        setBackgroundResource(R.drawable.bg_circle)
+        setBackgroundResource(R.drawable.bg_glass_circle)
         isClickable = true; isFocusable = true; pressScale()
         contentDescription = "Pengaturan visual Arab"
         setOnClickListener { onAa() }
@@ -258,7 +367,7 @@ fun Context.backBar(
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(18) }
         addView(FrameLayout(context).apply {
-            setBackgroundResource(R.drawable.bg_circle)
+            setBackgroundResource(R.drawable.bg_glass_circle)
             isClickable = true; isFocusable = true; pressScale()
             contentDescription = "Kembali"
             setOnClickListener { onBack() }
@@ -302,8 +411,12 @@ class M3Card(ctx: Context) : MaterialCardView(ctx) {
         radius = ctx.dp(24).toFloat()
         cardElevation = 0f
         strokeWidth = ctx.dp(1)
-        strokeColor = ctx.color(R.color.hairline)
-        setCardBackgroundColor(ctx.color(R.color.surface))
+        strokeColor = 0x4DE8C476
+        setCardBackgroundColor(android.graphics.Color.TRANSPARENT)
+        inner.background = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(0xD9143A2B.toInt(), 0xB30A2018.toInt(), 0xCC06170F.toInt())
+        ).apply { cornerRadius = ctx.dp(24).toFloat() }
         rippleColor = android.content.res.ColorStateList.valueOf(ctx.color(R.color.surface2))
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ctx.dp(14) }
         super.addView(inner, FrameLayout.LayoutParams(-1, -2))
@@ -356,10 +469,6 @@ fun Context.sectionHeader(text: String, desc: String? = null): LinearLayout =
                 layoutParams = LinearLayout.LayoutParams(0, maxOf(1, dp(1) / 2), 1f).apply {
                     leftMargin = dp(12)
                 }
-            })
-            addView(TextView(context).apply {
-                this.text = "۞"; textSize = 13f; setTextColor(color(R.color.accent))
-                layoutParams = LinearLayout.LayoutParams(-2, -2).apply { leftMargin = dp(8) }
             })
         })
         if (desc != null) addView(TextView(context).apply {
