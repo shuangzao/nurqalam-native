@@ -35,6 +35,7 @@ class NoorButton(
 ) : FrameLayout(ctx) {
 
     private val labelView = TextView(ctx)
+    private var fgRes: Int = R.color.text
 
     var text: String
         get() = labelView.text.toString()
@@ -54,6 +55,7 @@ class NoorButton(
             fill, 999,
             if (style == NoorButtonStyle.TONAL) R.color.hairline else null
         )
+        fgRes = fg
         background = RippleDrawable(
             ColorStateList.valueOf(
                 if (style == NoorButtonStyle.TONAL) 0x22FFFFFF else 0x22000000
@@ -86,6 +88,18 @@ class NoorButton(
         super.setEnabled(enabled)
         alpha = if (enabled) 1f else 0.45f
         isClickable = enabled
+    }
+
+    /** Ikon Lucide sejajar tengah teks (kiri/kanan), bukan karakter teks. */
+    fun setIcon(res: Int, atEnd: Boolean = false) {
+        val d = androidx.core.content.ContextCompat.getDrawable(context, res)
+            ?.mutate() ?: return
+        d.setTint(context.color(fgRes))
+        val s = context.dp(18)
+        d.setBounds(0, 0, s, s)
+        labelView.compoundDrawablePadding = context.dp(6)
+        if (atEnd) labelView.setCompoundDrawables(null, null, d, null)
+        else labelView.setCompoundDrawables(d, null, null, null)
     }
 }
 
