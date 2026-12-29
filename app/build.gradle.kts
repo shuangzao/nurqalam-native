@@ -9,7 +9,7 @@ android {
     compileSdk = 35
     defaultConfig {
         applicationId = "my.id.nurqalam.app"
-        minSdk = 26; targetSdk = 35; versionCode = 48; versionName = "2.6.2"
+        minSdk = 26; targetSdk = 35; versionCode = 49; versionName = "2.6.3"
         ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
     }
     signingConfigs {
@@ -52,3 +52,4 @@ dependencies {
 }
 
 tasks.withType<Test> { timeout.set(Duration.ofMinutes(5)) }
+
