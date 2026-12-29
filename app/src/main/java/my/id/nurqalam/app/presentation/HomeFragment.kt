@@ -242,9 +242,11 @@ class HomeFragment : Fragment() {
             shownDay = day
             heroBox.clear()
             detailBox.clear()
-            if (repo.boolGet("notif_adzan", true))
-                AdhanScheduler.schedule(ctx, day.times)
-            else AdhanScheduler.cancel(ctx)
+            runCatching {
+                if (repo.boolGet("notif_adzan", true))
+                    AdhanScheduler.schedule(ctx, day.times)
+                else AdhanScheduler.cancel(ctx)
+            }
             val now = Calendar.getInstance()
             val nowMin = now.get(Calendar.HOUR_OF_DAY) * 60 +
                 now.get(Calendar.MINUTE)
@@ -409,7 +411,9 @@ class HomeFragment : Fragment() {
                     if (!isAdded) return@onSuccess
                     if (fresh != shownDay) {
                         heroBox.alpha = 0.94f; detailBox.alpha = 0.94f
-                        renderDay(fresh)
+                        runCatching { renderDay(fresh) }.onFailure {
+                            io.sentry.Sentry.captureException(it); showError()
+                        }
                         heroBox.animate().alpha(1f).setDuration(450).start()
                         detailBox.animate().alpha(1f).setDuration(450).start()
                     }
@@ -420,9 +424,8 @@ class HomeFragment : Fragment() {
         }
         refreshAction = { refreshInBackground(force = true) }
 
-        val cached = repo.cachedPrayerDay(lat, lon)
-        if (cached != null) {
-            renderDay(cached)
+        val cached = runCatching { repo.cachedPrayerDay(lat, lon) }.getOrNull()
+        if (cached != null && runCatching { renderDay(cached) }.onFailure { io.sentry.Sentry.captureException(it) }.isSuccess) {
             if (repo.prayerCacheAgeMs(lat, lon) > 6 * 60 * 60 * 1000L)
                 refreshInBackground(force = true)
         } else {

@@ -35,7 +35,7 @@ jobs:
           NURQALAM_KEY_PASSWORD: ${{ secrets.NURQALAM_KEY_PASSWORD }}
       - name: Verifikasi APK universal + tanda tangan tetap
         run: |
-          APK=$(find app/build/outputs/apk/release -name "*.apk" | head -1)
+          ls -R app/build/outputs > /tmp/diag.txt 2>&1; APK=$(find . -path ./app/build/outputs/apk/release/\* -name "*.apk" | head -1)
           ls -l "$APK"
           unzip -l "$APK" | grep -E "classes.*dex" | head
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort | tail -1)
@@ -89,8 +89,8 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
             set +e
-            APK=$(find app/build/outputs/apk/release -name "*.apk" | head -1)
-            echo "APK=$APK" | tee /tmp/diag.txt
+            ls -R app/build/outputs > /tmp/diag.txt 2>&1; APK=$(find . -path ./app/build/outputs/apk/release/\* -name "*.apk" | head -1)
+            echo "APK=$APK" >> /tmp/diag.txt
             adb install -r "$APK" >> /tmp/diag.txt 2>&1; echo "install=$?" >> /tmp/diag.txt
             adb logcat -c
             adb shell am start -n my.id.nurqalam.app/.presentation.MainActivity >> /tmp/diag.txt 2>&1

@@ -92,9 +92,9 @@ class MainActivity : AppCompatActivity() {
                 checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
                 ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         }, 1500)
-        binding.root.postDelayed({ Updater.check(this, manual = false) }, 2500)
-        binding.root.postDelayed({ maybeShowAssetsPopup() }, 3000)
-        binding.root.postDelayed({ my.id.nurqalam.app.NurQalamApp.checkCrash(this) }, 1200)
+        binding.root.postDelayed({ runCatching { Updater.check(this, manual = false) } }, 2500)
+        binding.root.postDelayed({ runCatching { maybeShowAssetsPopup() } }, 3000)
+        binding.root.postDelayed({ runCatching { my.id.nurqalam.app.NurQalamApp.checkCrash(this) } }, 1200)
         // Clarity: masking strict di sisi app — seluruh root view dimask,
         // input/chat pribadi tidak terekam. Init ditunda + runCatching
         // supaya SDK analitik tidak pernah memblokir/menjatuhkan startup.
