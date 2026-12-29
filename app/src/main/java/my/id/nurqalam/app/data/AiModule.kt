@@ -28,8 +28,8 @@ object AiModule {
     private const val HEALTH_URL = "https://nurqalam-ai.dadanhidayt0.workers.dev/health"
 
     /**
-     * Client bersama khusus Worker. OkHttp fast-fallback mencoba alamat
-     * DNS lain bila jalur pertama macet (kasus HP/jaringan lain timeout),
+     * Client bersama khusus Worker. OkHttp mencoba route/alamat DNS
+     * lain bila jalur pertama macet (kasus HP/jaringan lain timeout),
      * connection pool membuat warmup benar-benar dipakai request chat.
      */
     private val http = OkHttpClient.Builder()
@@ -37,7 +37,6 @@ object AiModule {
         .readTimeout(75, TimeUnit.SECONDS)
         .writeTimeout(20, TimeUnit.SECONDS)
         .retryOnConnectionFailure(true)
-        .fastFallback(true)
         .connectionPool(ConnectionPool(5, 5, TimeUnit.MINUTES))
         .pingInterval(20, TimeUnit.SECONDS)
         .protocols(listOf(Protocol.HTTP_2, Protocol.HTTP_1_1))
