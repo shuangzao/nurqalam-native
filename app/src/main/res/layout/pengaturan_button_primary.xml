@@ -4,4 +4,3 @@
     android:minHeight="54dp" android:minWidth="0dp" android:paddingStart="14dp" android:paddingEnd="14dp"
     android:fontFamily="sans-serif-medium" android:textAllCaps="false" android:textColor="@color/on_pill" android:textSize="14.5sp"
     android:ellipsize="end" android:maxLines="1" app:backgroundTint="@color/pill" app:cornerRadius="999dp"
-    android:elevation="0dp" app:insetTop="0dp" app:insetBottom="0dp" />

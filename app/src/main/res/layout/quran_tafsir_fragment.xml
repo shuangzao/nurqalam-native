@@ -145,8 +145,6 @@
                 app:iconPadding="6dp"
                 app:iconSize="18dp"
                 app:iconTint="@color/text"
-                app:insetBottom="0dp"
-                app:insetTop="0dp"
                 app:rippleColor="#22FFFFFF"
                 app:strokeColor="@color/hairline"
                 app:strokeWidth="1dp" />
@@ -173,8 +171,6 @@
                 app:iconPadding="6dp"
                 app:iconSize="18dp"
                 app:iconTint="@color/text"
-                app:insetBottom="0dp"
-                app:insetTop="0dp"
                 app:rippleColor="#22FFFFFF"
                 app:strokeColor="@color/hairline"
                 app:strokeWidth="1dp" />

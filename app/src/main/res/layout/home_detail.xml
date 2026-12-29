@@ -259,8 +259,6 @@
         android:textSize="14.5sp"
         app:backgroundTint="@color/surface2"
         app:cornerRadius="999dp"
-        app:insetBottom="0dp"
-        app:insetTop="0dp"
         app:rippleColor="#22FFFFFF"
         app:strokeColor="@color/hairline"
         app:strokeWidth="1dp" />
