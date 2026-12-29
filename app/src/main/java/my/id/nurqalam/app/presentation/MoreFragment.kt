@@ -277,7 +277,19 @@ class DoaFragment : Fragment() {
                                         lastKat,
                                         "${hasil.count { it.kategori == lastKat }} doa"))
                                 }
-                                val card = ctx.card()
+                                val card = ctx.card().apply {
+                                    isClickable = true; pressScale()
+                                    setOnClickListener {
+                                        act.pushShared(
+                                            ContentDetailFragment.newInstance(
+                                                doa.judul, doa.arab,
+                                                listOf(doa.latin, doa.arti)
+                                                    .filter { it.isNotBlank() }
+                                                    .joinToString("\n\n"),
+                                                doa.kategori),
+                                            this, "content_detail")
+                                    }
+                                }
                                 card.addView(ctx.title(doa.judul, 17f))
                                 card.addView(ctx.arabText(doa.arab, 26f))
                                 card.addView(ctx.ornament())
