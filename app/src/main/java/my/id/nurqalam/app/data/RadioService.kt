@@ -89,6 +89,11 @@ class RadioService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // Wajib: startForegroundService harus dibalas startForeground segera
+        // untuk SEMUA aksi, bukan hanya PLAY — aksi toggle/next/stop/seek
+        // saat service belum jalan memicu ForegroundServiceDidNotStartInTime.
+        startForegroundCompat(buildNotification(
+            if (RadioState.active) "Radio Murottal" else "Memuat murottal…"))
         when (intent?.action) {
             ACTION_PLAY_SURAH -> playSurah(intent.getIntExtra(EXTRA_SURAH, 1))
             ACTION_TOGGLE -> toggle()
@@ -361,3 +366,4 @@ class RadioService : Service() {
         }
     }
 }
+
