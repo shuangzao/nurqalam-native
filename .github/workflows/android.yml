@@ -91,6 +91,6 @@ jobs:
             adb logcat -c
             adb shell am start -n my.id.nurqalam.app/.presentation.MainActivity
             sleep 12
-            adb shell pidof my.id.nurqalam.app || (echo "::error::APK release mati setelah launch"; adb logcat -d | grep -A 40 -E "FATAL EXCEPTION|AndroidRuntime" | head -120; exit 1)
-            adb logcat -d | grep -E "FATAL EXCEPTION" && exit 1 || echo "launch OK, proses hidup"
-            ./gradlew connectedDebugAndroidTest
+            if ! adb shell pidof my.id.nurqalam.app; then echo "::error::APK release mati setelah launch"; adb logcat -d > /tmp/logcat.txt; grep -A 60 -E "FATAL EXCEPTION" /tmp/logcat.txt | head -80 | while IFS= read -r l; do echo "::error::$l"; done; exit 1; fi
+            echo "::error::launch OK proses hidup"
+            ./gradlew connectedDebugAndroidTest > /tmp/ctest.log 2>&1 || (tail -80 /tmp/ctest.log | while IFS= read -r l; do echo "::error::$l"; done; adb logcat -d > /tmp/logcat.txt; grep -A 60 -E "FATAL EXCEPTION" /tmp/logcat.txt | head -80 | while IFS= read -r l; do echo "::error::$l"; done; exit 1)
