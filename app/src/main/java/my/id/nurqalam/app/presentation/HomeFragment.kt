@@ -324,7 +324,7 @@ class HomeFragment : Fragment() {
 
             val timeline = hero.findViewById<LinearLayout>(
                 R.id.home_hero_timeline)
-            five.forEach { (name, hm) ->
+            five.forEachIndexed { idx, (name, hm) ->
                 val active = next?.first == name
                 val lewat = minutes(hm) <= nowMin
                 val item = inflater.inflate(
@@ -332,6 +332,13 @@ class HomeFragment : Fragment() {
                 val dot = item.findViewById<View>(R.id.home_timeline_dot)
                 dot.setBackgroundResource(R.drawable.bg_pill_gold)
                 dot.alpha = if (lewat || active) 1f else 0.55f
+                // Titik mengikuti lengkung arc referensi: Subuh/Isya
+                // lebih rendah, Dzuhur/Ashar/Maghrib lebih tinggi.
+                (dot.layoutParams as? android.widget.FrameLayout.LayoutParams)
+                    ?.topMargin = ctx.dp(
+                        listOf(9, 2, 0, 2, 9).getOrElse(idx) { 0 })
+                item.findViewById<View>(R.id.home_timeline_ring)
+                    .visibility = if (active) View.VISIBLE else View.GONE
                 item.findViewById<ImageView>(R.id.home_timeline_icon)
                     .setImageResource(when (name) {
                         "Subuh" -> R.drawable.ic_prayer_sunrise
@@ -758,3 +765,4 @@ private val AYAT_HARI_INI = listOf(
         "QS. At-Talaq: 2", 65, 2
     )
 )
+

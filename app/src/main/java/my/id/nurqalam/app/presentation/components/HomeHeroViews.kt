@@ -457,6 +457,11 @@ class HomePrayerArcView : View {
         strokeWidth = 1.5f
         color = 0x66000000
     }
+    private val strokePaintSparkle = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+        strokeWidth = 1.3f
+    }
     private var day: PrayerDay? = null
     private var phase: HeroPhase? = null
 
@@ -481,11 +486,24 @@ class HomePrayerArcView : View {
 
         if (phase.nightAlpha > 0.05f) {
             fill.color = 0xFFF7F3EA.toInt()
-            for (i in 0 until 42) {
+            for (i in 0 until 70) {
                 val x = ((i * 173) % 1000) / 1000f * w
                 val y = ((i * 97) % 380) / 1000f * h
                 fill.alpha = (150 * phase.nightAlpha).toInt()
                 canvas.drawCircle(x, y, if (i % 6 == 0) 2f else 1.1f, fill)
+            }
+            // Bintang sparkle empat arah seperti referensi.
+            strokePaintSparkle.color = 0xFFF7F3EA.toInt()
+            for ((sxF, syF) in listOf(
+                0.10f to 0.30f, 0.86f to 0.22f, 0.72f to 0.42f,
+                0.24f to 0.48f, 0.93f to 0.52f
+            )) {
+                val sx = w * sxF; val sy = h * syF
+                val r = context.dp(5).toFloat()
+                strokePaintSparkle.alpha =
+                    (170 * phase.nightAlpha).toInt()
+                canvas.drawLine(sx - r, sy, sx + r, sy, strokePaintSparkle)
+                canvas.drawLine(sx, sy - r, sx, sy + r, strokePaintSparkle)
             }
         }
 
@@ -496,10 +514,14 @@ class HomePrayerArcView : View {
         val cx = w / 2f
         val pad = context.dp(14).toFloat()
         val colW = (w - pad * 2) / 5f
-        val firstX = pad + colW / 2f
-        val lastX = w - firstX
+        val colFirstX = pad + colW / 2f
+        val colLastX = w - colFirstX
+        // Arc diteruskan melewati titik Subuh/Isya turun ke tepi layar
+        // seperti referensi, bukan berhenti di kolom pertama/terakhir.
+        val firstX = w * 0.035f
+        val lastX = w * 0.965f
         val peakY = context.dp(64).toFloat()
-        val endY = context.dp(150).toFloat()
+        val endY = context.dp(178).toFloat()
         val ctrlY = 2f * peakY - endY
         val arcPath = android.graphics.Path().apply {
             moveTo(firstX, endY)
@@ -528,7 +550,16 @@ class HomePrayerArcView : View {
                 else nowMin + 24 * 60 - isya
             (elapsed / nightSpan).coerceIn(0f, 1f)
         }
-        val (mx, my) = pointAt(markerFrac)
+        val (mx, my) = pointAt(0.10f + markerFrac * 0.80f)
+        // Titik emas kecil di arc mengapit tanggal, seperti referensi.
+        fill.color = 0xFFF2DFA7.toInt(); fill.alpha = 255
+        for (t in listOf(0.255f, 0.745f)) {
+            val (dx, dy) = pointAt(t)
+            fill.alpha = 90
+            canvas.drawCircle(dx, dy, context.dp(5).toFloat(), fill)
+            fill.alpha = 255
+            canvas.drawCircle(dx, dy, context.dp(2.6f).toFloat(), fill)
+        }
         if (phase.nightAlpha > 0.55f) {
             fill.color = 0xFFF2DFA7.toInt(); fill.alpha = 110
             canvas.drawCircle(mx, my, context.dp(7).toFloat(), fill)
@@ -551,3 +582,167 @@ class HomePrayerArcView : View {
     }
 }
 
+
+
+/**
+ * Siluet skyline masjid persis referensi Dadan: kubah tengah besar +
+ * kubah pendamping, dua menara tinggi berbalcon, bangunan berlapis,
+ * jendela kecil menyala emas, glow hangat di horizon, awan gelap di
+ * tepi kiri/kanan. Digambar vektor dari koordinat ternormalisasi jadi
+ * tajam dan responsif di semua lebar HP. Dipakai di bawah hero dan di
+ * dalam kartu countdown (tinggi diatur layout pemanggil).
+ */
+class HomeSilhouetteView : View {
+    constructor(ctx: Context) : super(ctx)
+    constructor(ctx: Context, attrs: AttributeSet?) : super(ctx, attrs)
+
+    private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+    }
+    private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+    }
+
+    // x, lebar, tinggi bangunan (fraksi lebar/tinggi view), lapis belakang
+    private val backBuildings = listOf(
+        floatArrayOf(0.00f, 0.10f, 0.34f), floatArrayOf(0.08f, 0.09f, 0.46f),
+        floatArrayOf(0.16f, 0.08f, 0.38f), floatArrayOf(0.23f, 0.07f, 0.52f),
+        floatArrayOf(0.29f, 0.06f, 0.42f), floatArrayOf(0.64f, 0.06f, 0.44f),
+        floatArrayOf(0.70f, 0.07f, 0.54f), floatArrayOf(0.76f, 0.08f, 0.40f),
+        floatArrayOf(0.83f, 0.09f, 0.48f), floatArrayOf(0.91f, 0.09f, 0.36f)
+    )
+    private val frontBuildings = listOf(
+        floatArrayOf(0.00f, 0.12f, 0.22f), floatArrayOf(0.10f, 0.10f, 0.30f),
+        floatArrayOf(0.19f, 0.09f, 0.24f), floatArrayOf(0.27f, 0.08f, 0.34f),
+        floatArrayOf(0.35f, 0.30f, 0.38f), floatArrayOf(0.65f, 0.08f, 0.32f),
+        floatArrayOf(0.72f, 0.09f, 0.25f), floatArrayOf(0.80f, 0.10f, 0.31f),
+        floatArrayOf(0.89f, 0.11f, 0.23f)
+    )
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val w = width.toFloat(); val h = height.toFloat()
+        if (w <= 0f || h <= 0f) return
+        val base = h
+
+        // Glow horizon hangat di tengah, di belakang siluet.
+        fill.shader = android.graphics.RadialGradient(
+            w * 0.5f, base, w * 0.52f,
+            intArrayOf(0x59E3B95C, 0x1FE3B95C, 0x00E3B95C),
+            floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP
+        )
+        canvas.drawRect(0f, 0f, w, h, fill)
+        fill.shader = null
+
+        // Awan gelap tepi kiri/kanan seperti referensi.
+        fill.color = 0xFF0A1322.toInt()
+        for ((cxF, cyF, rF) in listOf(
+            Triple(-0.02f, 0.30f, 0.16f), Triple(0.05f, 0.52f, 0.13f),
+            Triple(1.02f, 0.28f, 0.16f), Triple(0.95f, 0.50f, 0.13f)
+        )) {
+            canvas.drawOval(
+                RectF(w * (cxF - rF), h * cyF - w * rF * 0.42f,
+                    w * (cxF + rF), h * cyF + w * rF * 0.42f), fill)
+        }
+        fill.color = 0xFF101B30.toInt()
+        for ((cxF, cyF, rF) in listOf(
+            Triple(0.01f, 0.24f, 0.11f), Triple(0.99f, 0.22f, 0.11f)
+        )) {
+            canvas.drawOval(
+                RectF(w * (cxF - rF), h * cyF - w * rF * 0.40f,
+                    w * (cxF + rF), h * cyF + w * rF * 0.40f), fill)
+        }
+
+        fun buildings(list: List<FloatArray>, color: Int) {
+            fill.color = color
+            for (b in list) {
+                canvas.drawRect(
+                    w * b[0], base - h * b[2],
+                    w * (b[0] + b[1]), base, fill)
+            }
+        }
+        buildings(backBuildings, 0xFF0B1424.toInt())
+
+        fun dome(cxF: Float, baseYF: Float, rF: Float, color: Int) {
+            val cx = w * cxF; val by = base - h * baseYF
+            val r = w * rF
+            val path = Path().apply {
+                moveTo(cx - r, by)
+                quadTo(cx - r, by - r * 1.05f, cx, by - r * 1.28f)
+                quadTo(cx + r, by - r * 1.05f, cx + r, by)
+                close()
+            }
+            fill.color = color
+            canvas.drawPath(path, fill)
+            // Rim emas tipis di kubah + finial.
+            stroke.color = 0xFFE3B95C.toInt(); stroke.alpha = 70
+            stroke.strokeWidth = maxOf(1f, w * 0.0022f)
+            canvas.drawPath(path, stroke)
+            stroke.alpha = 160
+            canvas.drawLine(cx, by - r * 1.28f, cx, by - r * 1.52f, stroke)
+            fill.color = 0xFFF2DFA7.toInt()
+            canvas.drawCircle(cx, by - r * 1.56f, maxOf(1.2f, w * 0.004f), fill)
+        }
+
+        fun minaret(cxF: Float, heightF: Float, color: Int) {
+            val cx = w * cxF; val top = base - h * heightF
+            val half = w * 0.0085f
+            fill.color = color
+            canvas.drawRect(cx - half, top + h * 0.10f, cx + half, base, fill)
+            // Balkon menara.
+            canvas.drawRect(
+                cx - half * 2.1f, top + h * 0.16f,
+                cx + half * 2.1f, top + h * 0.20f, fill)
+            canvas.drawRect(
+                cx - half * 1.7f, top + h * 0.30f,
+                cx + half * 1.7f, top + h * 0.335f, fill)
+            // Atap kerucut + finial.
+            val spire = Path().apply {
+                moveTo(cx - half * 2.3f, top + h * 0.10f)
+                lineTo(cx, top)
+                lineTo(cx + half * 2.3f, top + h * 0.10f)
+                close()
+            }
+            canvas.drawPath(spire, fill)
+            stroke.color = 0xFFE3B95C.toInt(); stroke.alpha = 90
+            stroke.strokeWidth = maxOf(1f, w * 0.002f)
+            canvas.drawLine(cx, top, cx, top - h * 0.045f, stroke)
+            fill.color = 0xFFF2DFA7.toInt()
+            canvas.drawCircle(cx, top - h * 0.055f, maxOf(1.1f, w * 0.0036f), fill)
+        }
+
+        // Menara belakang + kubah pendamping belakang.
+        minaret(0.205f, 0.78f, 0xFF0B1424.toInt())
+        minaret(0.795f, 0.78f, 0xFF0B1424.toInt())
+        dome(0.30f, 0.40f, 0.045f, 0xFF0B1424.toInt())
+        dome(0.70f, 0.40f, 0xFF0B1424.toInt())
+
+        buildings(frontBuildings, 0xFF04070D.toInt())
+
+        // Dua menara utama mengapit kubah tengah.
+        minaret(0.345f, 0.98f, 0xFF04070D.toInt())
+        minaret(0.655f, 0.98f, 0xFF04070D.toInt())
+        dome(0.425f, 0.38f, 0.040f, 0xFF04070D.toInt())
+        dome(0.575f, 0.38f, 0.040f, 0xFF04070D.toInt())
+        dome(0.50f, 0.38f, 0.068f, 0xFF04070D.toInt())
+
+        // Jendela kecil menyala emas, deterministik.
+        fill.color = 0xFFF2C96B.toInt()
+        var seed = 1234567
+        fun rnd(): Float {
+            seed = (seed * 1103515245 + 12345) and 0x7fffffff
+            return seed / 0x7fffffff.toFloat()
+        }
+        repeat(46) {
+            val xF = 0.06f + rnd() * 0.88f
+            val yF = 0.06f + rnd() * 0.30f
+            fill.alpha = 90 + (rnd() * 140).toInt()
+            val ww = maxOf(1.4f, w * 0.0045f)
+            canvas.drawRect(
+                w * xF, base - h * yF,
+                w * xF + ww, base - h * yF + ww * 1.7f, fill)
+        }
+        fill.alpha = 255
+    }
+}

@@ -4,12 +4,23 @@
     android:layout_width="0dp" android:layout_height="wrap_content"
     android:layout_weight="1" android:gravity="center_horizontal"
     android:orientation="vertical">
-    <View android:id="@+id/home_timeline_dot"
-        android:layout_width="6dp" android:layout_height="6dp"
-        android:background="@drawable/bg_pill_gold" />
-    <ImageView android:id="@+id/home_timeline_icon"
-        android:layout_width="21dp" android:layout_height="21dp"
-        android:layout_marginTop="4dp" app:tint="@color/accent" />
+    <!-- Titik mengikuti lengkung arc: tepi lebih rendah, tengah lebih tinggi -->
+    <FrameLayout android:layout_width="match_parent" android:layout_height="16dp">
+        <View android:id="@+id/home_timeline_dot"
+            android:layout_width="7dp" android:layout_height="7dp"
+            android:layout_gravity="top|center_horizontal"
+            android:background="@drawable/bg_pill_gold" />
+    </FrameLayout>
+    <FrameLayout android:layout_width="34dp" android:layout_height="34dp"
+        android:layout_marginTop="1dp">
+        <View android:id="@+id/home_timeline_ring"
+            android:layout_width="match_parent" android:layout_height="match_parent"
+            android:background="@drawable/bg_circle_gold_ring"
+            android:visibility="gone" />
+        <ImageView android:id="@+id/home_timeline_icon"
+            android:layout_width="21dp" android:layout_height="21dp"
+            android:layout_gravity="center" app:tint="@color/accent" />
+    </FrameLayout>
     <TextView android:id="@+id/home_timeline_name"
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_marginTop="3dp" android:gravity="center"
@@ -32,3 +43,4 @@
         android:text="Segera" android:textColor="@color/on_accent"
         android:textSize="9.5sp" android:visibility="gone" />
 </LinearLayout>
+
