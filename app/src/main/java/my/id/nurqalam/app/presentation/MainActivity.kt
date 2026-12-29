@@ -102,7 +102,7 @@ class MainActivity : AppCompatActivity() {
             runCatching {
                 com.microsoft.clarity.Clarity.initialize(
                     this,
-                    com.microsoft.clarity.models.ClarityConfig("100juwj7ek4")
+                    com.microsoft.clarity.ClarityConfig("100juwj7ek4")
                 )
                 com.microsoft.clarity.Clarity.maskView(binding.root)
             }
