@@ -1060,7 +1060,7 @@ class HomeMoonPhaseView : View {
     }
 }
 
-private data class HeroPhase(
+data class HeroPhase(
     val fromRes: Int, val toRes: Int, val fraction: Float,
     val tint: Int, val sunProgress: Float, val nightAlpha: Float
 )

@@ -228,7 +228,8 @@ private fun bindRamadhanSegmented(
 ) {
     val inflater = LayoutInflater.from(ctx)
     var selectedIndex = selected
-    val segments = labels.mapIndexed { i, label ->
+    lateinit var segments: List<android.widget.TextView>
+    segments = labels.mapIndexed { i, label ->
         val seg = RamadhanSegmentBinding.inflate(inflater, binding.segRow, false)
         seg.root.text = label
         seg.root.pressScale()
