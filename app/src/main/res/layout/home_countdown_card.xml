@@ -8,10 +8,12 @@
     app:cardElevation="0dp" app:rippleColor="@color/surface2"
     app:strokeColor="@color/hairline" app:strokeWidth="1dp">
     <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content">
-    <!-- Siluet + glow horizon di dalam kartu, seperti referensi -->
-    <my.id.nurqalam.app.presentation.HomeSilhouetteView
-        android:layout_width="match_parent" android:layout_height="34dp"
-        android:layout_gravity="bottom" android:alpha="0.85" />
+    <!-- Siluet masjid realistis + glow horizon di dalam kartu -->
+    <ImageView
+        android:layout_width="match_parent" android:layout_height="40dp"
+        android:layout_gravity="bottom" android:alpha="0.9"
+        android:contentDescription="@null" android:scaleType="centerCrop"
+        android:src="@drawable/silhouette_masjid" />
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:gravity="center_vertical" android:orientation="horizontal"
         android:paddingStart="13dp" android:paddingTop="11dp"
@@ -51,4 +53,5 @@
     </LinearLayout>
     </FrameLayout>
 </com.google.android.material.card.MaterialCardView>
+
 
