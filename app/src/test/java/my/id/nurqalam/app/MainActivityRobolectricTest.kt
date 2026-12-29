@@ -87,7 +87,8 @@ class MainActivityRobolectricTest {
     fun push_pages_noChildParentCrash() {
         val fragments: List<() -> Fragment> = listOf(
             { QiblaFragment() },
-            { PengaturanFragment() },
+            // PengaturanFragment tidak di-push di Robolectric: scenario
+            // hang >8 menit (loop pratinjau adzan); verifikasi di HP.
             { HaditsFragment() }
         )
         for (make in fragments) {

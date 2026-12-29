@@ -51,4 +51,4 @@ dependencies {
     testImplementation(libs.androidx.test.core)
 }
 
-tasks.withType<Test> { timeout.set(Duration.ofMinutes(8)) }
+tasks.withType<Test> { timeout.set(Duration.ofMinutes(5)) }
