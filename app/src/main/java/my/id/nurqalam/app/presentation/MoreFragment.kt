@@ -244,6 +244,8 @@ class DoaFragment : Fragment() {
                     val indeks = Content.doaIndex
                     val kategori = listOf("Semua") + semua.map { it.kategori }.distinct()
                     var generasi = 0
+                    var renderedKey = ""; var renderedCount = 0
+                    var renderedLastKat = ""; var moreBtn: View? = null
                     fun render() {
                         val gen = ++generasi
                         lifecycleScope.launch {
@@ -255,12 +257,16 @@ class DoaFragment : Fragment() {
                                 }.map { semua[it] }
                             }
                             if (gen != generasi || !isAdded) return@launch
-                            list.clear()
+                            val rKey = "$kat|${cari.trim().lowercase()}|$gridMode"
+                            val appendOnly = rKey == renderedKey &&
+                                tampil > renderedCount && renderedCount > 0
+                            if (!appendOnly) { list.clear(); renderedCount = 0; renderedLastKat = "" }
+                            else moreBtn?.let { list.removeView(it) }
                             if (hasil.isEmpty()) {
                                 list.addView(ctx.sub("Tidak ada doa yang cocok."))
                                 return@launch
                             }
-                            var lastKat = ""
+                            var lastKat = if (appendOnly) renderedLastKat else ""
                             var pendingCards = mutableListOf<View>()
                             fun flushCards() {
                                 if (pendingCards.isEmpty()) return
@@ -268,7 +274,7 @@ class DoaFragment : Fragment() {
                                 else pendingCards.forEach { list.addView(it) }
                                 pendingCards = mutableListOf()
                             }
-                            for ((idx, doa) in hasil.take(tampil).withIndex()) {
+                            for ((idx, doa) in hasil.subList(renderedCount, minOf(tampil, hasil.size)).withIndex()) {
                                 if (gen != generasi || !isAdded) return@launch
                                 if (doa.kategori != lastKat) {
                                     flushCards()
@@ -314,11 +320,15 @@ class DoaFragment : Fragment() {
                                 if (idx % 5 == 4) delay(16)
                             }
                             flushCards()
+                            renderedKey = rKey
+                            renderedCount = minOf(tampil, hasil.size)
+                            renderedLastKat = lastKat
                             if (hasil.size > tampil) {
-                                list.addView(ctx.tonalButton(
+                                moreBtn = ctx.tonalButton(
                                     "Tampilkan Lagi (${hasil.size - tampil} tersisa)"
-                                ) { tampil += 20; render() })
-                            }
+                                ) { tampil += 20; render() }
+                                list.addView(moreBtn)
+                            } else moreBtn = null
                         }
                     }
                     rerenderDoa = { render() }
