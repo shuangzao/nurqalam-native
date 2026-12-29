@@ -30,12 +30,13 @@ import my.id.nurqalam.app.presentation.components.showCalcResult
 private fun Fragment.moreScreen(
     inflater: LayoutInflater, container: ViewGroup?,
     eyebrow: String, title: String, sub: String, icon: Int,
+    onAa: (() -> Unit)? = null,
     build: (box: LinearLayout, act: MainActivity) -> Unit
 ): View {
     val view = inflater.inflate(R.layout.fragment_more, container, false)
     val root = view.findViewById<LinearLayout>(R.id.root)
     val ctx = requireContext(); val act = requireActivity() as MainActivity
-    root.addView(ctx.backBar("Lainnya") { parentFragmentManager.popBackStack() })
+    root.addView(ctx.backBar("Lainnya", { parentFragmentManager.popBackStack() }, onAa))
     root.addView(ctx.pageHeader(eyebrow, title, sub, icon))
     val box = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
     root.addView(box)
@@ -209,17 +210,16 @@ class ZakatFragment : Fragment() {
 }
 
 class DoaFragment : Fragment() {
+    private var rerenderDoa: () -> Unit = {}
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         return moreScreen(inflater, container, "Doa", "Doa Harian",
-            "Arab, latin & arti per kategori", R.drawable.ic3d2_doa) { box, act ->
+            "Arab, latin & arti per kategori", R.drawable.ic3d2_doa,
+            onAa = {
+                ReadingSettings.showSheet(requireContext(), "doa") {
+                    rerenderDoa()
+                }
+            }) { box, act ->
             val ctx = requireContext()
-            var rerender: () -> Unit = {}
-            box.addView(ctx.tonalButton("Aa  Pengaturan Visual Arab") {
-                ReadingSettings.showSheet(ctx, "doa") { rerender() }
-            }.apply {
-                layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(50))
-                    .apply { bottomMargin = ctx.dp(12) }
-            })
             val search = my.id.nurqalam.app.presentation.components.NoorSearchField(ctx, "Cari doa…")
             box.addView(search)
             val chipBox = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
@@ -292,7 +292,7 @@ class DoaFragment : Fragment() {
                             }
                         }
                     }
-                    rerender = { render() }
+                    rerenderDoa = { render() }
                     chipBox.addView(ctx.chipRow(kategori) { i ->
                         kat = kategori[i]; tampil = 20; render()
                     })
