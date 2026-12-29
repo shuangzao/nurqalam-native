@@ -383,7 +383,10 @@ class AiChatFragment : Fragment() {
     private fun nuraAvatar(sizeDp: Int, state: String = "idle"): ImageView {
         val ctx = requireContext()
         return ImageView(ctx).apply {
-            scaleType = ImageView.ScaleType.FIT_CENTER
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
+            background = ctx.noorBg(R.color.surface2, 999)
+            clipToOutline = true
             contentDescription = "Nura"
             layoutParams = LinearLayout.LayoutParams(ctx.dp(sizeDp), ctx.dp(sizeDp))
             val gif = if (android.os.Build.VERSION.SDK_INT >= 28) runCatching {
@@ -1101,52 +1104,48 @@ class AiChatFragment : Fragment() {
                 bottomMargin = ctx.dp(14)
             }
         }
-        row.addView(nuraAvatar(40, "thinking").apply {
-            (layoutParams as LinearLayout.LayoutParams).rightMargin = ctx.dp(10)
-        })
-        val dots = (0..2).map {
-            View(ctx).apply {
-                background = ctx.noorBg(R.color.accent, 999)
-                layoutParams = LinearLayout.LayoutParams(ctx.dp(8), ctx.dp(8)).apply {
-                    rightMargin = ctx.dp(6)
-                }
-                alpha = 0.25f
-            }.also { row.addView(it) }
-        }
-        val status = TextView(ctx).apply {
-            text = "Sebentar ya, aku cari dulu…"; textSize = 13f
-            setTextColor(ctx.color(R.color.muted))
-            layoutParams = LinearLayout.LayoutParams(-2, -2).apply {
-                leftMargin = ctx.dp(4)
+        // Spinner ring premium mengelilingi avatar — bukan dots.
+        val avatarWrap = FrameLayout(ctx).apply {
+            contentDescription = "Nura sedang menjawab"
+            layoutParams = LinearLayout.LayoutParams(ctx.dp(54), ctx.dp(54)).apply {
+                rightMargin = ctx.dp(12)
             }
+            addView(nuraAvatar(42, "thinking").apply {
+                layoutParams = FrameLayout.LayoutParams(ctx.dp(42), ctx.dp(42), Gravity.CENTER)
+            })
+            addView(NuraRingSpinner(ctx).apply {
+                layoutParams = FrameLayout.LayoutParams(-1, -1)
+            })
+        }
+        row.addView(avatarWrap)
+        val status = TextView(ctx).apply {
+            text = "Sebentar ya, aku cari dulu"; textSize = 13.5f
+            setTextColor(ctx.color(R.color.muted))
+            layoutParams = LinearLayout.LayoutParams(-2, -2)
         }
         row.addView(status)
         typingJob = viewLifecycleOwner.lifecycleScope.launch {
+            val frasa = listOf("Sebentar ya, aku cari dulu", "Lagi kubaca dalilnya",
+                "Hampir ketemu", "Kususun jawabannya ya")
             var i = 0
             while (isActive) {
-                dots.forEachIndexed { idx, d ->
-                    d.animate().alpha(if (idx == i % 3) 1f else 0.25f)
-                        .scaleX(if (idx == i % 3) 1.35f else 1f)
-                        .scaleY(if (idx == i % 3) 1.35f else 1f)
-                        .translationY(if (idx == i % 3) -ctx.dp(4).toFloat() else 0f)
-                        .setDuration(240)
-                        .setInterpolator(android.view.animation.OvershootInterpolator(1.4f)).start()
-                }
-                if (i % 8 == 0) {
-                    val frasa = listOf("Sebentar ya, aku cari dulu…", "Lagi kubaca dalilnya…",
-                        "Hampir ketemu, tunggu sebentar…", "Kususun jawabannya ya…")
-                    status.animate().alpha(0f).setDuration(160).withEndAction {
-                        status.text = frasa[(i / 8) % frasa.size]
-                        status.animate().alpha(1f).setDuration(200).start()
+                delay(2400)
+                if (!isActive) break
+                i++
+                status.animate().alpha(0f).translationY(-ctx.dp(3).toFloat())
+                    .setDuration(170).withEndAction {
+                        status.text = frasa[i % frasa.size]
+                        status.translationY = ctx.dp(3).toFloat()
+                        status.animate().alpha(1f).translationY(0f)
+                            .setDuration(220).start()
                     }.start()
-                }
-                i++; delay(300)
             }
         }
         messagesBox.addView(row)
+        row.alpha = 0f; row.translationY = ctx.dp(6).toFloat()
+        row.animate().alpha(1f).translationY(0f).setDuration(240).start()
         return row
     }
-
 
     private fun addError(message: String, question: String) {
         val ctx = requireContext()
@@ -1184,6 +1183,79 @@ class AiChatFragment : Fragment() {
         })
         messagesBox.addView(wrap)
         wrap.riseIn()
+    }
+}
+
+/** Ring spinner halus mengelilingi avatar Nura saat loading chat. */
+private class NuraRingSpinner(context: android.content.Context) : View(context) {
+    private val density = resources.displayMetrics.density
+    private val trackPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        style = android.graphics.Paint.Style.STROKE
+        strokeWidth = 2.2f * density
+        strokeCap = android.graphics.Paint.Cap.ROUND
+        color = android.graphics.Color.argb(52, 214, 178, 94)
+    }
+    private val arcPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        style = android.graphics.Paint.Style.STROKE
+        strokeWidth = 2.6f * density
+        strokeCap = android.graphics.Paint.Cap.ROUND
+    }
+    private val tailPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        style = android.graphics.Paint.Style.STROKE
+        strokeWidth = 2.2f * density
+        strokeCap = android.graphics.Paint.Cap.ROUND
+        color = android.graphics.Color.argb(150, 61, 214, 140)
+    }
+    private val dotPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        style = android.graphics.Paint.Style.FILL
+        color = android.graphics.Color.rgb(247, 243, 234)
+    }
+    private var angle = -90f
+    private val animator = android.animation.ValueAnimator.ofFloat(0f, 360f).apply {
+        duration = 1150L
+        repeatCount = android.animation.ValueAnimator.INFINITE
+        interpolator = android.view.animation.LinearInterpolator()
+        addUpdateListener {
+            angle = -90f + (it.animatedValue as Float)
+            invalidate()
+        }
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        if (!animator.isStarted) animator.start()
+    }
+
+    override fun onDetachedFromWindow() {
+        animator.cancel()
+        super.onDetachedFromWindow()
+    }
+
+    override fun onDraw(canvas: android.graphics.Canvas) {
+        super.onDraw(canvas)
+        val inset = 3.2f * density
+        val rect = android.graphics.RectF(inset, inset, width - inset, height - inset)
+        val cx = width / 2f; val cy = height / 2f
+        val radius = (width - inset * 2f) / 2f
+        canvas.drawArc(rect, 0f, 360f, false, trackPaint)
+        arcPaint.shader = android.graphics.SweepGradient(cx, cy,
+            intArrayOf(
+                android.graphics.Color.argb(0, 214, 178, 94),
+                android.graphics.Color.rgb(214, 178, 94),
+                android.graphics.Color.rgb(61, 214, 140),
+                android.graphics.Color.argb(0, 61, 214, 140)),
+            floatArrayOf(0f, 0.55f, 0.82f, 1f)).apply {
+            val matrix = android.graphics.Matrix()
+            matrix.postRotate(angle, cx, cy)
+            setLocalMatrix(matrix)
+        }
+        canvas.drawArc(rect, angle, 118f, false, arcPaint)
+        canvas.drawArc(rect, angle + 196f, 42f, false, tailPaint)
+        val head = Math.toRadians((angle + 118f).toDouble())
+        canvas.drawCircle(
+            cx + radius * kotlin.math.cos(head).toFloat(),
+            cy + radius * kotlin.math.sin(head).toFloat(),
+            2.4f * density, dotPaint)
     }
 }
 
