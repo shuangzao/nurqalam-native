@@ -234,26 +234,48 @@ class MainActivity : AppCompatActivity() {
     /** Pindah halaman dengan shared element animation dari view asal. */
     fun pushShared(f: Fragment, shared: android.view.View, name: String) {
         shared.transitionName = name
+        val ease = androidx.interpolator.view.animation.FastOutSlowInInterpolator()
         f.sharedElementEnterTransition =
             androidx.transition.TransitionSet().apply {
                 addTransition(androidx.transition.ChangeBounds())
                 addTransition(androidx.transition.ChangeTransform())
-                duration = 380
-                interpolator = android.view.animation.DecelerateInterpolator()
+                addTransition(androidx.transition.ChangeClipBounds())
+                duration = 420
+                interpolator = ease
             }
         f.enterTransition = androidx.transition.Fade().apply {
-            duration = 260; startDelay = 80
+            duration = 300; startDelay = 60
         }
+        f.returnTransition = androidx.transition.Fade().apply { duration = 220 }
         f.sharedElementReturnTransition =
-            androidx.transition.ChangeBounds().apply { duration = 320 }
+            androidx.transition.TransitionSet().apply {
+                addTransition(androidx.transition.ChangeBounds())
+                addTransition(androidx.transition.ChangeTransform())
+                addTransition(androidx.transition.ChangeClipBounds())
+                duration = 360
+                interpolator = ease
+            }
+        supportFragmentManager.findFragmentById(R.id.container)?.apply {
+            exitTransition = androidx.transition.Fade().apply { duration = 180 }
+            reenterTransition = androidx.transition.Fade().apply {
+                duration = 260; startDelay = 60
+            }
+        }
         supportFragmentManager.beginTransaction()
             .setReorderingAllowed(true)
             .addSharedElement(shared, name)
             .replace(R.id.container, f).addToBackStack(null).commit()
     }
     /** Halaman khusus (mis. Tanya Nura): bottom nav disembunyikan total. */
-    fun setBottomNavVisible(visible: Boolean) {
+    fun setBottomNavVisible(visible: Boolean, instant: Boolean = false) {
         val bar = binding.bottomBar
+        if (instant) {
+            bar.animate().cancel()
+            bar.alpha = if (visible) 1f else 0f
+            bar.translationY = 0f
+            bar.visibility = if (visible) View.VISIBLE else View.GONE
+            return
+        }
         if (visible) {
             bar.visibility = View.VISIBLE
             bar.animate().translationY(0f).alpha(1f).setDuration(240).start()
