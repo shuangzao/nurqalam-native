@@ -100,7 +100,11 @@ class MainActivityRobolectricTest {
                     println("PUSHDIAG " + f.javaClass.simpleName)
                     try {
                         activity.push(f)
-                        ShadowLooper.idleMainLooper()
+                        // Tanpa idleMainLooper: Pengaturan punya loop
+                        // visualizer delay(200) selama isAdded, idle
+                        // Robolectric memajukan jam terus = hang.
+                        activity.supportFragmentManager
+                            .executePendingTransactions()
                     } catch (e: Throwable) {
                         e.printStackTrace()
                         throw AssertionError(
