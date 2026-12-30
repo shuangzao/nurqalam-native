@@ -4,11 +4,11 @@
     android:id="@+id/home_hero_skeleton_card"
     android:layout_width="match_parent"
     android:layout_height="308dp"
-    app:cardBackgroundColor="@color/emerald_deep"
+    app:cardBackgroundColor="?attr/noorBg"
     app:cardCornerRadius="0dp"
     app:cardElevation="0dp"
-    app:rippleColor="@color/surface2"
-    app:strokeColor="@color/hairline"
+    app:rippleColor="?attr/noorSurface2"
+    app:strokeColor="?attr/noorHairline"
     app:strokeWidth="1dp">
 
     <my.id.nurqalam.app.presentation.HomePatternView
