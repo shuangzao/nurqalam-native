@@ -154,14 +154,14 @@ class HaditsFragment : Fragment() {
                     background = android.graphics.drawable.GradientDrawable(
                         android.graphics.drawable.GradientDrawable
                             .Orientation.LEFT_RIGHT,
-                        intArrayOf(0xFF0D3527.toInt(), 0xFF11402F.toInt()))
+                        intArrayOf(0xFF0D3527.toInt(), NoorTheme.current.surface2))
                     layoutParams = LinearLayout.LayoutParams(0, -1, 1f)
                 })
                 addView(View(ctx).apply {
                     background = android.graphics.drawable.GradientDrawable(
                         android.graphics.drawable.GradientDrawable
                             .Orientation.LEFT_RIGHT,
-                        intArrayOf(0xFF11402F.toInt(), 0xFF0A2B20.toInt()))
+                        intArrayOf(NoorTheme.current.surface2, 0xFF0A2B20.toInt()))
                     layoutParams = LinearLayout.LayoutParams(0, -1, 1f)
                 })
             })
@@ -176,7 +176,7 @@ class HaditsFragment : Fragment() {
             })
             // Kilau emas tipis di lipatan
             addView(View(ctx).apply {
-                setBackgroundColor(0x33D6B25E)
+                setBackgroundColor(NoorTheme.withAlpha(NoorTheme.current.accentDark, 0x33))
                 layoutParams = android.widget.FrameLayout.LayoutParams(
                     ctx.dp(1), -1, Gravity.CENTER_HORIZONTAL)
             })
@@ -197,7 +197,7 @@ class HaditsFragment : Fragment() {
                 View.VISIBLE else View.GONE
             setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
             typeface = Typeface.create("serif", Typeface.ITALIC)
-            setTextColor(0xFFE8F2EC.toInt())
+            setTextColor(NoorTheme.current.text)
             maxLines = 3
             ellipsize = android.text.TextUtils.TruncateAt.END
             layoutParams = LinearLayout.LayoutParams(-1, -2)
@@ -570,7 +570,7 @@ class HaditsFragment : Fragment() {
         val serif = Typeface.create("serif", Typeface.NORMAL)
         val serifItalic = Typeface.create("serif", Typeface.ITALIC)
         val medium = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        val gold = 0xFFD6B25E.toInt(); val cream = 0xFFF7F3EA.toInt()
+        val gold = NoorTheme.current.accentDark; val cream = 0xFFF7F3EA.toInt()
         // Ukuran dasar menurut panjang, lalu diskala auto-fit.
         val baseArti = when {
             h.arti.length < 140 -> 56f
@@ -621,7 +621,7 @@ class HaditsFragment : Fragment() {
         val bgPaint = Paint().apply {
             shader = LinearGradient(
                 0f, 0f, 0f, hgt.toFloat(),
-                0xFF11402F.toInt(), 0xFF081F17.toInt(), Shader.TileMode.CLAMP)
+                NoorTheme.current.surface2, 0xFF081F17.toInt(), Shader.TileMode.CLAMP)
         }
         canvas.drawRect(0f, 0f, w.toFloat(), hgt.toFloat(), bgPaint)
         val ornPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -714,7 +714,7 @@ class HaditsDetailFragment : Fragment() {
             gravity = Gravity.CENTER
             setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
             typeface = Typeface.create("serif", Typeface.ITALIC)
-            setTextColor(0xFFE8F2EC.toInt())
+            setTextColor(NoorTheme.current.text)
         })
         hero.addView(TextView(ctx).apply {
             text = "— HR. $kitab No. $nomor"; textSize = 14f
