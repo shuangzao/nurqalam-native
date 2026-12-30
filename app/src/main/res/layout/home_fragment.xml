@@ -27,11 +27,6 @@
                 android:scaleType="centerCrop"
                 android:src="@drawable/hero_isya" />
 
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:background="@drawable/bg_top_veil" />
-
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

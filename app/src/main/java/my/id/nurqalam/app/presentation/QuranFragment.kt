@@ -57,7 +57,10 @@ class QuranFragment : Fragment() {
         // Basmalah: lengkung mihrab + medali masjid di tepi atas kartu,
         // ornamen hanya pinggiran halus, siluet blend di kaki kartu.
         val basmalahWrap = FrameLayout(ctx).apply {
-            layoutParams = LinearLayout.LayoutParams(-1, -2)
+            // Margin bawah nyata agar tidak mepet ke Lanjut Baca/search.
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                bottomMargin = ctx.dp(26)
+            }
         }
         val basmalah = ctx.card().ornamentEdges(0.45f).silhouetteFoot(64, 0.9f)
         basmalah.layoutParams = FrameLayout.LayoutParams(-1, -2).apply {
@@ -143,7 +146,7 @@ class QuranFragment : Fragment() {
             }
         }
         search.layoutParams = LinearLayout.LayoutParams(-1, -2)
-            .apply { bottomMargin = ctx.dp(14) }
+            .apply { bottomMargin = ctx.dp(20) }
         root.addView(search)
         root.addView(LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
@@ -159,7 +162,7 @@ class QuranFragment : Fragment() {
             elevation = ctx.dp(7).toFloat()
             setPadding(ctx.dp(20), ctx.dp(15), ctx.dp(20), ctx.dp(15))
             layoutParams = LinearLayout.LayoutParams(-1, -2)
-                .apply { bottomMargin = ctx.dp(14) }
+                .apply { bottomMargin = ctx.dp(20) }
             addView(ImageView(ctx).apply {
                 setImageResource(R.drawable.ic_lucide_book_open)
                 setColorFilter(NoorTheme.current.onAccent)

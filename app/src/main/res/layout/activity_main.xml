@@ -13,11 +13,11 @@
         android:indeterminate="true" android:visibility="gone"
         app:indicatorColor="?attr/noorAccent" app:trackColor="?attr/noorBg"/>
     <FrameLayout android:id="@+id/bottom_bar" android:layout_width="match_parent"
-        android:layout_height="62dp" android:layout_gravity="bottom"
+        android:layout_height="64dp" android:layout_gravity="bottom"
         android:background="@drawable/bg_bottom_bar">
-        <View android:id="@+id/nav_indicator" android:layout_width="36dp" android:layout_height="2.5dp"
-            android:layout_gravity="bottom|start"
-            android:layout_marginBottom="3dp"
+        <View android:id="@+id/nav_indicator" android:layout_width="54dp" android:layout_height="30dp"
+            android:layout_gravity="top|start"
+            android:layout_marginTop="6dp"
             android:background="@drawable/bg_nav_indicator"/>
         <LinearLayout android:id="@+id/bottom_nav_items" android:layout_width="match_parent"
             android:layout_height="match_parent" android:orientation="horizontal"
