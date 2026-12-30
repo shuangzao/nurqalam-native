@@ -8,7 +8,7 @@
         android:id="@+id/home_imsak_hairline"
         android:layout_width="match_parent"
         android:layout_height="0.5dp"
-        android:background="@color/hairline"
+        android:background="?attr/noorHairline"
         android:visibility="gone" />
 
     <LinearLayout
@@ -24,7 +24,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:textColor="@color/text"
+            android:textColor="?attr/noorText"
             android:textSize="15sp" />
 
         <TextView
@@ -33,7 +33,7 @@
             android:layout_height="wrap_content"
             android:fontFeatureSettings="tnum"
             android:gravity="end"
-            android:textColor="@color/muted"
+            android:textColor="?attr/noorMuted"
             android:textSize="15sp" />
     </LinearLayout>
 </LinearLayout>
