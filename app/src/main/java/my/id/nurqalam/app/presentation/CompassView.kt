@@ -32,12 +32,12 @@ class CompassView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? =
         val cx = width / 2f; val cy = height / 2f
         val r = min(cx, cy) - 8f
         // bezel realistis
-        paint.shader = RadialGradient(cx, cy, r, intArrayOf(0xFF0E2E22.toInt(), 0xFF04120D.toInt()), null, Shader.TileMode.CLAMP)
+        paint.shader = RadialGradient(cx, cy, r, intArrayOf(0xFF0E2E22.toInt(), NoorTheme.current.bg), null, Shader.TileMode.CLAMP)
         paint.style = Paint.Style.FILL; canvas.drawCircle(cx, cy, r, paint)
         paint.shader = null
-        paint.style = Paint.Style.STROKE; paint.strokeWidth = r * 0.035f; paint.color = 0xFFE8C476.toInt()
+        paint.style = Paint.Style.STROKE; paint.strokeWidth = r * 0.035f; paint.color = NoorTheme.current.accent
         canvas.drawCircle(cx, cy, r - paint.strokeWidth / 2, paint)
-        paint.strokeWidth = 1.5f; paint.color = 0xFF2A4A3A.toInt()
+        paint.strokeWidth = 1.5f; paint.color = NoorTheme.current.hairline
         canvas.drawCircle(cx, cy, r * 0.88f, paint)
 
         canvas.save(); canvas.rotate(-azimuth, cx, cy)
@@ -47,13 +47,13 @@ class CompassView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? =
             val major = deg % 30 == 0
             val inner = r * if (major) 0.78f else 0.83f
             paint.style = Paint.Style.STROKE; paint.strokeWidth = if (major) 3f else 1.5f
-            paint.color = if (deg == 0) 0xFFE8C476.toInt() else 0xFF8FA89A.toInt()
+            paint.color = if (deg == 0) NoorTheme.current.accent else 0xFF8FA89A.toInt()
             canvas.drawLine(cx + inner * sin(rad).toFloat(), cy - inner * cos(rad).toFloat(),
                 cx + r * 0.88f * sin(rad).toFloat(), cy - r * 0.88f * cos(rad).toFloat(), paint)
             if (major) {
                 paint.style = Paint.Style.FILL; paint.textAlign = Paint.Align.CENTER
                 paint.textSize = r * 0.075f
-                paint.color = if (deg == 0) 0xFFE8C476.toInt() else 0xFFF2E7CF.toInt()
+                paint.color = if (deg == 0) NoorTheme.current.accent else NoorTheme.current.text
                 val label = when (deg) { 0 -> "N"; 90 -> "E"; 180 -> "S"; 270 -> "W"; else -> "$deg" }
                 canvas.save()
                 canvas.translate(cx + r * 0.68f * sin(rad).toFloat(), cy - r * 0.68f * cos(rad).toFloat())
@@ -63,7 +63,7 @@ class CompassView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? =
             }
         }
         // mawar kompas emas
-        paint.style = Paint.Style.STROKE; paint.strokeWidth = 1.5f; paint.color = 0x66E8C476.toInt()
+        paint.style = Paint.Style.STROKE; paint.strokeWidth = 1.5f; paint.color = NoorTheme.withAlpha(NoorTheme.current.accent, 0x66)
         for (k in 0 until 8) { val a = Math.toRadians(k * 45.0); val len = r * if (k % 2 == 0) 0.52f else 0.34f
             canvas.drawLine(cx, cy, cx + len * sin(a).toFloat(), cy - len * cos(a).toFloat(), paint) }
         canvas.drawCircle(cx, cy, r * 0.34f, paint)
@@ -79,13 +79,13 @@ class CompassView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? =
         // penanda Ka'bah di bearing kiblat
         val qRad = Math.toRadians(qiblaBearing.toDouble())
         val qx = cx + r * 0.88f * sin(qRad).toFloat(); val qy = cy - r * 0.88f * cos(qRad).toFloat()
-        paint.color = if (aligned) 0xFF3DD68C.toInt() else 0xFFE8C476.toInt()
+        paint.color = if (aligned) 0xFF3DD68C.toInt() else NoorTheme.current.accent
         canvas.drawCircle(qx, qy, r * 0.075f, paint)
         // kubus Ka'bah hitam + pita emas
         val ks = r * 0.045f
         paint.color = Color.BLACK
         canvas.drawRect(qx - ks, qy - ks, qx + ks, qy + ks, paint)
-        paint.color = 0xFFE8C476.toInt()
+        paint.color = NoorTheme.current.accent
         canvas.drawRect(qx - ks, qy - ks * 0.55f, qx + ks, qy - ks * 0.15f, paint)
         canvas.restore()
 
@@ -95,7 +95,7 @@ class CompassView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? =
             moveTo(cx, cy - r * 0.99f); lineTo(cx + r * 0.045f, cy - r * 0.90f); lineTo(cx - r * 0.045f, cy - r * 0.90f); close()
         }
         canvas.drawPath(sight, paint)
-        paint.color = 0xFFE8C476.toInt(); canvas.drawCircle(cx, cy, r * 0.055f, paint)
+        paint.color = NoorTheme.current.accent; canvas.drawCircle(cx, cy, r * 0.055f, paint)
         paint.color = Color.BLACK; canvas.drawCircle(cx, cy, r * 0.022f, paint)
     }
 }
