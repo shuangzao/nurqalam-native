@@ -11,6 +11,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import my.id.nurqalam.app.R
+import my.id.nurqalam.app.presentation.NoorTheme
 import my.id.nurqalam.app.presentation.color
 import my.id.nurqalam.app.presentation.dp
 import my.id.nurqalam.app.presentation.pressScale
