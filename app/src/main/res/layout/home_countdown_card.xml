@@ -5,7 +5,7 @@
     android:layout_width="match_parent" android:layout_height="wrap_content"
     android:layout_marginStart="12dp" android:layout_marginEnd="12dp"
     app:cardBackgroundColor="@android:color/transparent" app:cardCornerRadius="20dp"
-    app:cardElevation="0dp" app:rippleColor="@color/surface2"
+    app:cardElevation="0dp" app:rippleColor="?attr/noorSurface2"
     app:strokeColor="#66E8C476" app:strokeWidth="1dp">
     <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_countdown_glass">
     <!-- Siluet masjid realistis + glow horizon di dalam kartu -->
@@ -29,15 +29,15 @@
             android:orientation="vertical">
             <TextView android:id="@+id/home_countdown_label"
                 android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:maxLines="1" android:textColor="@color/muted" android:textSize="12sp" />
+                android:maxLines="1" android:textColor="?attr/noorMuted" android:textSize="12sp" />
             <TextView android:id="@+id/home_countdown_time"
                 android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:fontFeatureSettings="tnum" android:includeFontPadding="false"
-                android:maxLines="1" android:textColor="@color/accent"
+                android:maxLines="1" android:textColor="?attr/noorAccent"
                 android:textSize="26sp" android:textStyle="bold" />
         </LinearLayout>
         <View android:layout_width="1dp" android:layout_height="38dp"
-            android:layout_marginEnd="12dp" android:background="@color/hairline" />
+            android:layout_marginEnd="12dp" android:background="?attr/noorHairline" />
         <LinearLayout android:id="@+id/home_countdown_detail"
             android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:background="@drawable/bg_chip_pill" android:clickable="true"
@@ -45,10 +45,10 @@
             android:orientation="horizontal" android:paddingStart="13dp"
             android:paddingTop="8dp" android:paddingEnd="12dp" android:paddingBottom="8dp">
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:text="Lihat Detail" android:textColor="@color/text" android:textSize="12sp" />
+                android:text="Lihat Detail" android:textColor="?attr/noorText" android:textSize="12sp" />
             <ImageView android:layout_width="16dp" android:layout_height="16dp"
                 android:layout_marginStart="4dp" android:src="@drawable/ic_lucide_chevron_right"
-                app:tint="@color/text" />
+                app:tint="?attr/noorText" />
         </LinearLayout>
     </LinearLayout>
     </FrameLayout>
