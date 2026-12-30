@@ -224,21 +224,14 @@ class PengaturanFragment : Fragment() {
             when {
                 RamadhanLock.isRamadhan() ->
                     "Ramadhan hari ke-${RamadhanLock.ramadhanDay()} — fitur tampil"
-                repo.ramadhanTrial() -> "Uji coba tes — fitur tampil sementara"
                 else -> "Belum Ramadhan — fitur Ramadhan disembunyikan"
             }
         ))
         ramadhanCard.addView(ctx.hairline())
-        ramadhanCard.addView(switchRow(
-            "Uji Coba Ramadhan (tes)",
-            "Hanya untuk tes. Default mati: fitur Ramadhan muncul " +
-                "otomatis saat 1 Ramadhan sesuai kalender Hijriah, " +
-                "hilang lagi sesudahnya.",
-            repo.ramadhanTrial()
-        ) { v ->
-            repo.setRamadhanTrial(v)
-            act.recreate() // menu bawah & semua menu Ramadhan menyesuaikan
-        })
+        ramadhanCard.addView(ctx.row(
+            "Mode",
+            "Otomatis sesuai kalender Hijriah — tanpa toggle manual"
+        ))
         root.addView(ramadhanCard)
 
         // ── Notifikasi & alarm ───────────────────────────────────────────

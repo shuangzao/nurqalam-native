@@ -6,7 +6,7 @@ import java.util.Calendar
  * Ramadhan otomatis: fitur Ramadhan hanya tampil saat bulan puasa
  * (9 Hijriah), dihitung lokal kalender Hijriah tabular — tanpa server.
  * Di luar Ramadhan semua fitur Ramadhan hilang dari menu & layar.
- * Toggle uji coba hanya untuk tes, default mati (sistem otomatis).
+ * Otomatis sesuai kalender Hijriah, tanpa toggle manual.
  */
 object RamadhanLock {
 
@@ -43,11 +43,7 @@ object RamadhanLock {
         return if (month == 9) day.coerceIn(1, 30) else 0
     }
 
-    /** Fitur Ramadhan tampil bila bulan puasa ATAU uji coba (tes) menyala. */
-    fun isVisible(trialMode: Boolean, cal: Calendar = Calendar.getInstance()): Boolean =
-        trialMode || isRamadhan(cal)
-
-    /** Lock hiburan hanya saat Ramadhan sungguhan, bukan mode uji coba. */
+    /** Lock hiburan hanya saat Ramadhan sungguhan. */
     fun isActive(cal: Calendar = Calendar.getInstance()): Boolean = isRamadhan(cal)
 
     /**

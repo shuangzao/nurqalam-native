@@ -528,16 +528,10 @@ class Repository @javax.inject.Inject constructor(
     }
     fun removeBookmark(key: String) { db.dao().delete(key) }
 
-    /**
-     * Uji coba Ramadhan hanya untuk tes, default MATI: sistem otomatis
-     * kalender. Key v2 agar default lama (aktif) tidak terbawa.
-     */
-    fun ramadhanTrial(): Boolean = prefs.getBoolean("ramadhan_trial_v2", false)
-    fun setRamadhanTrial(v: Boolean) =
-        prefs.edit().putBoolean("ramadhan_trial_v2", v).apply()
-    /** Fitur Ramadhan tampil: bulan puasa atau mode uji coba tes. */
+    /** Fitur Ramadhan tampil otomatis hanya saat bulan puasa
+     *  sesuai kalender Hijriah, tanpa toggle manual. */
     fun ramadhanVisible(): Boolean =
-        my.id.nurqalam.app.domain.RamadhanLock.isVisible(ramadhanTrial())
+        my.id.nurqalam.app.domain.RamadhanLock.isRamadhan()
     /** Lock hiburan: hanya Ramadhan sungguhan. */
     fun ramadhanLockActive(): Boolean =
         my.id.nurqalam.app.domain.RamadhanLock.isActive()

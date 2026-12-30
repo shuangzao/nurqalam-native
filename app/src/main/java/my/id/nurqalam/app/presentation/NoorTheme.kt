@@ -29,7 +29,7 @@ object NoorTheme {
             0xFF000000.toInt(), 0xFF262626.toInt(), 0xFF000000.toInt(),
             0xFFFFFFFF.toInt(), 0xFFDBDBDB.toInt(), 0xFFF0F0F0.toInt(),
             R.style.Theme_NurQalam_ThreadsTerang, light = true),
-        Palette("zamrud", "Zamrud", "Hijau gelap + emas",
+        Palette("zamrud", "Emerald", "Zamrud hijau gelap + emas (default)",
             0xFF07130E.toInt(), 0xFF0E211A.toInt(), 0xFF163026.toInt(),
             0xFFF4F7F5.toInt(), 0xFFA7BDB1.toInt(),
             0xFFE3B95C.toInt(), 0xFFF6DC9A.toInt(), 0xFFC99B3F.toInt(),
@@ -67,20 +67,23 @@ object NoorTheme {
             R.style.Theme_NurQalam_Cokelat)
     )
 
-    var current: Palette = palettes[0]
+    // Default Emerald (Zamrud) untuk pengguna baru.
+    var current: Palette = palettes.first { it.id == "zamrud" }
         private set
 
     fun load(ctx: Context): Palette {
         val prefs = ctx.getSharedPreferences("nurqalam", Context.MODE_PRIVATE)
-        var id = prefs.getString("theme_id", "threads")
-        // Migrasi sekali ke Threads: default lama zamrud yang belum
-        // pernah dipilih manual diganti Threads Hitam.
-        if (!prefs.getBoolean("theme_threads_migrated", false)) {
-            if (id == "zamrud") id = "threads"
-            prefs.edit().putBoolean("theme_threads_migrated", true)
+        var id = prefs.getString("theme_id", "zamrud")
+        // Migrasi sekali ke default Emerald: pengguna di default lama
+        // Threads Hitam dipindah ke Emerald; pilihan theme lain yang
+        // dipilih manual tetap dipertahankan.
+        if (!prefs.getBoolean("theme_emerald_migrated", false)) {
+            if (id == "threads" || id == null) id = "zamrud"
+            prefs.edit().putBoolean("theme_emerald_migrated", true)
                 .putString("theme_id", id).apply()
         }
-        current = palettes.firstOrNull { it.id == id } ?: palettes[0]
+        current = palettes.firstOrNull { it.id == id }
+            ?: palettes.first { it.id == "zamrud" }
         return current
     }
 

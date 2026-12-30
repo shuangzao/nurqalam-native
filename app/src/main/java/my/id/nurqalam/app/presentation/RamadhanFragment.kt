@@ -23,7 +23,6 @@ import my.id.nurqalam.app.presentation.components.NoorProgress
 import my.id.nurqalam.app.presentation.components.NoorSegmented
 import my.id.nurqalam.app.presentation.components.NoorStepper
 import my.id.nurqalam.app.domain.RamadhanLock
-import my.id.nurqalam.app.presentation.components.NoorSwitch
 import my.id.nurqalam.app.presentation.components.statRow
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -71,7 +70,7 @@ private fun Fragment.ramadhanScreen(
     val view = inflater.inflate(R.layout.fragment_ramadhan, container, false)
     val root = view.findViewById<LinearLayout>(R.id.root)
     val ctx = requireContext(); val repo = Repository(ctx)
-    // Di luar Ramadhan (uji coba mati) layar ini tidak ada: langsung kembali.
+    // Di luar Ramadhan layar ini tidak ada: langsung kembali.
     if (ramadhanOnly && !repo.ramadhanVisible()) {
         view.post {
             if (!parentFragmentManager.popBackStackImmediate())
@@ -244,7 +243,7 @@ class RamadhanFragment : Fragment() {
             }))
         })
 
-        // Ramadhan otomatis kalender; toggle ini hanya uji coba tes
+        // Ramadhan otomatis kalender Hijriah, tanpa toggle manual
         val lockActive = repo.ramadhanLockActive()
         val hijri = RamadhanLock.hijri()
         val lockBox = ctx.sectionBox(topDp = 14)
@@ -272,20 +271,11 @@ class RamadhanFragment : Fragment() {
                     text = when {
                         RamadhanLock.isRamadhan() ->
                             "Bulan puasa • hari ke-${RamadhanLock.ramadhanDay()} Ramadhan ${hijri.first} H"
-                        repo.ramadhanTrial() ->
-                            "Mode uji coba (tes) • hari ini ${hijri.third}/${hijri.second}/${hijri.first} H, belum Ramadhan"
                         else -> "Tampil otomatis saat 1 Ramadhan, tanpa server"
                     }
                     textSize = 14f; setLineSpacing(0f, 1.32f)
                     setTextColor(ctx.color(R.color.muted))
                 })
-            })
-            addView(NoorSwitch(ctx, checked = repo.ramadhanTrial()) { v ->
-                repo.setRamadhanTrial(v)
-                // Matikan uji coba di luar Ramadhan: semua menu Ramadhan
-                // hilang, kembali ke sistem otomatis kalender.
-                if (!v && !RamadhanLock.isRamadhan()) act.recreate()
-                else root.snack("Mode uji coba Ramadhan aktif (tes)")
             })
         })
         lockBox.addView(lockCard)

@@ -38,7 +38,7 @@ class MainActivity : AppCompatActivity() {
     lateinit var binding: ActivityMainBinding
 
     private data class Tab(val icon: Int, val label: String, val make: () -> Fragment)
-    // Tab Ramadhan hanya ada saat bulan puasa / uji coba tes;
+    // Tab Ramadhan hanya ada saat bulan puasa (otomatis Hijriah);
     // di luar itu hilang total dari menu bawah.
     private val tabs: List<Tab> by lazy {
         buildList {
