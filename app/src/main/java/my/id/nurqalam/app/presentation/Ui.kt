@@ -222,8 +222,8 @@ fun Context.sceneHeader(
     // menyatu, judul tidak kepotong (ruang judul+pill+sub selalu cukup).
     // v2.8.5: header dipendekkan lagi (space atas tidak mubazir),
     // konten naik; ruang judul/pill/sub/safe-area tetap cukup.
-    val effH = 182 + (if (topBar != null) 64 else 0) +
-        (if (pillText != null) 44 else 0) + (if (subText != null) 28 else 0) +
+    val effH = 182 + (SceneInsets.statusPx / maxOf(1f, resources.displayMetrics.density)).toInt() + (if (topBar != null) 64 else 0) +
+        (if (pillText != null) 44 else 0) + (if (subText != null) 44 else 0) +
         (if (coverBackBar) 64 else 0)
     layoutParams = LinearLayout.LayoutParams(-1, dp(effH)).apply {
         leftMargin = -dp(bleedDp); rightMargin = -dp(bleedDp)
