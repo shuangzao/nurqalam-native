@@ -432,14 +432,14 @@ class HomePrayerArcView : View {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
         strokeWidth = context.dp(4).toFloat()
-        color = 0xFFE3B95C.toInt()
+        color = 0xFFE8C476.toInt()
         alpha = 45
     }
     private val midPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
         strokeWidth = context.dp(2).toFloat()
-        color = 0xFFE3B95C.toInt()
+        color = 0xFFE8C476.toInt()
         alpha = 160
     }
     private val corePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
