@@ -109,6 +109,10 @@ class MainActivity : AppCompatActivity() {
         supportFragmentManager.addOnBackStackChangedListener {
             currentFragment = supportFragmentManager.fragments
                 .lastOrNull { it.isVisible } ?: currentFragment
+            // Nav mengikuti halaman teratas: AiChat/RadioPlayer sembunyi,
+            // halaman tujuan dari keduanya tetap dapat bottom nav.
+            val top = currentFragment
+            setBottomNavVisible(top !is AiChatFragment && top !is RadioPlayerFragment)
         }
         onBackPressedDispatcher.addCallback(this,
             object : androidx.activity.OnBackPressedCallback(true) {
