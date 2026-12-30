@@ -543,17 +543,6 @@ fun Context.sectionHeader(text: String, desc: String? = null): LinearLayout =
         }
         addView(LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            if (pillEyebrow) {
-                background = android.graphics.drawable.GradientDrawable(
-                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                    intArrayOf(0xCC0A2018.toInt(), 0x9904120D.toInt())
-                ).apply {
-                    cornerRadius = dp(999).toFloat()
-                    setStroke(maxOf(1, dp(1)), 0xB3E8C476.toInt())
-                }
-                setPadding(dp(12), dp(6), dp(14), dp(6))
-                layoutParams = LinearLayout.LayoutParams(-2, -2)
-            }
             addView(RosetteView(context).apply {
                 layoutParams = LinearLayout.LayoutParams(dp(20), dp(20)).apply { rightMargin = dp(9) }
             })
