@@ -36,7 +36,7 @@
                 android:paddingEnd="11dp" android:paddingBottom="6dp">
                 <ImageView android:layout_width="16dp" android:layout_height="16dp"
                     android:layout_marginEnd="6dp" android:src="@drawable/ic_lucide_map_pin"
-                    app:tint="@color/accent" />
+                    app:tint="?attr/noorAccent" />
                 <TextView android:id="@+id/home_hero_place"
                     android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:fontFamily="sans-serif-medium" android:maxLines="1"
@@ -45,7 +45,7 @@
                     android:textColor="#FFFFFFFF" android:textSize="12sp" />
                 <ImageView android:layout_width="15dp" android:layout_height="15dp"
                     android:layout_marginStart="4dp"
-                    android:src="@drawable/ic_lucide_chevron_down" app:tint="@color/text" />
+                    android:src="@drawable/ic_lucide_chevron_down" app:tint="?attr/noorText" />
             </my.id.nurqalam.app.presentation.HomeGlassPillLayout>
             <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
             <my.id.nurqalam.app.presentation.HomeGlassPillLayout
@@ -55,7 +55,7 @@
                 android:paddingEnd="11dp" android:paddingBottom="6dp">
                 <ImageView android:layout_width="17dp" android:layout_height="17dp"
                     android:layout_marginEnd="7dp" android:src="@drawable/ic_prayer_moon"
-                    app:tint="@color/accent" />
+                    app:tint="?attr/noorAccent" />
                 <TextView android:id="@+id/home_hero_hijri"
                     android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:fontFamily="sans-serif-medium" android:maxLines="1"
@@ -75,14 +75,14 @@
             android:layout_height="wrap_content" android:layout_marginTop="7dp"
             android:gravity="center" android:orientation="horizontal">
             <View android:layout_width="16dp" android:layout_height="1dp"
-                android:layout_marginEnd="10dp" android:background="@color/accent" />
+                android:layout_marginEnd="10dp" android:background="?attr/noorAccent" />
             <TextView android:id="@+id/home_hero_date"
                 android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:gravity="center" android:maxLines="1"
                 android:shadowColor="#CC000000" android:shadowDx="0" android:shadowDy="1"
                 android:shadowRadius="4" android:textColor="#FFFFFFFF" android:textSize="13sp" />
             <View android:layout_width="16dp" android:layout_height="1dp"
-                android:layout_marginStart="10dp" android:background="@color/accent" />
+                android:layout_marginStart="10dp" android:background="?attr/noorAccent" />
         </LinearLayout>
         <TextView android:id="@+id/home_hero_label"
             android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -90,7 +90,7 @@
             android:gravity="center" android:maxLines="1"
             android:shadowColor="#CC000000" android:shadowDx="0" android:shadowDy="1"
             android:shadowRadius="4" android:text="Jadwal Hari Ini"
-            android:textColor="@color/accent" android:textSize="15sp"
+            android:textColor="?attr/noorAccent" android:textSize="15sp"
             android:textStyle="bold" />
         <LinearLayout android:id="@+id/home_hero_timeline"
             android:layout_width="match_parent" android:layout_height="wrap_content"
