@@ -4,8 +4,8 @@
     android:layout_width="0dp" android:layout_height="wrap_content"
     android:layout_weight="1" android:clickable="true" android:focusable="true"
     app:cardBackgroundColor="#B30A2018" app:cardCornerRadius="17dp"
-    app:cardElevation="0dp" app:rippleColor="@color/surface2"
-    app:strokeColor="@color/hairline" app:strokeWidth="1dp">
+    app:cardElevation="0dp" app:rippleColor="?attr/noorSurface2"
+    app:strokeColor="?attr/noorHairline" app:strokeWidth="1dp">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="vertical" android:padding="11dp">
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -19,18 +19,18 @@
                 <TextView android:id="@+id/home_tracker_label"
                     android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:ellipsize="end" android:maxLines="1"
-                    android:textColor="@color/text" android:textSize="11sp" />
+                    android:textColor="?attr/noorText" android:textSize="11sp" />
                 <TextView android:id="@+id/home_tracker_value"
                     android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:fontFeatureSettings="tnum" android:includeFontPadding="false"
-                    android:textColor="@color/text" android:textSize="19sp"
+                    android:textColor="?attr/noorText" android:textSize="19sp"
                     android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
         <TextView android:id="@+id/home_tracker_sub"
             android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="6dp" android:maxLines="1"
-            android:textColor="@color/muted" android:textSize="10sp" />
+            android:textColor="?attr/noorMuted" android:textSize="10sp" />
         <FrameLayout android:id="@+id/home_tracker_progress_track"
             android:layout_width="match_parent" android:layout_height="4dp"
             android:layout_marginTop="7dp" android:background="@drawable/bg_skeleton">
