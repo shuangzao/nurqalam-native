@@ -290,11 +290,13 @@ class HomeFragment : Fragment() {
                     }
                     sceneB.animate().alpha(phase.fraction)
                         .setDuration(1800).start()
-                    tint.setBackgroundColor(phase.tint)
+                    tint.setBackgroundColor(0)
                     view.findViewById<android.widget.ImageView>(
                         R.id.home_top_scene)?.setImageResource(phase.fromRes)
-                    sceneA.visibility = View.VISIBLE
-                    sceneB.visibility = View.VISIBLE
+                    // Satu gambar scene saja (home_top_scene) di belakang
+                    // navbar transparan + hero: tidak ada patahan warna.
+                    sceneA.visibility = View.GONE
+                    sceneB.visibility = View.GONE
                     arc.update(day, phase)
                     delay(20_000)
                 }
