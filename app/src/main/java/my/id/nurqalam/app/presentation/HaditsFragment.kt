@@ -362,11 +362,10 @@ class HaditsFragment : Fragment() {
                 // Render bertahap per frame supaya scroll/ketik tetap mulus.
                 val slice = list.subList(renderedCount, minOf(tampil, list.size))
                 if (gridMode) {
-                    slice.chunked(6).forEach { chunk ->
-                        if (gen != generasi) return@launch
-                        listBox.addGridRows(chunk.map { hadithCard(it) }, 2)
-                        delay(16)
-                    }
+                    // Satu masonry utuh: distribusi kolom terpendek global,
+                    // tidak ada ruang kosong di akhir blok-blok kecil.
+                    if (gen != generasi) return@launch
+                    listBox.addGridRows(slice.map { hadithCard(it) }, 2)
                 } else for ((idx, h) in slice.withIndex()) {
                     if (gen != generasi) return@launch
                     val card = hadithCard(h); listBox.addView(card)
