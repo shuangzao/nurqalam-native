@@ -260,24 +260,24 @@ class ZakatFragment : Fragment() {
             contentDescription = "Hitung Zakat"
             background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(0xFFF9E3A1.toInt(), 0xFFF0CE7E.toInt(), 0xFFD9A94E.toInt())
+                intArrayOf(NoorTheme.current.accentLight, NoorTheme.current.accentLight, NoorTheme.current.accentDark)
             ).apply {
                 cornerRadius = ctx.dp(999).toFloat()
-                setStroke(maxOf(1, ctx.dp(1)), 0xFFFFF3D6.toInt())
+                setStroke(maxOf(1, ctx.dp(1)), NoorTheme.current.accentLight)
             }
             elevation = ctx.dp(7).toFloat()
             setPadding(ctx.dp(20), ctx.dp(15), ctx.dp(20), ctx.dp(15))
             layoutParams = LinearLayout.LayoutParams(-1, -2)
             addView(ImageView(ctx).apply {
                 setImageResource(R.drawable.ic_gold_calculator)
-                setColorFilter(0xFF2A1D05.toInt())
+                setColorFilter(NoorTheme.current.onAccent)
                 layoutParams = LinearLayout.LayoutParams(ctx.dp(23), ctx.dp(23))
                     .apply { rightMargin = ctx.dp(10) }
             })
             addView(TextView(ctx).apply {
                 text = "Hitung Zakat"; textSize = 16f
                 typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-                setTextColor(0xFF2A1D05.toInt())
+                setTextColor(NoorTheme.current.onAccent)
             })
             setOnClickListener { hitung() }
         })
@@ -298,7 +298,7 @@ class ZakatFragment : Fragment() {
             addView(View(ctx).apply {
                 background = android.graphics.drawable.GradientDrawable(
                     android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
-                    intArrayOf(0x99E8C476.toInt(), 0x00000000))
+                    intArrayOf(NoorTheme.withAlpha(NoorTheme.current.accent, 0x99), 0x00000000))
                 layoutParams = LinearLayout.LayoutParams(0, maxOf(1, ctx.dp(1)), 1f)
                     .apply { leftMargin = ctx.dp(14) }
             })
@@ -307,10 +307,10 @@ class ZakatFragment : Fragment() {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(0xCC143A2B.toInt(), 0x990A2018.toInt())
+                intArrayOf(NoorTheme.withAlpha(NoorTheme.current.surface2, 0xCC), NoorTheme.withAlpha(NoorTheme.current.surface, 0x99))
             ).apply {
                 cornerRadius = ctx.dp(20).toFloat()
-                setStroke(maxOf(1, ctx.dp(1)), 0x66E8C476)
+                setStroke(maxOf(1, ctx.dp(1)), NoorTheme.withAlpha(NoorTheme.current.accent, 0x66))
             }
             setPadding(ctx.dp(18), ctx.dp(16), ctx.dp(18), ctx.dp(16))
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
@@ -323,7 +323,7 @@ class ZakatFragment : Fragment() {
                     .apply { rightMargin = ctx.dp(16) }
             })
             addView(View(ctx).apply {
-                setBackgroundColor(0x66E8C476)
+                setBackgroundColor(NoorTheme.withAlpha(NoorTheme.current.accent, 0x66))
                 layoutParams = LinearLayout.LayoutParams(maxOf(1, ctx.dp(1)), ctx.dp(56))
                     .apply { rightMargin = ctx.dp(16) }
             })
@@ -336,10 +336,10 @@ class ZakatFragment : Fragment() {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(0xCC143A2B.toInt(), 0x990A2018.toInt())
+                intArrayOf(NoorTheme.withAlpha(NoorTheme.current.surface2, 0xCC), NoorTheme.withAlpha(NoorTheme.current.surface, 0x99))
             ).apply {
                 cornerRadius = ctx.dp(999).toFloat()
-                setStroke(maxOf(1, ctx.dp(1)), 0x4DE8C476)
+                setStroke(maxOf(1, ctx.dp(1)), NoorTheme.withAlpha(NoorTheme.current.accent, 0x4D))
             }
             setPadding(ctx.dp(16), ctx.dp(12), ctx.dp(16), ctx.dp(12))
             layoutParams = LinearLayout.LayoutParams(-1, -2)
