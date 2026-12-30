@@ -5,11 +5,11 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="14dp"
-    app:cardBackgroundColor="@color/surface"
+    app:cardBackgroundColor="?attr/noorSurface"
     app:cardCornerRadius="24dp"
     app:cardElevation="0dp"
-    app:rippleColor="@color/surface2"
-    app:strokeColor="@color/hairline"
+    app:rippleColor="?attr/noorSurface2"
+    app:strokeColor="?attr/noorHairline"
     app:strokeWidth="1dp">
 
     <my.id.nurqalam.app.presentation.HomePatternView
@@ -33,7 +33,7 @@
             android:fontFamily="sans-serif-medium"
             android:letterSpacing="0.18"
             android:text="HADITS HARI INI"
-            android:textColor="@color/accent"
+            android:textColor="?attr/noorAccent"
             android:textSize="11sp" />
 
         <TextView
@@ -42,7 +42,7 @@
             android:fontFamily="serif"
             android:lineSpacingMultiplier="1.35"
             android:text="“Janganlah kalian saling menzhalimi.”"
-            android:textColor="@color/text"
+            android:textColor="?attr/noorText"
             android:textSize="19sp"
             android:textStyle="italic" />
 
@@ -52,7 +52,7 @@
             android:layout_marginTop="8dp"
             android:layout_marginBottom="12dp"
             android:text="Hadits qudsi dari Abu Dzar Al-Ghifary (HR. Muslim) • Arbain 24"
-            android:textColor="@color/muted"
+            android:textColor="?attr/noorMuted"
             android:textSize="12.5sp" />
 
         <com.google.android.material.button.MaterialButton
@@ -66,12 +66,12 @@
             android:paddingEnd="14dp"
             android:text="Buka Halaman Hadits"
             android:textAllCaps="false"
-            android:textColor="@color/text"
+            android:textColor="?attr/noorText"
             android:textSize="14.5sp"
-            app:backgroundTint="@color/surface2"
+            app:backgroundTint="?attr/noorSurface2"
             app:cornerRadius="999dp"
             app:rippleColor="#22FFFFFF"
-            app:strokeColor="@color/hairline"
+            app:strokeColor="?attr/noorHairline"
             app:strokeWidth="1dp" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>
