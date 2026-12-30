@@ -13,11 +13,11 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginBottom="14dp"
-        app:cardBackgroundColor="@color/surface"
+        app:cardBackgroundColor="?attr/noorSurface"
         app:cardCornerRadius="24dp"
         app:cardElevation="0dp"
-        app:rippleColor="@color/surface2"
-        app:strokeColor="@color/hairline"
+        app:rippleColor="?attr/noorSurface2"
+        app:strokeColor="?attr/noorHairline"
         app:strokeWidth="1dp">
 
         <LinearLayout
@@ -37,7 +37,7 @@
                 android:letterSpacing="-0.02"
                 android:lineSpacingMultiplier="1.12"
                 android:text="Jadwal belum termuat"
-                android:textColor="@color/text"
+                android:textColor="?attr/noorText"
                 android:textSize="20sp" />
 
             <TextView
@@ -46,7 +46,7 @@
                 android:layout_marginBottom="16dp"
                 android:lineSpacingMultiplier="1.35"
                 android:text="Periksa koneksi lalu coba lagi."
-                android:textColor="@color/muted"
+                android:textColor="?attr/noorMuted"
                 android:textSize="14sp" />
 
             <com.google.android.material.button.MaterialButton
@@ -61,9 +61,9 @@
                 android:paddingEnd="14dp"
                 android:text="Coba lagi"
                 android:textAllCaps="false"
-                android:textColor="@color/on_pill"
+                android:textColor="?attr/noorBg"
                 android:textSize="14.5sp"
-                app:backgroundTint="@color/pill"
+                app:backgroundTint="?attr/noorText"
                 app:cornerRadius="999dp"
                 app:rippleColor="#22000000" />
         </LinearLayout>
