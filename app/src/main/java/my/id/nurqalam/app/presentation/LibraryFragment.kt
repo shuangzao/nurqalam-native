@@ -1574,10 +1574,10 @@ class RadioFragment : Fragment() {
             contentDescription = "Buka player Radio Murottal"
             background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(0xE61C4633.toInt(), 0xD90A2018.toInt())
+                intArrayOf(NoorTheme.withAlpha(NoorTheme.current.surface2, 0xE6), NoorTheme.withAlpha(NoorTheme.current.surface, 0xD9))
             ).apply {
                 cornerRadius = ctx.dp(24).toFloat()
-                setStroke(maxOf(1, ctx.dp(1)), 0x8CE8C476.toInt())
+                setStroke(maxOf(1, ctx.dp(1)), NoorTheme.withAlpha(NoorTheme.current.accent, 0x8C))
             }
             elevation = ctx.dp(10).toFloat()
             setPadding(ctx.dp(14), ctx.dp(10), ctx.dp(10), ctx.dp(10))
@@ -2331,10 +2331,10 @@ class KalenderFragment : Fragment() {
             setTextColor(ctx.color(R.color.text))
             background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(0xE61C4633.toInt(), 0xD90A2018.toInt())
+                intArrayOf(NoorTheme.withAlpha(NoorTheme.current.surface2, 0xE6), NoorTheme.withAlpha(NoorTheme.current.surface, 0xD9))
             ).apply {
                 cornerRadius = ctx.dp(999).toFloat()
-                setStroke(maxOf(1, ctx.dp(1)), 0x8CE8C476.toInt())
+                setStroke(maxOf(1, ctx.dp(1)), NoorTheme.withAlpha(NoorTheme.current.accent, 0x8C))
             }
             elevation = ctx.dp(5).toFloat()
             setPadding(ctx.dp(16), ctx.dp(13), ctx.dp(16), ctx.dp(13))
@@ -2360,17 +2360,17 @@ class KalenderFragment : Fragment() {
             sel.circle.background = when {
                 isToday -> android.graphics.drawable.GradientDrawable(
                     android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                    intArrayOf(0xFFF9E3A1.toInt(), 0xFFD9A94E.toInt())
+                    intArrayOf(NoorTheme.current.accentLight, NoorTheme.current.accentDark)
                 ).apply {
                     cornerRadius = ctx.dp(14).toFloat()
-                    setStroke(maxOf(1, ctx.dp(1)), 0xFFFFF3D6.toInt())
+                    setStroke(maxOf(1, ctx.dp(1)), NoorTheme.current.accentLight)
                 }
-                isSel -> ctx.noorBg(0x330A2018, 14, 0xFFE8C476.toInt(), 2)
-                else -> ctx.noorBg(0xB30A2018.toInt(), 14, 0x33E8C476)
+                isSel -> ctx.noorBg(NoorTheme.withAlpha(NoorTheme.current.surface, 0x33), 14, NoorTheme.current.accent, 2)
+                else -> ctx.noorBg(NoorTheme.withAlpha(NoorTheme.current.surface, 0xB3), 14, NoorTheme.withAlpha(NoorTheme.current.accent, 0x33))
             }
             sel.circle.elevation = if (isToday) ctx.dp(6).toFloat() else 0f
             sel.label.setTextColor(
-                if (isToday) 0xFF2A1D05.toInt() else ctx.color(R.color.text))
+                if (isToday) NoorTheme.current.onAccent else ctx.color(R.color.text))
             sel.dot?.background = ctx.noorBg(
                 when {
                     sel.adaPeristiwa && !isToday -> R.color.accent
@@ -2438,14 +2438,14 @@ class KalenderFragment : Fragment() {
                         text = h; textSize = 12.5f; gravity = Gravity.CENTER
                         typeface = Typeface.create(
                             "sans-serif-medium", Typeface.NORMAL)
-                        setTextColor(if (aktif) 0xFF2A1D05.toInt()
+                        setTextColor(if (aktif) NoorTheme.current.onAccent
                             else ctx.color(R.color.text))
                         background = if (aktif)
                             android.graphics.drawable.GradientDrawable(
                                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                                intArrayOf(0xFFF9E3A1.toInt(), 0xFFD9A94E.toInt())
+                                intArrayOf(NoorTheme.current.accentLight, NoorTheme.current.accentDark)
                             ).apply { cornerRadius = ctx.dp(999).toFloat() }
-                        else ctx.noorBg(0xB30A2018.toInt(), 999, 0x40E8C476)
+                        else ctx.noorBg(NoorTheme.withAlpha(NoorTheme.current.surface, 0xB3), 999, NoorTheme.withAlpha(NoorTheme.current.accent, 0x40))
                         setPadding(0, ctx.dp(7), 0, ctx.dp(7))
                         layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
                             .apply {
@@ -2518,7 +2518,7 @@ class KalenderFragment : Fragment() {
                         hari++
                     } else {
                         cell.addView(View(ctx).apply {
-                            background = ctx.noorBg(0x660A2018, 14, 0x1FE8C476)
+                            background = ctx.noorBg(NoorTheme.withAlpha(NoorTheme.current.surface, 0x66), 14, NoorTheme.withAlpha(NoorTheme.current.accent, 0x1F))
                             layoutParams = android.widget.FrameLayout.LayoutParams(
                                 -1, ctx.dp(46), Gravity.CENTER).apply {
                                 leftMargin = ctx.dp(3); rightMargin = ctx.dp(3)
@@ -2557,10 +2557,10 @@ class KalenderFragment : Fragment() {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
             background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(0xE61C4633.toInt(), 0xD90A2018.toInt())
+                intArrayOf(NoorTheme.withAlpha(NoorTheme.current.surface2, 0xE6), NoorTheme.withAlpha(NoorTheme.current.surface, 0xD9))
             ).apply {
                 cornerRadius = ctx.dp(999).toFloat()
-                setStroke(maxOf(1, ctx.dp(1)), 0x66E8C476)
+                setStroke(maxOf(1, ctx.dp(1)), NoorTheme.withAlpha(NoorTheme.current.accent, 0x66))
             }
             setPadding(ctx.dp(16), ctx.dp(10), ctx.dp(16), ctx.dp(10))
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
