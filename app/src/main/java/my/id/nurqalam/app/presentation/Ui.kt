@@ -268,11 +268,17 @@ fun Context.sceneHeader(
         // menyatu ke bg tanpa patahan.
         background = android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+            // Banyak stop bertahap eksponensial: horizon terang foto
+            // (pantulan air) memudar perlahan, tidak ada patahan band
+            // di tengah; solid bg di 12% terbawah menyatu ke halaman.
             intArrayOf(
                 0x40000000,
                 NoorTheme.withAlpha(veilBase, 0x00),
-                NoorTheme.withAlpha(veilBase, 0x00),
-                NoorTheme.withAlpha(veilBase, 0x80),
+                NoorTheme.withAlpha(veilBase, 0x1A),
+                NoorTheme.withAlpha(veilBase, 0x40),
+                NoorTheme.withAlpha(veilBase, 0x73),
+                NoorTheme.withAlpha(veilBase, 0xA6),
+                NoorTheme.withAlpha(veilBase, 0xD9),
                 veilBase,
                 veilBase
             )
@@ -281,12 +287,15 @@ fun Context.sceneHeader(
                 intArrayOf(
                     0x40000000,
                     NoorTheme.withAlpha(veilBase, 0x00),
-                    NoorTheme.withAlpha(veilBase, 0x00),
-                    NoorTheme.withAlpha(veilBase, 0x80),
+                    NoorTheme.withAlpha(veilBase, 0x1A),
+                    NoorTheme.withAlpha(veilBase, 0x40),
+                    NoorTheme.withAlpha(veilBase, 0x73),
+                    NoorTheme.withAlpha(veilBase, 0xA6),
+                    NoorTheme.withAlpha(veilBase, 0xD9),
                     veilBase,
                     veilBase
                 ),
-                floatArrayOf(0f, 0.18f, 0.38f, 0.68f, 0.9f, 1f)
+                floatArrayOf(0f, 0.12f, 0.3f, 0.45f, 0.6f, 0.72f, 0.82f, 0.92f, 1f)
             )
         }
         elevation = 1f

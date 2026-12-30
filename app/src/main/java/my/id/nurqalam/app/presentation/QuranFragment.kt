@@ -789,7 +789,7 @@ class SurahFragment : Fragment() {
                     setPadding(ctx.dp(14), ctx.dp(10), ctx.dp(10), ctx.dp(10))
                     layoutParams = FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply {
                         leftMargin = ctx.dp(12); rightMargin = ctx.dp(12)
-                        bottomMargin = ctx.dp(12)
+                        bottomMargin = ctx.dp(76) // di atas bottom nav 64dp, tidak tertutup
                     }
                 }
                 // Progres posisi ayat (berjalan mengikuti audio)

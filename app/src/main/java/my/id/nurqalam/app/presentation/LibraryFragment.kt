@@ -1585,7 +1585,7 @@ class RadioFragment : Fragment() {
                 -1, -2, Gravity.BOTTOM
             ).apply {
                 leftMargin = ctx.dp(12); rightMargin = ctx.dp(12)
-                bottomMargin = ctx.dp(12)
+                bottomMargin = ctx.dp(76) // di atas bottom nav 64dp, tidak tertutup
             }
         }
         playerBar.addView(ImageView(ctx).apply {
@@ -1795,6 +1795,10 @@ class RadioFragment : Fragment() {
                 kotlinx.coroutines.delay(240)
             }
         }
+        // Ruang bawah daftar: surah terakhir tidak tertutup mini player + bottom nav
+        root.addView(View(ctx).apply {
+            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(170))
+        })
         return frame
     }
 }
