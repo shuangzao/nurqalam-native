@@ -391,6 +391,14 @@ class SurahFragment : Fragment() {
         val view = inflater.inflate(R.layout.fragment_surah, container, false)
         val frame = view as FrameLayout
         val scroll = view.findViewById<android.widget.ScrollView>(R.id.scroll)
+        // Reserve space player: scroll berhenti di atas player, tidak tertimpa.
+        val column = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = FrameLayout.LayoutParams(-1, -1)
+        }
+        frame.removeView(scroll)
+        column.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        frame.addView(column)
         val root = view.findViewById<LinearLayout>(R.id.root)
         val ctx = requireContext(); val act = requireActivity() as MainActivity
         val nomor = arguments?.getInt("nomor") ?: 1
@@ -495,7 +503,7 @@ class SurahFragment : Fragment() {
                 }
 
                 fun updatePlayer() {
-                    val playing = player?.isPlaying == true
+                    val playing = runCatching { player?.isPlaying }.getOrNull() == true
                     val idx = playingIndex
                     playerTitle.text = if (idx in ayat.indices)
                         "${surah.latin} • Ayat ${ayat[idx].nomor} dari ${surah.ayat}"
@@ -609,7 +617,7 @@ class SurahFragment : Fragment() {
                     }
                     mp.setOnPreparedListener {
                         if (gen != playGen || player !== mp) return@setOnPreparedListener
-                        it.start(); updatePlayer()
+                        runCatching { it.start() }; updatePlayer()
                     }
                     mp.setOnCompletionListener {
                         // Hanya maju sekali, dan hanya dari player aktif.
@@ -787,9 +795,10 @@ class SurahFragment : Fragment() {
                     setBackgroundResource(R.drawable.bg_card)
                     elevation = ctx.dp(10).toFloat()
                     setPadding(ctx.dp(14), ctx.dp(10), ctx.dp(10), ctx.dp(10))
-                    layoutParams = FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM).apply {
+                    layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
                         leftMargin = ctx.dp(12); rightMargin = ctx.dp(12)
-                        bottomMargin = ctx.dp(76) // di atas bottom nav 64dp, tidak tertutup
+                        topMargin = ctx.dp(8)
+                        bottomMargin = ctx.dp(76) // reserve di atas bottom nav
                     }
                 }
                 // Progres posisi ayat (berjalan mengikuti audio)
@@ -835,13 +844,13 @@ class SurahFragment : Fragment() {
                     addView(roundBtn(R.drawable.ic_lucide_play, 54, true,
                         "Putar atau jeda murottal") {
                         when {
-                            player?.isPlaying == true -> {
-                                player?.pause(); paused = true
+                            runCatching { player?.isPlaying }.getOrNull() == true -> {
+                                runCatching { player?.pause() }; paused = true
                                 status.text = "Jeda di ayat ${ayat.getOrNull(playingIndex)?.nomor ?: "-"}"
                                 updatePlayer()
                             }
                             paused && player != null -> {
-                                player?.start(); paused = false
+                                runCatching { player?.start() }; paused = false
                                 status.text = "Memutar ayat ${ayat.getOrNull(playingIndex)?.nomor ?: "-"} dari ${surah.ayat} • Al-Afasi"
                                 updatePlayer()
                             }
@@ -861,7 +870,7 @@ class SurahFragment : Fragment() {
                 // Sembunyi total sebelum diputar: baru muncul saat
                 // play per ayat / Putar Semua diklik (lihat playAt).
                 playerBar.visibility = View.GONE
-                frame.addView(playerBar)
+                column.addView(playerBar)
                 updatePlayer()
                 // Progres halus mengikuti posisi audio di dalam ayat
                 lifecycleScope.launch {

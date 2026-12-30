@@ -863,11 +863,12 @@ class KuisFragment : Fragment() {
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         val (scrollView, root) = scrollRoot(inflater, container)
         val ctx = requireContext()
-        val frame = android.widget.FrameLayout(ctx).apply {
+        val frame = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
             setBackgroundColor(ctx.color(R.color.bg))
-            addView(scrollView)
+            addView(scrollView, LinearLayout.LayoutParams(-1, 0, 1f))
         }
-        root.setPadding(ctx.dp(16), ctx.dp(14), ctx.dp(16), ctx.dp(170))
+        root.setPadding(ctx.dp(16), ctx.dp(14), ctx.dp(16), ctx.dp(24))
 
         // Soal & pilihan diacak tiap sesi, kayak Duolingo
         val soalList = Content.kuis(ctx).shuffled().map { k ->
@@ -929,9 +930,8 @@ class KuisFragment : Fragment() {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(ctx.color(R.color.surface))
             setPadding(ctx.dp(16), ctx.dp(14), ctx.dp(16), ctx.dp(16))
-            layoutParams = android.widget.FrameLayout.LayoutParams(
-                -1, -2, Gravity.BOTTOM
-            ).apply { bottomMargin = ctx.dp(64) } // utuh di atas bottom nav
+            layoutParams = LinearLayout.LayoutParams(-1, -2)
+                .apply { bottomMargin = ctx.dp(64) } // reserve: tidak menimpa konten
         }
         val feedback = TextView(ctx).apply {
             textSize = 17f
@@ -1314,7 +1314,7 @@ class RadioFragment : Fragment() {
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         val (scrollView, root) = scrollRoot(inflater, container)
         val ctx = requireContext()
-        root.setPadding(ctx.dp(12), ctx.dp(14), ctx.dp(12), ctx.dp(132))
+        root.setPadding(ctx.dp(12), ctx.dp(14), ctx.dp(12), ctx.dp(24))
         root.addView(ctx.sceneHeader(
             R.drawable.scene_mosque, "NurQalam", "Radio Murottal",
             "Surah utuh • streaming • lanjut otomatis", heightDp = 272,
@@ -1540,9 +1540,10 @@ class RadioFragment : Fragment() {
         repeat(5) { listBox.addView(ctx.skeleton(64)) }
 
         // ── Sticky player bawah ──────────────────────────────────────────
-        val frame = android.widget.FrameLayout(ctx).apply {
+        val frame = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
             setBackgroundColor(ctx.color(R.color.bg))
-            addView(scrollView)
+            addView(scrollView, LinearLayout.LayoutParams(-1, 0, 1f))
         }
         lateinit var barTitle: TextView
         lateinit var barSub: TextView
@@ -1581,11 +1582,10 @@ class RadioFragment : Fragment() {
             }
             elevation = ctx.dp(10).toFloat()
             setPadding(ctx.dp(14), ctx.dp(10), ctx.dp(10), ctx.dp(10))
-            layoutParams = android.widget.FrameLayout.LayoutParams(
-                -1, -2, Gravity.BOTTOM
-            ).apply {
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
                 leftMargin = ctx.dp(12); rightMargin = ctx.dp(12)
-                bottomMargin = ctx.dp(76) // di atas bottom nav 64dp, tidak tertutup
+                topMargin = ctx.dp(8)
+                bottomMargin = ctx.dp(76) // reserve di atas bottom nav, tidak menimpa kartu
             }
         }
         playerBar.addView(ImageView(ctx).apply {

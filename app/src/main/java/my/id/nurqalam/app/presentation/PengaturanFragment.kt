@@ -399,7 +399,7 @@ class PengaturanFragment : Fragment() {
                     }.start()
                 setEq(playing)
             }
-            fun updatePlayIcon() = setPlayUi(preview?.isPlaying == true)
+            fun updatePlayIcon() = setPlayUi(runCatching { preview?.isPlaying }.getOrNull() == true)
             fun onPreviewDone() {
                 // Selesai: ikon wajib kembali play (bukan pause), eq berhenti.
                 playerSub.text = "Selesai • ketuk play untuk dengar lagi"
@@ -510,15 +510,15 @@ class PengaturanFragment : Fragment() {
                             } ?: run {
                                 playerSub.text = "Pilih adzan di bawah dulu"
                             }
-                            mp.isPlaying -> {
-                                mp.pause(); setPlayUi(false)
+                            runCatching { mp.isPlaying }.getOrDefault(false) -> {
+                                runCatching { mp.pause() }; setPlayUi(false)
                                 runCatching {
                                     playerSub.text = "Dijeda • " +
                                         "${fmtWaktu(mp.currentPosition)} / " +
                                         fmtWaktu(mp.duration)
                                 }
                             }
-                            else -> { mp.start(); setPlayUi(true) }
+                            else -> { runCatching { mp.start() }; setPlayUi(true) }
                         }
                     }
                 })

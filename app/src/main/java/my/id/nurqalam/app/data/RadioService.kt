@@ -53,6 +53,8 @@ class RadioService : Service() {
     private val io = Executors.newSingleThreadExecutor()
     private var surah: Surah? = null
     private var paused: Boolean = false
+    @Volatile private var prepared: Boolean = false
+    @Volatile private var pendingPlay: Boolean = true
     private var playGen = 0 // anti loncat: callback player lama diabaikan
     private val ticker = android.os.Handler(android.os.Looper.getMainLooper())
     private val tick = object : Runnable {
@@ -149,7 +151,7 @@ class RadioService : Service() {
                             "Periksa koneksi, lalu ketuk putar lagi."
                         updateNotification(); return
                     }
-                    player?.release()
+                    player?.release(); prepared = false; pendingPlay = true
                     val mp = MediaPlayer(); player = mp
                     runCatching {
                         mp.setAudioAttributes(
@@ -164,8 +166,12 @@ class RadioService : Service() {
                         if (gen != playGen || player !== mp) return@setOnPreparedListener
                         RadioState.durationMs = runCatching { it.duration }
                             .getOrDefault(0).coerceAtLeast(0)
-                        it.start()
-                        RadioState.loading = false; RadioState.playing = true
+                        prepared = true
+                        if (pendingPlay) {
+                            runCatching { it.start() }
+                            RadioState.playing = true; paused = false
+                        } else { RadioState.playing = false; paused = true }
+                        RadioState.loading = false
                         RadioState.error = null
                         updateSession(); updateNotification()
                     }
@@ -208,12 +214,21 @@ class RadioService : Service() {
             if (RadioState.active) playSurah(RadioState.surahNomor)
             return
         }
-        val wantPlay = play ?: !p.isPlaying
-        if (wantPlay && !p.isPlaying) {
-            p.start(); paused = false; RadioState.playing = true
-        } else if (!wantPlay && p.isPlaying) {
-            p.pause(); paused = true; RadioState.playing = false
+        // Guard IllegalState: start/pause/isPlaying ilegal saat preparing.
+        if (!prepared) {
+            pendingPlay = play ?: !pendingPlay
+            RadioState.loading = pendingPlay; RadioState.playing = false
+            updateSession(); updateNotification(); return
         }
+        val playingNow = runCatching { p.isPlaying }.getOrDefault(false)
+        val wantPlay = play ?: !playingNow
+        runCatching {
+            if (wantPlay && !playingNow) {
+                p.start(); paused = false; RadioState.playing = true
+            } else if (!wantPlay && playingNow) {
+                p.pause(); paused = true; RadioState.playing = false
+            }
+        }.onFailure { RadioState.playing = runCatching { p.isPlaying }.getOrDefault(false) }
         updateSession(); updateNotification()
     }
 
@@ -224,7 +239,7 @@ class RadioService : Service() {
     }
 
     private fun stopRadio() {
-        playGen++
+        playGen++; prepared = false
         player?.release(); player = null
         RadioState.apply {
             surahNomor = 0; ayat = 0; playing = false; loading = false
