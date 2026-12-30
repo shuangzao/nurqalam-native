@@ -56,6 +56,8 @@ class MainActivity : AppCompatActivity() {
     private val tabCache = mutableMapOf<Int, Fragment>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Color scheme pilihan pengguna berlaku ke seluruh app.
+        setTheme(NoorTheme.load(this).styleRes)
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
