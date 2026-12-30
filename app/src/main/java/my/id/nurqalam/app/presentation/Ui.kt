@@ -259,10 +259,10 @@ fun Context.sceneHeader(
     // di semua scheme termasuk Terang.
     val veilBase = NoorTheme.current.bg
     addView(View(context).apply {
+        // Gradient blend atas ke bawah, solid di ujung bawah agar
+        // menyatu ke bg tanpa patahan.
         background = android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-            // Gradient blend atas ke bawah, solid di ujung bawah
-            // agar menyatu ke bg tanpa patahan.
             intArrayOf(
                 0x40000000,
                 NoorTheme.withAlpha(veilBase, 0x00),
@@ -270,9 +270,20 @@ fun Context.sceneHeader(
                 NoorTheme.withAlpha(veilBase, 0x80),
                 veilBase,
                 veilBase
-            ),
-            floatArrayOf(0f, 0.25f, 0.55f, 0.82f, 0.96f, 1f)
-        )
+            )
+        ).apply {
+            if (android.os.Build.VERSION.SDK_INT >= 29) setColors(
+                intArrayOf(
+                    0x40000000,
+                    NoorTheme.withAlpha(veilBase, 0x00),
+                    NoorTheme.withAlpha(veilBase, 0x00),
+                    NoorTheme.withAlpha(veilBase, 0x80),
+                    veilBase,
+                    veilBase
+                ),
+                floatArrayOf(0f, 0.25f, 0.55f, 0.82f, 0.96f, 1f)
+            )
+        }
         layoutParams = FrameLayout.LayoutParams(-1, -1)
     })
     addView(View(context).apply {
