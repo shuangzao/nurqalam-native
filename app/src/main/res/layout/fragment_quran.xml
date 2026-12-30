@@ -7,4 +7,4 @@
 <LinearLayout android:id="@+id/root" android:layout_width="match_parent"
     android:layout_height="wrap_content" android:orientation="vertical"
     android:paddingLeft="12dp" android:paddingRight="12dp"
-    android:paddingTop="14dp" android:paddingBottom="44dp"/></ScrollView>
+    android:paddingTop="14dp" android:paddingBottom="88dp"/></ScrollView>
