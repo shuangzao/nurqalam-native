@@ -41,7 +41,7 @@ fun Context.dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 /** Tinggi status bar (px) diisi MainActivity; scene full-bleed naik
  *  sejauh ini agar gambar sampai atas di belakang status bar. */
 object SceneInsets { var statusPx: Int = 0 }
-fun Context.color(id: Int) = ContextCompat.getColor(this, id)
+fun Context.color(id: Int) = NoorTheme.mapColor(id) ?: ContextCompat.getColor(this, id)
 
 private var stagger = 0
 fun View.riseIn() {
@@ -216,17 +216,17 @@ fun Context.sceneHeader(
     overlayRes: Int? = null, coverBackBar: Boolean = false,
     eyebrowIconRes: Int? = null, pillIconRes: Int? = null
 ): FrameLayout = FrameLayout(this).apply {
-    layoutParams = LinearLayout.LayoutParams(-1, dp(heightDp)).apply {
-        // Full-bleed: lewati padding wrapper sampai tepi kiri-kanan dan
-        // naik ke belakang status bar; gradient blend hanya di bawah.
+    // Header bersih redesign total: gradien theme menyatu ke bg,
+    // tanpa foto scene, ornamen, atau siluet. Konten di safe area.
+    val effH = 196 + (if (topBar != null) 58 else 0) +
+        (if (pillText != null) 40 else 0) + (if (subText != null) 24 else 0)
+    layoutParams = LinearLayout.LayoutParams(-1, dp(effH)).apply {
         leftMargin = -dp(bleedDp); rightMargin = -dp(bleedDp)
         topMargin = -(SceneInsets.statusPx + dp(topBleedDp) +
             if (coverBackBar) dp(80) else 0)
-        bottomMargin = dp(6)
+        bottomMargin = dp(8)
     }
     post {
-        // Hanya root + ScrollView yang boleh bleed; container/activity
-        // tetap clip agar konten tidak tembus menimpa bottom nav.
         var par = parent as? ViewGroup
         var depth = 0
         while (par != null && depth < 2) {
@@ -240,43 +240,14 @@ fun Context.sceneHeader(
             if (p != null && idx > 0) p.getChildAt(idx - 1).bringToFront()
         }
     }
-    addView(ImageView(context).apply {
-        setImageResource(sceneRes); scaleType = ImageView.ScaleType.CENTER_CROP
-        layoutParams = FrameLayout.LayoutParams(-1, -1)
-    })
-    // Gradient blend vertikal: scene memudar menyatu ke bg di bawah.
-    addView(View(context).apply {
-        background = android.graphics.drawable.GradientDrawable(
-            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(0x5904120D, 0x0004120D, 0x8004120D.toInt(), 0xFF04120D.toInt())
-        ).apply { setGradientCenter(0.5f, 0.72f) }
-        layoutParams = FrameLayout.LayoutParams(-1, -1)
-    })
-    // Gelap kiri agar judul terbaca, kanan scene tetap bercahaya.
-    addView(View(context).apply {
-        background = android.graphics.drawable.GradientDrawable(
-            android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
-            intArrayOf(0xB304120D.toInt(), 0x3304120D, 0x0004120D)
-        )
-        layoutParams = FrameLayout.LayoutParams(-1, -1)
-    })
-    // Ornamen lengkung mihrab emas tipis pojok kiri atas (referensi).
-    addView(ImageView(context).apply {
-        setImageResource(R.drawable.ornament_mihrab)
-        scaleType = ImageView.ScaleType.FIT_START
-        alpha = 0.55f
-        layoutParams = FrameLayout.LayoutParams(dp(150), dp(110),
-            Gravity.TOP or Gravity.START)
-    })
-    if (overlayRes != null) addView(ImageView(context).apply {
-        setImageResource(overlayRes)
-        scaleType = ImageView.ScaleType.FIT_END
-        layoutParams = FrameLayout.LayoutParams(dp(150), dp(120),
-            Gravity.BOTTOM or Gravity.END)
-    })
+    background = android.graphics.drawable.GradientDrawable(
+        android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+        intArrayOf(NoorTheme.current.surface2, NoorTheme.current.surface,
+            NoorTheme.current.bg)
+    )
     addView(LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(dp(18), dp(16), dp(18), dp(10))
+        setPadding(dp(18), dp(16), dp(18), dp(12))
         layoutParams = FrameLayout.LayoutParams(-1, -1)
         if (SceneInsets.statusPx > 0) addView(View(context).apply {
             layoutParams = LinearLayout.LayoutParams(-1, SceneInsets.statusPx)
@@ -290,10 +261,12 @@ fun Context.sceneHeader(
             if (pillEyebrow) {
                 background = android.graphics.drawable.GradientDrawable(
                     android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                    intArrayOf(0xCC0A2018.toInt(), 0x9904120D.toInt())
+                    intArrayOf(NoorTheme.withAlpha(NoorTheme.current.surface2, 0xCC),
+                        NoorTheme.withAlpha(NoorTheme.current.bg, 0x99))
                 ).apply {
                     cornerRadius = dp(999).toFloat()
-                    setStroke(maxOf(1, dp(1)), 0xB3E8C476.toInt())
+                    setStroke(maxOf(1, dp(1)),
+                        NoorTheme.withAlpha(NoorTheme.current.accent, 0xB3))
                 }
                 setPadding(dp(12), dp(6), dp(14), dp(6))
                 layoutParams = LinearLayout.LayoutParams(-2, -2)
@@ -304,25 +277,12 @@ fun Context.sceneHeader(
                 layoutParams = LinearLayout.LayoutParams(dp(26), dp(26)).apply {
                     rightMargin = dp(8)
                 }
-            }) else addView(RosetteView(context).apply {
-                layoutParams = LinearLayout.LayoutParams(dp(18), dp(18)).apply {
-                    rightMargin = dp(8)
-                }
             })
             addView(TextView(context).apply {
                 text = eyebrowText.uppercase(); textSize = 11.5f
                 letterSpacing = 0.20f
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
                 setTextColor(color(R.color.accent))
-                setShadowLayer(6f, 0f, 1f, 0xCC000000.toInt())
-            })
-            addView(View(context).apply {
-                background = android.graphics.drawable.GradientDrawable(
-                    android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
-                    intArrayOf(0xCCE8C476.toInt(), 0x00000000))
-                layoutParams = LinearLayout.LayoutParams(dp(64), maxOf(1, dp(1))).apply {
-                    leftMargin = dp(12)
-                }
             })
         })
         addView(TextView(context).apply {
@@ -337,15 +297,13 @@ fun Context.sceneHeader(
             typeface = if (serifTitle) Typeface.create("serif", Typeface.BOLD)
                 else Typeface.create("sans-serif-medium", Typeface.BOLD)
             setTextColor(color(R.color.text))
-            setShadowLayer(10f, 0f, 2f, 0xCC000000.toInt())
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) }
         })
         if (subText != null) addView(TextView(context).apply {
             text = subText; textSize = 14f; setLineSpacing(0f, 1.35f)
-            setTextColor(0xFFE8EFE9.toInt())
-            setShadowLayer(8f, 0f, 1f, 0xCC000000.toInt())
+            setTextColor(color(R.color.muted))
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
-                topMargin = dp(5); rightMargin = dp(96)
+                topMargin = dp(5); rightMargin = dp(48)
             }
         })
         if (pillText != null) addView(LinearLayout(context).apply {
@@ -431,7 +389,7 @@ fun Context.backBar(
         addView(View(context).apply {
             background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
-                intArrayOf(0xCCE8C476.toInt(), 0x00000000))
+                intArrayOf(NoorTheme.withAlpha(NoorTheme.current.accent, 0xCC), 0x00000000))
             layoutParams = LinearLayout.LayoutParams(0, maxOf(1, dp(1)), 1f)
                 .apply { leftMargin = dp(14); rightMargin = dp(10) }
         })
@@ -460,11 +418,11 @@ class M3Card(ctx: Context) : MaterialCardView(ctx) {
         radius = ctx.dp(24).toFloat()
         cardElevation = ctx.dp(5).toFloat()
         strokeWidth = ctx.dp(1)
-        strokeColor = 0x80E8C476.toInt()
+        strokeColor = NoorTheme.withAlpha(NoorTheme.current.accent, 0x80)
         setCardBackgroundColor(android.graphics.Color.TRANSPARENT)
         inner.background = android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(0xD9143A2B.toInt(), 0xB30A2018.toInt(), 0xCC06170F.toInt())
+            intArrayOf(NoorTheme.withAlpha(NoorTheme.current.surface2, 0xD9), NoorTheme.withAlpha(NoorTheme.current.surface, 0xB3), NoorTheme.withAlpha(NoorTheme.current.bg, 0xCC))
         ).apply { cornerRadius = ctx.dp(24).toFloat() }
         rippleColor = android.content.res.ColorStateList.valueOf(ctx.color(R.color.surface2))
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ctx.dp(14) }
@@ -489,48 +447,12 @@ fun Context.card(): M3Card = M3Card(this)
 
 /** Ornamen arabesque emas menempel pinggiran kiri-kanan kartu,
  *  memudar masuk ke kartu (referensi Ramadhan/Kalender/Zakat). */
-fun M3Card.ornamentEdges(alpha: Float = 0.55f): M3Card = apply {
-    val ctx = context
-    // Hanya pinggiran/sudut, tinggi dibatasi: tengah kartu bersih dan
-    // layer match_parent tidak menggelembungkan tinggi kartu.
-    val soft = alpha * 0.55f
-    listOf(Gravity.TOP or Gravity.START to 1f, Gravity.TOP or Gravity.END to -1f,
-        Gravity.BOTTOM or Gravity.START to 1f, Gravity.BOTTOM or Gravity.END to -1f
-    ).forEach { (g, flip) ->
-        addLayer(ImageView(ctx).apply {
-            setImageResource(R.drawable.ornament_edge)
-            scaleType = ImageView.ScaleType.FIT_START
-            scaleX = flip
-            if (g and Gravity.BOTTOM != 0) scaleY = -1f
-            this.alpha = soft
-            layoutParams = FrameLayout.LayoutParams(ctx.dp(44), ctx.dp(104), g)
-        }, 0)
-    }
-    listOf(Gravity.BOTTOM or Gravity.START to 1f,
-        Gravity.BOTTOM or Gravity.END to -1f).forEach { (g, flip) ->
-        addLayer(ImageView(ctx).apply {
-            setImageResource(R.drawable.ornament_corner)
-            scaleType = ImageView.ScaleType.FIT_END
-            scaleX = flip; this.alpha = soft * 0.9f
-            layoutParams = FrameLayout.LayoutParams(ctx.dp(76), ctx.dp(58), g)
-        }, 0)
-    }
-}
+/** Ornamen dihapus (redesign bersih): kartu polos rapi. */
+fun M3Card.ornamentEdges(alpha: Float = 0.55f): M3Card = this
 
-/** Siluet masjid hitam opacity + gradient blend di kaki kartu. */
+/** Siluet dihapus (redesign bersih). */
 fun M3Card.silhouetteFoot(heightDp: Int = 72, alpha: Float = 0.6f,
-    endOnly: Boolean = false): M3Card = apply {
-    val ctx = context
-    addLayer(ImageView(ctx).apply {
-        setImageResource(R.drawable.silhouette_masjid)
-        scaleType = ImageView.ScaleType.CENTER_CROP
-        this.alpha = alpha
-        layoutParams = if (endOnly)
-            FrameLayout.LayoutParams(ctx.dp(190), ctx.dp(heightDp),
-                Gravity.BOTTOM or Gravity.END)
-        else FrameLayout.LayoutParams(-1, ctx.dp(heightDp), Gravity.BOTTOM)
-    }, 0)
-}
+    endOnly: Boolean = false): M3Card = this
 
 /** Divider garis emas gradien + rosette di tengah. */
 fun Context.goldDivider(diamond: Boolean = false): LinearLayout = LinearLayout(this).apply {
@@ -542,14 +464,14 @@ fun Context.goldDivider(diamond: Boolean = false): LinearLayout = LinearLayout(t
         background = android.graphics.drawable.GradientDrawable(
             if (kiri) android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT
             else android.graphics.drawable.GradientDrawable.Orientation.RIGHT_LEFT,
-            intArrayOf(0x00000000, 0xB3E8C476.toInt()))
+            intArrayOf(0x00000000, NoorTheme.withAlpha(NoorTheme.current.accent, 0xB3)))
         layoutParams = LinearLayout.LayoutParams(0, maxOf(1, dp(1)), 1f)
     }
     addView(garis(true))
     if (diamond) addView(View(context).apply {
         background = android.graphics.drawable.GradientDrawable().apply {
             shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-            setColor(0xFFE8C476.toInt())
+            setColor(NoorTheme.current.accent)
         }
         rotation = 45f
         layoutParams = LinearLayout.LayoutParams(dp(8), dp(8)).apply {
@@ -770,14 +692,17 @@ fun Context.ornament(): LinearLayout = LinearLayout(this).apply {
                 .Orientation.LEFT_RIGHT
             else android.graphics.drawable.GradientDrawable
                 .Orientation.RIGHT_LEFT,
-            intArrayOf(0x00000000, 0x66D6B25E)
+            intArrayOf(0x00000000, NoorTheme.withAlpha(NoorTheme.current.accentDark, 0x66))
         )
         layoutParams = LinearLayout.LayoutParams(0, maxOf(1, dp(1)), 1f)
     }
     addView(garis(kiri = true))
-    addView(TextView(context).apply {
-        text = "۞"; textSize = 15f; setTextColor(color(R.color.accent))
-        layoutParams = LinearLayout.LayoutParams(-2, -2).apply {
+    addView(View(context).apply {
+        background = android.graphics.drawable.GradientDrawable().apply {
+            shape = android.graphics.drawable.GradientDrawable.OVAL
+            setColor(color(R.color.accent))
+        }
+        layoutParams = LinearLayout.LayoutParams(dp(6), dp(6)).apply {
             leftMargin = dp(12); rightMargin = dp(12)
         }
     })
@@ -926,8 +851,8 @@ class RingView(ctx: Context) : View(ctx) {
     }
     // Warna berubah mengikuti progres: emerald -> emas -> hijau terang
     private fun progressColor(p: Float): Int {
-        val stops = intArrayOf(0xFFC99B3F.toInt(), 0xFFF0CE7E.toInt(),
-            0xFFE8C476.toInt())
+        val stops = intArrayOf(NoorTheme.current.accentDark, NoorTheme.current.accentLight,
+            NoorTheme.current.accent)
         val seg = (p.coerceIn(0f, 0.999f) * 2).toInt()
         val frac = p * 2 - seg
         return android.graphics.Color.rgb(
@@ -962,7 +887,7 @@ class RingView(ctx: Context) : View(ctx) {
                 val bx = width / 2f + (rB * kotlin.math.cos(a)).toFloat()
                 val by = height / 2f + (rB * kotlin.math.sin(a)).toFloat()
                 val rad = stroke * (0.52f + (i % 3) * 0.07f)
-                bead.color = if (i % 3 == 2) 0xFFE8C476.toInt()
+                bead.color = if (i % 3 == 2) NoorTheme.current.accent
                     else 0xFF1E6B52.toInt()
                 canvas.drawCircle(bx, by, rad, bead)
                 bead.color = 0xB3FFFFFF.toInt()
