@@ -2,7 +2,7 @@
 <!-- Full-bleed: wrapper luar tanpa padding, spacing diatur per section. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:background="@color/bg" android:fillViewport="true"
+    android:background="?attr/noorBg" android:fillViewport="true"
     android:scrollbars="none" android:overScrollMode="never"
     android:clipToPadding="false">
 <LinearLayout android:id="@+id/root" android:layout_width="match_parent"
