@@ -62,31 +62,18 @@ class DzikirFragment : Fragment() {
             setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
             typeface = Typeface.create("sans-serif", Typeface.ITALIC)
             setTextColor(ctx.color(R.color.accent))
-            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ctx.dp(22) }
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ctx.dp(8) }
         }
         val bacaanWrap = FrameLayout(ctx).apply {
             layoutParams = LinearLayout.LayoutParams(-1, -2)
         }
         val bacaanCard = ctx.card().ornamentEdges(0.4f)
         bacaanCard.layoutParams = FrameLayout.LayoutParams(-1, -2).apply {
-            topMargin = ctx.dp(24)
+            topMargin = ctx.dp(2)
         }
-        bacaanCard.inner.setPadding(ctx.dp(18), ctx.dp(28), ctx.dp(18), ctx.dp(14))
+        bacaanCard.inner.setPadding(ctx.dp(18), ctx.dp(22), ctx.dp(18), ctx.dp(10))
         bacaanCard.addView(arab); bacaanCard.addView(latin)
         bacaanWrap.addView(bacaanCard)
-        bacaanWrap.addView(FrameLayout(ctx).apply {
-            setBackgroundResource(R.drawable.bg_glass_circle)
-            layoutParams = FrameLayout.LayoutParams(ctx.dp(42), ctx.dp(42),
-                Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
-                topMargin = ctx.dp(7)
-            }
-            addView(android.widget.ImageView(ctx).apply {
-                setImageResource(R.drawable.ic_ref_masjid)
-                scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-                layoutParams = FrameLayout.LayoutParams(ctx.dp(27), ctx.dp(27),
-                    Gravity.CENTER)
-            })
-        })
         root.addView(bacaanWrap)
 
         // ── Lingkaran hitung ─────────────────────────────────────────────
@@ -108,15 +95,15 @@ class DzikirFragment : Fragment() {
         }
         val circle = FrameLayout(ctx).apply {
             isClickable = true; isFocusable = true
-            layoutParams = LinearLayout.LayoutParams(ctx.dp(272), ctx.dp(272)).apply {
-                gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = ctx.dp(24)
+            layoutParams = LinearLayout.LayoutParams(ctx.dp(258), ctx.dp(258)).apply {
+                gravity = Gravity.CENTER_HORIZONTAL; topMargin = ctx.dp(6); bottomMargin = ctx.dp(22)
             }
             background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(NoorTheme.withAlpha(NoorTheme.current.surface2, 0xE6), NoorTheme.withAlpha(NoorTheme.current.surface, 0xCC), 0xE605140E.toInt())
+                intArrayOf(NoorTheme.withAlpha(NoorTheme.current.surface2, 0xE6), NoorTheme.withAlpha(NoorTheme.current.surface, 0xCC), NoorTheme.withAlpha(NoorTheme.current.bg, 0xE6))
             ).apply {
                 shape = android.graphics.drawable.GradientDrawable.OVAL
-                setStroke(ctx.dp(3), NoorTheme.withAlpha(NoorTheme.current.accent, 0xCC))
+                setStroke(ctx.dp(2), NoorTheme.withAlpha(NoorTheme.current.hairline, 0xCC))
             }
             elevation = ctx.dp(10).toFloat()
             addView(ring, FrameLayout.LayoutParams(-1, -1))

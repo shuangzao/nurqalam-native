@@ -61,23 +61,10 @@ class QuranFragment : Fragment() {
         }
         val basmalah = ctx.card().ornamentEdges(0.45f).silhouetteFoot(64, 0.9f)
         basmalah.layoutParams = FrameLayout.LayoutParams(-1, -2).apply {
-            topMargin = ctx.dp(26)
+            topMargin = ctx.dp(2)
         }
-        basmalah.inner.setPadding(ctx.dp(18), ctx.dp(30), ctx.dp(18), ctx.dp(20))
+        basmalah.inner.setPadding(ctx.dp(18), ctx.dp(22), ctx.dp(18), ctx.dp(18))
         basmalahWrap.addView(basmalah)
-        basmalahWrap.addView(FrameLayout(ctx).apply {
-            setBackgroundResource(R.drawable.bg_glass_circle)
-            layoutParams = FrameLayout.LayoutParams(ctx.dp(46), ctx.dp(46),
-                Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
-                topMargin = ctx.dp(8)
-            }
-            addView(ImageView(ctx).apply {
-                setImageResource(R.drawable.ic_ref_masjid)
-                scaleType = ImageView.ScaleType.FIT_CENTER
-                layoutParams = FrameLayout.LayoutParams(ctx.dp(30), ctx.dp(30),
-                    Gravity.CENTER)
-            })
-        })
         basmalah.addView(TextView(ctx).apply {
             text = "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ"
             textSize = ReadingSettings.scaledArab(ctx, 30f); gravity = Gravity.CENTER; typeface = ReadingSettings.typeface(ctx); setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
@@ -155,6 +142,8 @@ class QuranFragment : Fragment() {
                     this@QuranFragment, QuranFragment())
             }
         }
+        search.layoutParams = LinearLayout.LayoutParams(-1, -2)
+            .apply { bottomMargin = ctx.dp(14) }
         root.addView(search)
         root.addView(LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER

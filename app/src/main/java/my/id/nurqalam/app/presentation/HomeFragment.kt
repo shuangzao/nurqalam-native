@@ -293,8 +293,8 @@ class HomeFragment : Fragment() {
                     tint.setBackgroundColor(phase.tint)
                     view.findViewById<android.widget.ImageView>(
                         R.id.home_top_scene)?.setImageResource(phase.fromRes)
-                    sceneA.visibility = View.GONE
-                    sceneB.visibility = View.GONE
+                    sceneA.visibility = View.VISIBLE
+                    sceneB.visibility = View.VISIBLE
                     arc.update(day, phase)
                     delay(20_000)
                 }

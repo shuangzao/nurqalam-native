@@ -218,13 +218,15 @@ fun Context.sceneHeader(
 ): FrameLayout = FrameLayout(this).apply {
     // Threads-like: foto scene gradient blend menyatu ke bg scheme aktif,
     // tipografi sans tegas, tanpa ornamen rame/siluet. Konten safe area.
-    val effH = 252 + (if (topBar != null) 58 else 0) +
-        (if (pillText != null) 40 else 0) + (if (subText != null) 24 else 0)
+    // Scene header pendek proporsional: konten utama naik, blend tetap
+    // menyatu, judul tidak kepotong (ruang judul+pill+sub selalu cukup).
+    val effH = 202 + (if (topBar != null) 50 else 0) +
+        (if (pillText != null) 42 else 0) + (if (subText != null) 26 else 0)
     layoutParams = LinearLayout.LayoutParams(-1, dp(effH)).apply {
         leftMargin = -dp(bleedDp); rightMargin = -dp(bleedDp)
         topMargin = -(SceneInsets.statusPx + dp(topBleedDp) +
             if (coverBackBar) dp(80) else 0)
-        bottomMargin = dp(8)
+        bottomMargin = dp(18)
     }
     post {
         var par = parent as? ViewGroup
@@ -281,13 +283,14 @@ fun Context.sceneHeader(
     })
     addView(LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(dp(18), dp(16), dp(18), dp(12))
+        setPadding(dp(18), dp(16), dp(18), dp(20))
         layoutParams = FrameLayout.LayoutParams(-1, -1)
         if (SceneInsets.statusPx > 0) addView(View(context).apply {
             layoutParams = LinearLayout.LayoutParams(-1, SceneInsets.statusPx)
         })
         if (topBar != null) addView(topBar)
         addView(View(context).apply {
+            minimumHeight = dp(36)
             layoutParams = LinearLayout.LayoutParams(-1, 0, 1f)
         })
         addView(LinearLayout(context).apply {
@@ -461,7 +464,7 @@ class M3Card(ctx: Context) : MaterialCardView(ctx) {
         setCardBackgroundColor(NoorTheme.current.surface)
         inner.background = null
         rippleColor = android.content.res.ColorStateList.valueOf(ctx.color(R.color.surface2))
-        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ctx.dp(16) }
+        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ctx.dp(18) }
         super.addView(inner, FrameLayout.LayoutParams(-1, -2))
         riseIn()
     }
@@ -516,7 +519,7 @@ fun Context.sectionHeader(text: String, desc: String? = null,
     LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
-            topMargin = dp(24); bottomMargin = dp(12)
+            topMargin = dp(26); bottomMargin = dp(14)
         }
         addView(LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
@@ -850,7 +853,7 @@ class RingView(ctx: Context) : View(ctx) {
         }
     private val track = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND
-        color = NoorTheme.current.surface2
+        color = NoorTheme.withAlpha(NoorTheme.current.hairline, 0x99)
     }
     private val arc = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND
@@ -877,7 +880,7 @@ class RingView(ctx: Context) : View(ctx) {
         )
     }
     override fun onDraw(canvas: Canvas) {
-        val stroke = width * 0.045f
+        val stroke = width * 0.03f
         track.strokeWidth = stroke; arc.strokeWidth = stroke
         val inset = stroke / 2 + 2f
         val rect = RectF(inset, inset, width - inset, height - inset)
@@ -885,32 +888,13 @@ class RingView(ctx: Context) : View(ctx) {
         val c = progressColor(progress)
         arc.color = c; glow.color = c
         canvas.drawArc(rect, -90f, 360f * progress, false, arc)
-        // Untaian manik tasbih hijau-emas di sisi kanan bawah ring.
-        run {
-            val rB = (width - inset * 2) / 2f
-            val bead = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                style = Paint.Style.FILL
-            }
-            for (i in 0..8) {
-                val a = Math.toRadians(18.0 + i * 8.5)
-                val bx = width / 2f + (rB * kotlin.math.cos(a)).toFloat()
-                val by = height / 2f + (rB * kotlin.math.sin(a)).toFloat()
-                val rad = stroke * (0.52f + (i % 3) * 0.07f)
-                bead.color = if (i % 3 == 2) NoorTheme.current.accent
-                    else NoorTheme.current.surface2
-                canvas.drawCircle(bx, by, rad, bead)
-                bead.color = 0xB3FFFFFF.toInt()
-                canvas.drawCircle(bx - rad * 0.35f, by - rad * 0.35f,
-                    rad * 0.28f, bead)
-            }
-        }
         if (progress > 0f) {
             val a = Math.toRadians(-90.0 + 360.0 * progress)
             val r = (width - inset * 2) / 2f
             val cx = width / 2f + (r * kotlin.math.cos(a)).toFloat()
             val cy = height / 2f + (r * kotlin.math.sin(a)).toFloat()
-            glow.alpha = 70
-            canvas.drawCircle(cx, cy, stroke * 1.15f, glow)
+            glow.alpha = 40
+            canvas.drawCircle(cx, cy, stroke * 0.95f, glow)
             glow.alpha = 255
             canvas.drawCircle(cx, cy, stroke * 0.62f, glow)
         }

@@ -1,16 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+<!-- Navbar transparan overlay: konten lewat di belakangnya dan menyatu
+     lewat scrim gradient halus bg_bottom_bar. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent" android:layout_height="match_parent"
-    android:orientation="vertical" android:background="?attr/noorBg">
+    android:background="?attr/noorBg">
+    <FrameLayout android:id="@+id/container" android:layout_width="match_parent"
+        android:layout_height="match_parent" android:background="?attr/noorBg"/>
     <com.google.android.material.progressindicator.LinearProgressIndicator
         android:id="@+id/top_progress" android:layout_width="match_parent" android:layout_height="3dp"
+        android:layout_gravity="top"
         android:indeterminate="true" android:visibility="gone"
         app:indicatorColor="?attr/noorAccent" app:trackColor="?attr/noorBg"/>
-    <FrameLayout android:id="@+id/container" android:layout_width="match_parent"
-        android:layout_height="0dp" android:layout_weight="1" android:background="?attr/noorBg"/>
-    <!-- Bottom bar Threads: flat full-bleed, hairline atas, garis emas tipis meluncur -->
     <FrameLayout android:id="@+id/bottom_bar" android:layout_width="match_parent"
-        android:layout_height="62dp" android:background="@drawable/bg_bottom_bar">
+        android:layout_height="62dp" android:layout_gravity="bottom"
+        android:background="@drawable/bg_bottom_bar">
         <View android:id="@+id/nav_indicator" android:layout_width="36dp" android:layout_height="2.5dp"
             android:layout_gravity="bottom|start"
             android:layout_marginBottom="3dp"
@@ -19,4 +23,4 @@
             android:layout_height="match_parent" android:orientation="horizontal"
             android:paddingLeft="6dp" android:paddingRight="6dp" android:paddingBottom="4dp"/>
     </FrameLayout>
-</LinearLayout>
+</FrameLayout>
