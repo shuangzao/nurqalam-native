@@ -52,7 +52,9 @@ open class NoorTextField(
     multiline: Boolean = false,
     leadingIcon: Int? = null,
     prefix: String? = null,
-    pill: Boolean = false
+    pill: Boolean = false,
+    trailingIcon: Int? = null,
+    onTrailingClick: (() -> Unit)? = null
 ) : LinearLayout(ctx) {
 
     private val fieldRow: LinearLayout
@@ -162,6 +164,26 @@ open class NoorTextField(
             setOnClickListener { edit.setText(""); edit.requestFocus() }
         }
         fieldRow.addView(clearBtn)
+        if (trailingIcon != null) {
+            fieldRow.addView(View(ctx).apply {
+                setBackgroundColor(ctx.color(R.color.hairline))
+                layoutParams = LayoutParams(maxOf(1, ctx.dp(1)), ctx.dp(26)).apply {
+                    leftMargin = ctx.dp(4); rightMargin = ctx.dp(2)
+                }
+            })
+            fieldRow.addView(FrameLayout(ctx).apply {
+                isClickable = true; isFocusable = true; pressScale()
+                contentDescription = "Pengaturan tampilan"
+                layoutParams = LayoutParams(ctx.dp(44), ctx.dp(44))
+                addView(ImageView(ctx).apply {
+                    setImageResource(trailingIcon)
+                    setColorFilter(ctx.color(R.color.muted))
+                    layoutParams = FrameLayout.LayoutParams(
+                        ctx.dp(21), ctx.dp(21), Gravity.CENTER)
+                })
+                setOnClickListener { onTrailingClick?.invoke() }
+            })
+        }
         addView(fieldRow)
 
         edit.addTextChangedListener(object : TextWatcher {
@@ -189,8 +211,14 @@ open class NoorTextField(
 }
 
 /** Search pill gaya Threads: ikon cari kiri, × untuk bersih, live filter. */
-class NoorSearchField(ctx: Context, hint: String) : NoorTextField(
-    ctx, hint, leadingIcon = R.drawable.ic_lucide_search, pill = true
+class NoorSearchField(
+    ctx: Context, hint: String,
+    onSliders: (() -> Unit)? = null
+) : NoorTextField(
+    ctx, hint, leadingIcon = R.drawable.ic_lucide_search, pill = true,
+    trailingIcon = if (onSliders != null)
+        R.drawable.ic_lucide_sliders_horizontal else null,
+    onTrailingClick = onSliders
 )
 
 /** Field nominal rupiah: prefix Rp + pemisah ribuan otomatis. */
