@@ -32,11 +32,6 @@ class QiblaFragment : Fragment(), SensorEventListener {
         val view = inflater.inflate(R.layout.fragment_more, container, false)
         val root = view.findViewById<LinearLayout>(R.id.root)
         val ctx = requireContext()
-        root.addView(ctx.sceneHeader(
-            R.drawable.scene_kaaba, "Kompas", "Arah Kiblat", null,
-            heightDp = 300,
-            topBar = ctx.backBar("KEMBALI", { parentFragmentManager.popBackStack() })
-        ))
         // Hitung bearing ke Ka'bah dari lokasi terakhir / bawaan Sumedang
         var lat = -6.85; var lon = 107.92; var place = "Sumedang (bawaan)"
         try {
@@ -47,8 +42,12 @@ class QiblaFragment : Fragment(), SensorEventListener {
         } catch (_: SecurityException) { }
         qiblaBearing = bearingToKaaba(lat, lon)
         val distKm = haversineKm(lat, lon, 21.4225, 39.8262)
-        root.addView(ctx.sub("$place • kiblat ${qiblaBearing.toInt()}° ${cardinal(qiblaBearing)} dari utara • jarak ke Ka'bah ${"%,d".format(distKm.toInt()).replace(',', '.')} km"))
-        
+        root.addView(ctx.sceneHeader(
+            R.drawable.scene_kaaba, "Kompas", "Arah Kiblat",
+            "$place • kiblat ${qiblaBearing.toInt()}° ${cardinal(qiblaBearing)} dari utara • jarak ke Ka'bah ${"%,d".format(distKm.toInt()).replace(',', '.')} km",
+            heightDp = 356,
+            topBar = ctx.backBar("KEMBALI", { parentFragmentManager.popBackStack() })
+        ))
         compass = CompassView(ctx).apply {
             qiblaBearing = this@QiblaFragment.qiblaBearing.toFloat()
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
