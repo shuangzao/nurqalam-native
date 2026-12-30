@@ -104,6 +104,14 @@ class NoorSheet(ctx: Context, title: String, body: String? = null) {
         dialog.window?.setBackgroundDrawable(
             android.graphics.drawable.ColorDrawable(
                 android.graphics.Color.TRANSPARENT))
+        // Safe area: isi sheet tidak nabrak gesture/navigation bar.
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(scroll) { v, insets ->
+            val bars = insets.getInsets(
+                androidx.core.view.WindowInsetsCompat.Type.systemBars())
+            content.setPadding(ctx.dp(20), ctx.dp(12), ctx.dp(20),
+                ctx.dp(28) + bars.bottom)
+            insets
+        }
         dialog.setContentView(scroll)
         dialog.behavior.apply {
             state = BottomSheetBehavior.STATE_EXPANDED
