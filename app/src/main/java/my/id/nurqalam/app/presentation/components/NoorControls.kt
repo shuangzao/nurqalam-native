@@ -352,7 +352,7 @@ class NoorSegmented(
             cornerRadius = ctx.dp(999).toFloat()
             setStroke(maxOf(1, ctx.dp(1)), 0xFFFFF3D6.toInt())
         }
-        indicator.elevation = ctx.dp(6).toFloat()
+        indicator.elevation = 0f // di bawah label: teks gelap terbaca di atas emas
         // Tanpa elevation: elevation membuat pill putih digambar DI ATAS
         // label (teks aktif putih di atas putih, tidak kelihatan).
         addView(indicator, LayoutParams(0, -1).apply {
@@ -361,7 +361,7 @@ class NoorSegmented(
         val row = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            elevation = ctx.dp(1).toFloat() // label selalu di atas pill
+            elevation = ctx.dp(2).toFloat() // label selalu di atas pill
         }
         addView(row, LayoutParams(-1, -1))
         labels.forEachIndexed { i, label ->
