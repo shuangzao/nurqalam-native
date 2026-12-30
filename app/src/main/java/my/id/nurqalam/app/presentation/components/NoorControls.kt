@@ -16,6 +16,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.widget.AppCompatTextView
 import my.id.nurqalam.app.R
+import my.id.nurqalam.app.presentation.NoorTheme
 import my.id.nurqalam.app.presentation.color
 import my.id.nurqalam.app.presentation.dp
 import my.id.nurqalam.app.presentation.pressScale
@@ -334,10 +335,10 @@ class NoorSegmented(
         // Tab 3D: pill glass tebal, highlight atas, shadow bawah.
         background = android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(0xE61C4633.toInt(), 0xD90A2018.toInt(), 0xE605140E.toInt())
+            intArrayOf(NoorTheme.withAlpha(NoorTheme.current.surface2, 0xE6), NoorTheme.withAlpha(NoorTheme.current.surface, 0xD9), 0xE605140E.toInt())
         ).apply {
             cornerRadius = ctx.dp(999).toFloat()
-            setStroke(maxOf(1, ctx.dp(1)), 0x8CE8C476.toInt())
+            setStroke(maxOf(1, ctx.dp(1)), NoorTheme.withAlpha(NoorTheme.current.accent, 0x8C))
         }
         elevation = ctx.dp(7).toFloat()
         layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(62)).apply {
@@ -347,10 +348,10 @@ class NoorSegmented(
         // Tab aktif emas gradien menonjol (raised) + kilau tepi atas.
         indicator.background = android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(0xFFF9E3A1.toInt(), 0xFFF0CE7E.toInt(), 0xFFD9A94E.toInt())
+            intArrayOf(NoorTheme.current.accentLight, NoorTheme.current.accentLight, NoorTheme.current.accentDark)
         ).apply {
             cornerRadius = ctx.dp(999).toFloat()
-            setStroke(maxOf(1, ctx.dp(1)), 0xFFFFF3D6.toInt())
+            setStroke(maxOf(1, ctx.dp(1)), NoorTheme.current.accentLight)
         }
         indicator.elevation = 0f // di bawah label: teks gelap terbaca di atas emas
         // Tanpa elevation: elevation membuat pill putih digambar DI ATAS
@@ -396,7 +397,7 @@ class NoorSegmented(
             cell.addView(seg)
             row.addView(cell)
             if (i < labels.lastIndex) row.addView(View(ctx).apply {
-                setBackgroundColor(0x40E8C476)
+                setBackgroundColor(NoorTheme.withAlpha(NoorTheme.current.accent, 0x40))
                 layoutParams = LinearLayout.LayoutParams(
                     maxOf(1, ctx.dp(1) / 2), ctx.dp(28)).apply {
                     gravity = Gravity.CENTER_VERTICAL
@@ -415,12 +416,12 @@ class NoorSegmented(
         val ctx = context
         segments.forEachIndexed { i, seg ->
             val active = i == selectedIndex
-            seg.setTextColor(if (active) 0xFF2A1D05.toInt()
+            seg.setTextColor(if (active) NoorTheme.current.onAccent
                 else ctx.color(R.color.text))
             seg.setShadowLayer(if (active) 0f else 5f, 0f, 1f,
                 0x99000000.toInt())
             segmentIcons.getOrNull(i)?.setColorFilter(
-                if (active) 0xFF2A1D05.toInt() else ctx.color(R.color.accent))
+                if (active) NoorTheme.current.onAccent else ctx.color(R.color.accent))
         }
         if (width == 0) return
         val segW = (width - ctx.dp(8)) / count
@@ -542,7 +543,7 @@ class NoorSlider(
             trackActiveTintList = ColorStateList.valueOf(ctx.color(R.color.accent))
             trackInactiveTintList = ColorStateList.valueOf(ctx.color(R.color.surface2))
             thumbTintList = ColorStateList.valueOf(ctx.color(R.color.accent))
-            haloTintList = ColorStateList.valueOf(0x33D6B25E)
+            haloTintList = ColorStateList.valueOf(NoorTheme.withAlpha(NoorTheme.current.accentDark, 0x33))
             trackHeight = ctx.dp(5)
             thumbRadius = ctx.dp(11)
             layoutParams = LayoutParams(-1, ctx.dp(48))
