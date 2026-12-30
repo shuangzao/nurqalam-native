@@ -246,10 +246,12 @@ fun Context.sceneHeader(
         }
     }
     background = android.graphics.drawable.ColorDrawable(NoorTheme.current.bg)
+    clipChildren = false; clipToPadding = false
     // Foto scene full-bleed di belakang judul (jangan dihilangkan).
     addView(ImageView(context).apply {
         setImageResource(sceneRes)
         scaleType = ImageView.ScaleType.CENTER_CROP
+        elevation = 0f
         layoutParams = FrameLayout.LayoutParams(-1, -1)
     })
     if (overlayRes != null) addView(ImageView(context).apply {
@@ -287,6 +289,7 @@ fun Context.sceneHeader(
                 floatArrayOf(0f, 0.18f, 0.38f, 0.68f, 0.9f, 1f)
             )
         }
+        elevation = 1f
         layoutParams = FrameLayout.LayoutParams(-1, -1)
     })
     addView(View(context).apply {
@@ -298,11 +301,14 @@ fun Context.sceneHeader(
                 NoorTheme.withAlpha(veilBase, 0x00)
             )
         )
+        elevation = 2f
         layoutParams = FrameLayout.LayoutParams(-1, -1)
     })
     addView(LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(dp(18), dp(16), dp(18), dp(20))
+        elevation = 10f
+        clipChildren = false; clipToPadding = false
+        setPadding(dp(18), dp(16), dp(18), dp(24))
         layoutParams = FrameLayout.LayoutParams(-1, -1)
         // Safe area atas: konten header selalu turun cukup dari
         // status bar (dan back bar di halaman detail), label/judul
@@ -354,6 +360,8 @@ fun Context.sceneHeader(
                 else -> 40f
             }
             letterSpacing = -0.02f
+            includeFontPadding = true
+            setLineSpacing(0f, 1.15f)
             maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
             // Threads: sans tegas di semua judul, serif tidak dipakai lagi.
             typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
