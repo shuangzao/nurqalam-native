@@ -220,7 +220,7 @@ fun Context.sceneHeader(
     // tipografi sans tegas, tanpa ornamen rame/siluet. Konten safe area.
     // Scene header pendek proporsional: konten utama naik, blend tetap
     // menyatu, judul tidak kepotong (ruang judul+pill+sub selalu cukup).
-    val effH = 202 + (if (topBar != null) 50 else 0) +
+    val effH = 228 + (if (topBar != null) 50 else 0) +
         (if (pillText != null) 42 else 0) + (if (subText != null) 26 else 0)
     layoutParams = LinearLayout.LayoutParams(-1, dp(effH)).apply {
         leftMargin = -dp(bleedDp); rightMargin = -dp(bleedDp)
@@ -261,12 +261,17 @@ fun Context.sceneHeader(
     addView(View(context).apply {
         background = android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+            // Gradient blend atas ke bawah, solid di ujung bawah
+            // agar menyatu ke bg tanpa patahan.
             intArrayOf(
-                NoorTheme.withAlpha(veilBase, 0x14),
+                0x40000000,
                 NoorTheme.withAlpha(veilBase, 0x00),
-                NoorTheme.withAlpha(veilBase, 0x59),
+                NoorTheme.withAlpha(veilBase, 0x00),
+                NoorTheme.withAlpha(veilBase, 0x80),
+                veilBase,
                 veilBase
-            )
+            ),
+            floatArrayOf(0f, 0.25f, 0.55f, 0.82f, 0.96f, 1f)
         )
         layoutParams = FrameLayout.LayoutParams(-1, -1)
     })
@@ -285,12 +290,17 @@ fun Context.sceneHeader(
         orientation = LinearLayout.VERTICAL
         setPadding(dp(18), dp(16), dp(18), dp(20))
         layoutParams = FrameLayout.LayoutParams(-1, -1)
-        if (SceneInsets.statusPx > 0) addView(View(context).apply {
-            layoutParams = LinearLayout.LayoutParams(-1, SceneInsets.statusPx)
+        // Safe area atas: konten header selalu turun cukup dari
+        // status bar (dan back bar di halaman detail), label/judul
+        // tidak kepotong atau mentok atas.
+        addView(View(context).apply {
+            layoutParams = LinearLayout.LayoutParams(-1,
+                SceneInsets.statusPx + dp(24) +
+                    if (coverBackBar) dp(58) else 0)
         })
         if (topBar != null) addView(topBar)
         addView(View(context).apply {
-            minimumHeight = dp(36)
+            minimumHeight = dp(20)
             layoutParams = LinearLayout.LayoutParams(-1, 0, 1f)
         })
         addView(LinearLayout(context).apply {
