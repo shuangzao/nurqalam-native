@@ -115,9 +115,9 @@ private fun Context.heroBand(build: LinearLayout.() -> Unit): android.widget.Fra
             addView(android.widget.ImageView(context).apply {
                 setImageResource(R.drawable.ornament_edge)
                 scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
-                scaleX = flip; alpha = 0.6f
+                scaleX = flip; alpha = 0.3f
                 layoutParams = android.widget.FrameLayout.LayoutParams(
-                    dp(54), -1, g)
+                    dp(44), dp(104), g or Gravity.TOP)
             })
         }
         riseIn()
