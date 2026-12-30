@@ -77,14 +77,16 @@ class HomeHeroVeilView : View {
             // navbar transparan terbaca, jernih di tengah (gambar
             // terlihat), lalu menyatu bertahap ke bg scheme dan solid
             // di ujung bawah agar tidak ada patahan warna.
+            // Area blend diperbesar: mulai lebih awal, bertahap halus.
             intArrayOf(
                 0x59000000,
                 NoorTheme.withAlpha(NoorTheme.current.bg, 0x00),
-                NoorTheme.withAlpha(NoorTheme.current.bg, 0x00),
-                NoorTheme.withAlpha(NoorTheme.current.bg, 0x73),
-                NoorTheme.withAlpha(NoorTheme.current.bg, 0xD9),
+                NoorTheme.withAlpha(NoorTheme.current.bg, 0x26),
+                NoorTheme.withAlpha(NoorTheme.current.bg, 0x66),
+                NoorTheme.withAlpha(NoorTheme.current.bg, 0xB3),
+                NoorTheme.withAlpha(NoorTheme.current.bg, 0xE6),
                 NoorTheme.current.bg),
-            floatArrayOf(0f, 0.22f, 0.52f, 0.78f, 0.92f, 1f),
+            floatArrayOf(0f, 0.18f, 0.38f, 0.58f, 0.78f, 0.92f, 1f),
             Shader.TileMode.CLAMP
         )
     }
