@@ -49,7 +49,7 @@ class RadioPlayerFragment : Fragment() {
         // Overlay gradien di atas artwork (drawable state, view dari XML)
         binding.radioOverlay.background = GradientDrawable(
             GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(0x3304120D, 0x0004120D, 0xCC04120D.toInt())
+            intArrayOf(NoorTheme.withAlpha(NoorTheme.current.bg, 0x33), NoorTheme.withAlpha(NoorTheme.current.bg, 0x00), NoorTheme.withAlpha(NoorTheme.current.bg, 0xCC))
         )
         binding.surahArab.typeface = ctx.arabTypeface()
         // Artwork kotak ala Spotify: tinggi = lebar kartu.
