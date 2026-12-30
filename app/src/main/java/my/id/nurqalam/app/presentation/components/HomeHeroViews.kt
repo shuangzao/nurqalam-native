@@ -74,7 +74,7 @@ class HomeHeroVeilView : View {
         paint.shader = LinearGradient(
             0f, 0f, 0f, h.toFloat(),
             intArrayOf(
-                0x5904120D, 0x1404120D, 0xE604120D.toInt()),
+                NoorTheme.withAlpha(NoorTheme.current.bg, 0x59), NoorTheme.withAlpha(NoorTheme.current.bg, 0x14), NoorTheme.withAlpha(NoorTheme.current.bg, 0xE6)),
             null, Shader.TileMode.CLAMP
         )
     }
@@ -258,7 +258,7 @@ class HomeRingView : View {
 
     private fun progressColor(p: Float): Int {
         val stops = intArrayOf(
-            0xFF2E7D6B.toInt(), 0xFFD6B25E.toInt(), 0xFF4CAF7D.toInt())
+            0xFF2E7D6B.toInt(), NoorTheme.current.accentDark, 0xFF4CAF7D.toInt())
         val seg = (p.coerceIn(0f, 0.999f) * 2).toInt()
         val frac = p * 2 - seg
         return android.graphics.Color.rgb(
@@ -306,7 +306,7 @@ class HomeMoonPhaseView : View {
         set(v) { field = v; invalidate() }
 
     private val light = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.FILL; color = 0xFFF2DFA7.toInt()
+        style = Paint.Style.FILL; color = NoorTheme.current.accentLight
     }
     private val dark = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL; color = 0x59000000
@@ -373,7 +373,7 @@ internal fun heroPhase(day: PrayerDay): HeroPhase {
     )
     val tints = listOf(
         0x2E0E3A2B, 0x140E4A3A, 0x0A0E4A3A,
-        0x1F7A4A12, 0x336B2410, 0x2E04120D
+        0x1F7A4A12, 0x336B2410, NoorTheme.withAlpha(NoorTheme.current.bg, 0x2E)
     )
     val now = Calendar.getInstance()
     val nowMin = now.get(Calendar.HOUR_OF_DAY) * 60f +
@@ -432,21 +432,21 @@ class HomePrayerArcView : View {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
         strokeWidth = context.dp(4).toFloat()
-        color = 0xFFE8C476.toInt()
+        color = NoorTheme.current.accent
         alpha = 45
     }
     private val midPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
         strokeWidth = context.dp(2).toFloat()
-        color = 0xFFE8C476.toInt()
+        color = NoorTheme.current.accent
         alpha = 160
     }
     private val corePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
         strokeWidth = context.dp(1).toFloat() * 1.35f
-        color = 0xFFF2DFA7.toInt()
+        color = NoorTheme.current.accentLight
         alpha = 255
     }
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -539,7 +539,7 @@ class HomePrayerArcView : View {
         }
         val (mx, my) = pointAt(0.10f + markerFrac * 0.80f)
         // Titik emas kecil di arc mengapit tanggal, seperti referensi.
-        fill.color = 0xFFF2DFA7.toInt(); fill.alpha = 255
+        fill.color = NoorTheme.current.accentLight; fill.alpha = 255
         for (t in listOf(0.255f, 0.745f)) {
             val (dx, dy) = pointAt(t)
             fill.alpha = 90
@@ -548,11 +548,11 @@ class HomePrayerArcView : View {
             canvas.drawCircle(dx, dy, context.dp(3).toFloat() * 0.87f, fill)
         }
         if (phase.nightAlpha > 0.55f) {
-            fill.color = 0xFFF2DFA7.toInt(); fill.alpha = 110
+            fill.color = NoorTheme.current.accentLight; fill.alpha = 110
             canvas.drawCircle(mx, my, context.dp(7).toFloat(), fill)
             fill.alpha = 255
             canvas.drawCircle(mx, my, context.dp(5).toFloat(), fill)
-            fill.color = 0xCC04120D.toInt()
+            fill.color = NoorTheme.withAlpha(NoorTheme.current.bg, 0xCC)
             canvas.drawCircle(
                 mx + context.dp(3).toFloat(), my - context.dp(2).toFloat(),
                 context.dp(5).toFloat(), fill)
@@ -563,7 +563,7 @@ class HomePrayerArcView : View {
             canvas.drawCircle(mx, my, context.dp(7).toFloat(), fill)
             fill.color = 0xFFFFD98A.toInt(); fill.alpha = 255
             canvas.drawCircle(mx, my, context.dp(5).toFloat(), fill)
-            fill.color = 0xFFFFF3D6.toInt()
+            fill.color = NoorTheme.current.accentLight
             canvas.drawCircle(mx, my, context.dp(3).toFloat(), fill)
         }
     }
