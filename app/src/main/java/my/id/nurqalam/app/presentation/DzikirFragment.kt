@@ -74,13 +74,6 @@ class DzikirFragment : Fragment() {
         bacaanCard.inner.setPadding(ctx.dp(18), ctx.dp(28), ctx.dp(18), ctx.dp(14))
         bacaanCard.addView(arab); bacaanCard.addView(latin)
         bacaanWrap.addView(bacaanCard)
-        bacaanWrap.addView(android.widget.ImageView(ctx).apply {
-            setImageResource(R.drawable.ornament_mihrab)
-            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-            alpha = 0.9f
-            layoutParams = FrameLayout.LayoutParams(ctx.dp(150), ctx.dp(58),
-                Gravity.TOP or Gravity.CENTER_HORIZONTAL)
-        })
         bacaanWrap.addView(FrameLayout(ctx).apply {
             setBackgroundResource(R.drawable.bg_glass_circle)
             layoutParams = FrameLayout.LayoutParams(ctx.dp(42), ctx.dp(42),
@@ -120,10 +113,10 @@ class DzikirFragment : Fragment() {
             }
             background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(0xE61C4633.toInt(), 0xCC0A2018.toInt(), 0xE605140E.toInt())
+                intArrayOf(NoorTheme.withAlpha(NoorTheme.current.surface2, 0xE6), NoorTheme.withAlpha(NoorTheme.current.surface, 0xCC), 0xE605140E.toInt())
             ).apply {
                 shape = android.graphics.drawable.GradientDrawable.OVAL
-                setStroke(ctx.dp(3), 0xCCE8C476.toInt())
+                setStroke(ctx.dp(3), NoorTheme.withAlpha(NoorTheme.current.accent, 0xCC))
             }
             elevation = ctx.dp(10).toFloat()
             addView(ring, FrameLayout.LayoutParams(-1, -1))
@@ -177,7 +170,7 @@ class DzikirFragment : Fragment() {
                         .start()
                 }.start()
             // Partikel emas menyebar dari lingkaran
-            val warna = intArrayOf(0xFFD6B25E.toInt(), 0xFF4CAF7D.toInt(),
+            val warna = intArrayOf(NoorTheme.current.accentDark, 0xFF4CAF7D.toInt(),
                 0xFFFFFFFF.toInt())
             repeat(18) { i ->
                 val dot = View(ctx).apply {
