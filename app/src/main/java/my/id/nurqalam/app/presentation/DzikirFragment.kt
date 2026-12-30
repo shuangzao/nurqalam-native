@@ -34,7 +34,7 @@ class DzikirFragment : Fragment() {
 
         root.addView(ctx.sceneHeader(
             R.drawable.scene_mosque, "Tasbih Digital", "Dzikir",
-            "Ketuk lingkaran untuk menghitung", heightDp = 252,
+            "Ketuk lingkaran untuk menghitung", heightDp = 252, pillEyebrow = true,
             topBar = ctx.aaHeaderRow {
                 ReadingSettings.showSheet(ctx, "dzikir") {
                     (activity as? MainActivity)?.refreshFragment(
@@ -64,7 +64,15 @@ class DzikirFragment : Fragment() {
             setTextColor(ctx.color(R.color.accent))
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ctx.dp(22) }
         }
-        root.addView(arab); root.addView(latin)
+        val bacaanCard = ctx.card().ornamentEdges(0.5f)
+        bacaanCard.addView(android.widget.ImageView(ctx).apply {
+            setImageResource(R.drawable.ic_ref_masjid)
+            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+            layoutParams = LinearLayout.LayoutParams(ctx.dp(38), ctx.dp(38))
+                .apply { gravity = Gravity.CENTER_HORIZONTAL }
+        })
+        bacaanCard.addView(arab); bacaanCard.addView(latin)
+        root.addView(bacaanCard)
 
         // ── Lingkaran hitung ─────────────────────────────────────────────
         val ring = RingView(ctx)
@@ -74,15 +82,34 @@ class DzikirFragment : Fragment() {
             setTextColor(ctx.color(R.color.text))
         }
         val targetLabel = TextView(ctx).apply {
-            textSize = 13f; gravity = Gravity.CENTER
+            textSize = 12.5f; gravity = Gravity.CENTER
             letterSpacing = 0.12f
-            setTextColor(ctx.color(R.color.muted))
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(ctx.color(R.color.accent))
+            setBackgroundResource(R.drawable.bg_chip_pill)
+            setPadding(ctx.dp(14), ctx.dp(6), ctx.dp(14), ctx.dp(6))
+            layoutParams = LinearLayout.LayoutParams(-2, -2)
+                .apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = ctx.dp(8) }
         }
         val circle = FrameLayout(ctx).apply {
             isClickable = true; isFocusable = true
             layoutParams = LinearLayout.LayoutParams(ctx.dp(272), ctx.dp(272)).apply {
                 gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = ctx.dp(24)
             }
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(0xE61C4633.toInt(), 0xCC0A2018.toInt(), 0xE605140E.toInt())
+            ).apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setStroke(ctx.dp(3), 0xCCE8C476.toInt())
+            }
+            elevation = ctx.dp(10).toFloat()
+            addView(android.widget.ImageView(ctx).apply {
+                setImageResource(R.drawable.ornament_corner)
+                scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+                alpha = 0.35f
+                layoutParams = FrameLayout.LayoutParams(-1, -1)
+            })
             addView(ring, FrameLayout.LayoutParams(-1, -1))
             addView(LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
@@ -179,8 +206,8 @@ class DzikirFragment : Fragment() {
             render(pop = true)
         }
 
-        root.addView(ctx.chipRow(
-            listOf("Target 33", "Target 100", "Ulangi"),
+        root.addView(my.id.nurqalam.app.presentation.components.NoorSegmented(
+            ctx, listOf("Target 33", "Target 100", "Ulangi"),
             selected = if (target == 100) 1 else 0
         ) { i ->
             when (i) { 0 -> target = 33; 1 -> target = 100; else -> count = 0 }
@@ -188,7 +215,7 @@ class DzikirFragment : Fragment() {
         })
 
         root.addView(ctx.sectionHeader("Pilih Bacaan"))
-        val list = ctx.card()
+        val list = ctx.card().ornamentEdges(0.35f)
         bacaan.forEachIndexed { i, (latinText, arabText) ->
             if (i > 0) list.addView(ctx.hairline())
             list.addView(LinearLayout(ctx).apply {
