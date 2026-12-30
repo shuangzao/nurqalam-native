@@ -96,7 +96,11 @@ class RadioService : Service() {
         // saat service belum jalan memicu ForegroundServiceDidNotStartInTime.
         startForegroundCompat(buildNotification(
             if (RadioState.active) "Radio Murottal" else "Memuat murottal…"))
-        when (intent?.action) {
+        if (intent == null || (intent.action != ACTION_PLAY_SURAH && !RadioState.active)) {
+            stopForeground(STOP_FOREGROUND_REMOVE); stopSelf()
+            return START_NOT_STICKY
+        }
+        when (intent.action) {
             ACTION_PLAY_SURAH -> playSurah(intent.getIntExtra(EXTRA_SURAH, 1))
             ACTION_TOGGLE -> toggle()
             ACTION_NEXT -> step(1)
@@ -363,21 +367,18 @@ class RadioService : Service() {
         fun playSurah(ctx: Context, nomor: Int) {
             val intent = Intent(ctx, RadioService::class.java)
                 .setAction(ACTION_PLAY_SURAH).putExtra(EXTRA_SURAH, nomor)
-            if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(intent)
-            else ctx.startService(intent)
+            runCatching { if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(intent) else ctx.startService(intent) }
         }
 
         fun seek(ctx: Context, positionMs: Int) {
             val intent = Intent(ctx, RadioService::class.java)
                 .setAction(ACTION_SEEK).putExtra(EXTRA_POSITION, positionMs)
-            if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(intent)
-            else ctx.startService(intent)
+            runCatching { if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(intent) else ctx.startService(intent) }
         }
 
         fun send(ctx: Context, action: String) {
             val intent = Intent(ctx, RadioService::class.java).setAction(action)
-            if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(intent)
-            else ctx.startService(intent)
+            runCatching { if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(intent) else ctx.startService(intent) }
         }
     }
 }
