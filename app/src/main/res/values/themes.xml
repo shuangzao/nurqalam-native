@@ -226,7 +226,6 @@
         <item name="android:statusBarColor">#07130E</item>
         <item name="android:navigationBarColor">#07130E</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
     <style name="Theme.NurQalam.Malam" parent="Theme.NurQalam">
@@ -254,7 +253,6 @@
         <item name="android:statusBarColor">#0B0D10</item>
         <item name="android:navigationBarColor">#0B0D10</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
     <style name="Theme.NurQalam.Terang" parent="Theme.NurQalam">
@@ -282,7 +280,6 @@
         <item name="android:statusBarColor">#F7F5F0</item>
         <item name="android:navigationBarColor">#F7F5F0</item>
         <item name="android:windowLightStatusBar">true</item>
-        <item name="android:windowLightNavigationBar">true</item>
     </style>
 
     <style name="Theme.NurQalam.Navy" parent="Theme.NurQalam">
@@ -310,7 +307,6 @@
         <item name="android:statusBarColor">#070D1A</item>
         <item name="android:navigationBarColor">#070D1A</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
     <style name="Theme.NurQalam.Ungu" parent="Theme.NurQalam">
@@ -338,7 +334,6 @@
         <item name="android:statusBarColor">#120E1E</item>
         <item name="android:navigationBarColor">#120E1E</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
     </style>
 
     <style name="Theme.NurQalam.Cokelat" parent="Theme.NurQalam">
@@ -366,6 +361,5 @@
         <item name="android:statusBarColor">#171008</item>
         <item name="android:navigationBarColor">#171008</item>
         <item name="android:windowLightStatusBar">false</item>
-        <item name="android:windowLightNavigationBar">false</item>
     </style>
 </resources>
