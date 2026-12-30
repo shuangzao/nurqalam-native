@@ -53,15 +53,21 @@ class QuranFragment : Fragment() {
         ))
 
         // Basmalah ornament card
-        val basmalah = ctx.heroCard()
+        val basmalah = ctx.card().ornamentEdges(0.5f).silhouetteFoot(56, 0.5f)
+        basmalah.addView(ImageView(ctx).apply {
+            setImageResource(R.drawable.ic_ref_masjid)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            layoutParams = LinearLayout.LayoutParams(ctx.dp(40), ctx.dp(40))
+                .apply { gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = ctx.dp(6) }
+        })
         basmalah.addView(TextView(ctx).apply {
             text = "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ"
             textSize = ReadingSettings.scaledArab(ctx, 30f); gravity = Gravity.CENTER; typeface = ReadingSettings.typeface(ctx); setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
             setTextColor(ctx.color(R.color.text))
         })
-        basmalah.addView(ctx.ornament())
+        basmalah.addView(ctx.goldDivider())
         basmalah.addView(TextView(ctx).apply {
-            text = "Dengan nama Allah Yang Maha Pengasih, Maha Penyayang"
+            text = "Dengan nama Allah Yang Maha Pengasih,\nMaha Penyayang"
             textSize = 13f; gravity = Gravity.CENTER
             setTextColor(ctx.color(R.color.muted))
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(6) }
@@ -73,14 +79,14 @@ class QuranFragment : Fragment() {
             val sn = parts.getOrNull(0)?.toIntOrNull(); val sa = parts.getOrNull(1)?.toIntOrNull()
             if (sn != null && sa != null) {
                 // Compact premium: satu baris ketuk, tanpa tombol emas besar
-                val lanjut = ctx.card()
+                val lanjut = ctx.card().ornamentEdges(0.4f)
                 lanjut.orientation = LinearLayout.HORIZONTAL
                 lanjut.gravity = Gravity.CENTER_VERTICAL
                 lanjut.isClickable = true; lanjut.pressScale()
                 lanjut.contentDescription = "Lanjut baca ayat $sa"
                 lanjut.setOnClickListener { act.push(SurahFragment.newInstance(sn, sa)) }
                 lanjut.addView(ImageView(ctx).apply {
-                    setImageResource(R.drawable.ic3d3_khatam)
+                    setImageResource(R.drawable.ic_ref_tilawah)
                     scaleType = ImageView.ScaleType.FIT_CENTER
                     layoutParams = LinearLayout.LayoutParams(ctx.dp(54), ctx.dp(54))
                         .apply { rightMargin = ctx.dp(12) }
@@ -128,7 +134,34 @@ class QuranFragment : Fragment() {
         // Search pill + cari ayat
         val search = NoorSearchField(ctx, "Cari surah…")
         root.addView(search)
-        root.addView(ctx.goldButton("Cari Ayat dari Kata Kunci") { act.push(CariAyatFragment()) })
+        root.addView(LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
+            isClickable = true; isFocusable = true; pressScale()
+            contentDescription = "Cari Ayat dari Kata Kunci"
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(0xFFF9E3A1.toInt(), 0xFFF0CE7E.toInt(), 0xFFD9A94E.toInt())
+            ).apply {
+                cornerRadius = ctx.dp(999).toFloat()
+                setStroke(maxOf(1, ctx.dp(1)), 0xFFFFF3D6.toInt())
+            }
+            elevation = ctx.dp(7).toFloat()
+            setPadding(ctx.dp(20), ctx.dp(15), ctx.dp(20), ctx.dp(15))
+            layoutParams = LinearLayout.LayoutParams(-1, -2)
+                .apply { bottomMargin = ctx.dp(14) }
+            addView(ImageView(ctx).apply {
+                setImageResource(R.drawable.ic_lucide_book_open)
+                setColorFilter(0xFF2A1D05.toInt())
+                layoutParams = LinearLayout.LayoutParams(ctx.dp(23), ctx.dp(23))
+                    .apply { rightMargin = ctx.dp(10) }
+            })
+            addView(TextView(ctx).apply {
+                text = "Cari Ayat dari Kata Kunci"; textSize = 16f
+                typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+                setTextColor(0xFF2A1D05.toInt())
+            })
+            setOnClickListener { act.push(CariAyatFragment()) }
+        })
 
         // Juz: horizontal scroll chips
         root.addView(ctx.sectionHeader("Per Juz", "Ketuk untuk lompat ke awal juz"))
