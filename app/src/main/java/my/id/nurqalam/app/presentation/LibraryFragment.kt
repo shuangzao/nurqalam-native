@@ -1797,7 +1797,7 @@ class RadioFragment : Fragment() {
         }
         // Ruang bawah daftar: surah terakhir tidak tertutup mini player + bottom nav
         root.addView(View(ctx).apply {
-            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(170))
+            layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(24))
         })
         return frame
     }
