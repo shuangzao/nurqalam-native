@@ -216,9 +216,9 @@ fun Context.sceneHeader(
     overlayRes: Int? = null, coverBackBar: Boolean = false,
     eyebrowIconRes: Int? = null, pillIconRes: Int? = null
 ): FrameLayout = FrameLayout(this).apply {
-    // Header bersih redesign total: gradien theme menyatu ke bg,
-    // tanpa foto scene, ornamen, atau siluet. Konten di safe area.
-    val effH = 196 + (if (topBar != null) 58 else 0) +
+    // Threads-like: foto scene gradient blend menyatu ke bg scheme aktif,
+    // tipografi sans tegas, tanpa ornamen rame/siluet. Konten safe area.
+    val effH = 252 + (if (topBar != null) 58 else 0) +
         (if (pillText != null) 40 else 0) + (if (subText != null) 24 else 0)
     layoutParams = LinearLayout.LayoutParams(-1, dp(effH)).apply {
         leftMargin = -dp(bleedDp); rightMargin = -dp(bleedDp)
@@ -240,11 +240,45 @@ fun Context.sceneHeader(
             if (p != null && idx > 0) p.getChildAt(idx - 1).bringToFront()
         }
     }
-    background = android.graphics.drawable.GradientDrawable(
-        android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-        intArrayOf(NoorTheme.current.surface2, NoorTheme.current.surface,
-            NoorTheme.current.bg)
-    )
+    background = android.graphics.drawable.ColorDrawable(NoorTheme.current.bg)
+    // Foto scene full-bleed di belakang judul (jangan dihilangkan).
+    addView(ImageView(context).apply {
+        setImageResource(sceneRes)
+        scaleType = ImageView.ScaleType.CENTER_CROP
+        layoutParams = FrameLayout.LayoutParams(-1, -1)
+    })
+    if (overlayRes != null) addView(ImageView(context).apply {
+        setImageResource(overlayRes)
+        scaleType = ImageView.ScaleType.FIT_END
+        layoutParams = FrameLayout.LayoutParams(-1, -1)
+    })
+    // Gradient blend: veil scheme aktif, foto menyatu ke bg di bawah,
+    // sisi kiri digelapkan/diterangkan seperlunya agar teks terbaca
+    // di semua scheme termasuk Terang.
+    val veilBase = NoorTheme.current.bg
+    addView(View(context).apply {
+        background = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(
+                NoorTheme.withAlpha(veilBase, 0x33),
+                NoorTheme.withAlpha(veilBase, 0x59),
+                NoorTheme.withAlpha(veilBase, 0xB3),
+                veilBase
+            )
+        )
+        layoutParams = FrameLayout.LayoutParams(-1, -1)
+    })
+    addView(View(context).apply {
+        background = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+            intArrayOf(
+                NoorTheme.withAlpha(veilBase, 0x8C),
+                NoorTheme.withAlpha(veilBase, 0x26),
+                NoorTheme.withAlpha(veilBase, 0x00)
+            )
+        )
+        layoutParams = FrameLayout.LayoutParams(-1, -1)
+    })
     addView(LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(18), dp(16), dp(18), dp(12))
@@ -279,9 +313,9 @@ fun Context.sceneHeader(
                 }
             })
             addView(TextView(context).apply {
-                text = eyebrowText.uppercase(); textSize = 11.5f
-                letterSpacing = 0.20f
-                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                text = eyebrowText.uppercase(); textSize = 12f
+                letterSpacing = 0.08f
+                typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
                 setTextColor(color(R.color.accent))
             })
         })
@@ -292,10 +326,10 @@ fun Context.sceneHeader(
                 titleText.length > 17 -> 32f
                 else -> 40f
             }
-            letterSpacing = -0.01f
+            letterSpacing = -0.02f
             maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
-            typeface = if (serifTitle) Typeface.create("serif", Typeface.BOLD)
-                else Typeface.create("sans-serif-medium", Typeface.BOLD)
+            // Threads: sans tegas di semua judul, serif tidak dipakai lagi.
+            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
             setTextColor(color(R.color.text))
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) }
         })
@@ -415,15 +449,14 @@ class M3Card(ctx: Context) : MaterialCardView(ctx) {
         set(v) { inner.gravity = v }
 
     init {
-        radius = ctx.dp(24).toFloat()
-        cardElevation = ctx.dp(5).toFloat()
-        strokeWidth = ctx.dp(1)
-        strokeColor = NoorTheme.withAlpha(NoorTheme.current.accent, 0x80)
-        setCardBackgroundColor(android.graphics.Color.TRANSPARENT)
-        inner.background = android.graphics.drawable.GradientDrawable(
-            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(NoorTheme.withAlpha(NoorTheme.current.surface2, 0xD9), NoorTheme.withAlpha(NoorTheme.current.surface, 0xB3), NoorTheme.withAlpha(NoorTheme.current.bg, 0xCC))
-        ).apply { cornerRadius = ctx.dp(24).toFloat() }
+        // Threads: kartu minimal solid scheme aktif, hairline tipis,
+        // tanpa glass/gradien/border aksen rame.
+        radius = ctx.dp(16).toFloat()
+        cardElevation = 0f
+        strokeWidth = maxOf(1, ctx.dp(1) / 2)
+        strokeColor = NoorTheme.current.hairline
+        setCardBackgroundColor(NoorTheme.current.surface)
+        inner.background = null
         rippleColor = android.content.res.ColorStateList.valueOf(ctx.color(R.color.surface2))
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ctx.dp(14) }
         super.addView(inner, FrameLayout.LayoutParams(-1, -2))
@@ -454,35 +487,16 @@ fun M3Card.ornamentEdges(alpha: Float = 0.55f): M3Card = this
 fun M3Card.silhouetteFoot(heightDp: Int = 72, alpha: Float = 0.6f,
     endOnly: Boolean = false): M3Card = this
 
-/** Divider garis emas gradien + rosette di tengah. */
+/** Divider hairline Threads. */
 fun Context.goldDivider(diamond: Boolean = false): LinearLayout = LinearLayout(this).apply {
-    orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+    orientation = LinearLayout.HORIZONTAL
     layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
-        topMargin = dp(10); bottomMargin = dp(10)
+        topMargin = dp(12); bottomMargin = dp(12)
     }
-    fun garis(kiri: Boolean) = View(context).apply {
-        background = android.graphics.drawable.GradientDrawable(
-            if (kiri) android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT
-            else android.graphics.drawable.GradientDrawable.Orientation.RIGHT_LEFT,
-            intArrayOf(0x00000000, NoorTheme.withAlpha(NoorTheme.current.accent, 0xB3)))
-        layoutParams = LinearLayout.LayoutParams(0, maxOf(1, dp(1)), 1f)
-    }
-    addView(garis(true))
-    if (diamond) addView(View(context).apply {
-        background = android.graphics.drawable.GradientDrawable().apply {
-            shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-            setColor(NoorTheme.current.accent)
-        }
-        rotation = 45f
-        layoutParams = LinearLayout.LayoutParams(dp(8), dp(8)).apply {
-            leftMargin = dp(12); rightMargin = dp(12)
-        }
-    }) else addView(RosetteView(context).apply {
-        layoutParams = LinearLayout.LayoutParams(dp(20), dp(20)).apply {
-            leftMargin = dp(12); rightMargin = dp(12)
-        }
+    addView(View(context).apply {
+        setBackgroundColor(NoorTheme.current.hairline)
+        layoutParams = LinearLayout.LayoutParams(-1, maxOf(1, dp(1) / 2))
     })
-    addView(garis(false))
 }
 
 // Hero card netral Threads dark; aksen hanya teks/ikon/progress.
@@ -503,20 +517,12 @@ fun Context.sectionHeader(text: String, desc: String? = null,
         }
         addView(LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            addView(RosetteView(context).apply {
-                layoutParams = LinearLayout.LayoutParams(dp(20), dp(20)).apply { rightMargin = dp(9) }
-            })
             addView(TextView(context).apply {
-                this.text = text; textSize = 19f; letterSpacing = -0.01f
+                this.text = text; textSize = 17f; letterSpacing = -0.01f
                 maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
-                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
                 setTextColor(color(R.color.text))
-            })
-            addView(View(context).apply {
-                setBackgroundColor(color(R.color.hairline))
-                layoutParams = LinearLayout.LayoutParams(0, maxOf(1, dp(1) / 2), 1f).apply {
-                    leftMargin = dp(12)
-                }
+                layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
             })
             if (trailingIconRes != null) addView(ImageView(context).apply {
                 setImageResource(trailingIconRes)

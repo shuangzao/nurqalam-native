@@ -306,7 +306,7 @@ class RamadhanFragment : Fragment() {
                 orientation = LinearLayout.VERTICAL
                 addView(TextView(ctx).apply {
                     text = "Menu Ramadhan"; textSize = 19f
-                    typeface = Typeface.create("serif", Typeface.BOLD)
+                    typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
                     setTextColor(ctx.color(R.color.text))
                 })
                 addView(TextView(ctx).apply {
@@ -397,7 +397,7 @@ class RamadhanFragment : Fragment() {
             text = "\"Barang siapa berpuasa Ramadhan karena iman dan mengharap " +
                 "pahala, diampuni dosa-dosanya yang telah lalu.\" — HR. Bukhari & Muslim"
             textSize = 14f; gravity = Gravity.CENTER; setLineSpacing(0f, 1.38f)
-            typeface = Typeface.create("serif", Typeface.ITALIC)
+            typeface = Typeface.create("sans-serif", Typeface.ITALIC)
             setTextColor(ctx.color(R.color.muted))
             setPadding(ctx.dp(8), ctx.dp(6), ctx.dp(8), 0)
         })
@@ -812,7 +812,7 @@ class AmalFragment : Fragment() {
             text = "\"Amal yang paling dicintai Allah adalah yang paling " +
                 "rutin walaupun sedikit.\" — HR. Bukhari & Muslim"
             textSize = 14f; gravity = Gravity.CENTER; setLineSpacing(0f, 1.38f)
-            typeface = Typeface.create("serif", Typeface.ITALIC)
+            typeface = Typeface.create("sans-serif", Typeface.ITALIC)
             setTextColor(ctx.color(R.color.muted))
             setPadding(ctx.dp(8), ctx.dp(6), ctx.dp(8), 0)
         })

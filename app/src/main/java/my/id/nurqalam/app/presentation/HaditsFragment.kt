@@ -196,7 +196,7 @@ class HaditsFragment : Fragment() {
             visibility = if (ReadingSettings.showArti(ctx))
                 View.VISIBLE else View.GONE
             setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
-            typeface = Typeface.create("serif", Typeface.ITALIC)
+            typeface = Typeface.create("sans-serif", Typeface.ITALIC)
             setTextColor(NoorTheme.current.text)
             maxLines = 3
             ellipsize = android.text.TextUtils.TruncateAt.END
@@ -567,8 +567,8 @@ class HaditsFragment : Fragment() {
                 .setLineSpacing(0f, spacing)
                 .build()
         }
-        val serif = Typeface.create("serif", Typeface.NORMAL)
-        val serifItalic = Typeface.create("serif", Typeface.ITALIC)
+        val serif = Typeface.create("sans-serif", Typeface.NORMAL)
+        val serifItalic = Typeface.create("sans-serif", Typeface.ITALIC)
         val medium = Typeface.create("sans-serif-medium", Typeface.NORMAL)
         val gold = NoorTheme.current.accentDark; val cream = 0xFFF7F3EA.toInt()
         // Ukuran dasar menurut panjang, lalu diskala auto-fit.
@@ -713,7 +713,7 @@ class HaditsDetailFragment : Fragment() {
             textSize = ReadingSettings.scaledArti(ctx, 18f)
             gravity = Gravity.CENTER
             setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
-            typeface = Typeface.create("serif", Typeface.ITALIC)
+            typeface = Typeface.create("sans-serif", Typeface.ITALIC)
             setTextColor(NoorTheme.current.text)
         })
         hero.addView(TextView(ctx).apply {

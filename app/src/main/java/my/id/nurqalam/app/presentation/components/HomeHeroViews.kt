@@ -74,7 +74,7 @@ class HomeHeroVeilView : View {
         paint.shader = LinearGradient(
             0f, 0f, 0f, h.toFloat(),
             intArrayOf(
-                NoorTheme.withAlpha(NoorTheme.current.bg, 0x59), NoorTheme.withAlpha(NoorTheme.current.bg, 0x14), NoorTheme.withAlpha(NoorTheme.current.bg, 0xE6)),
+                NoorTheme.withAlpha(NoorTheme.current.bg, 0x59), NoorTheme.withAlpha(NoorTheme.current.bg, 0x14), NoorTheme.current.bg),
             null, Shader.TileMode.CLAMP
         )
     }

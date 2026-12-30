@@ -59,7 +59,7 @@
         <item name="rippleColor">#33000000</item>
     </style>
     <style name="Widget.NurQalam.Card" parent="Widget.Material3.CardView.Filled">
-        <item name="cardCornerRadius">20dp</item>
+        <item name="cardCornerRadius">16dp</item>
         <item name="cardElevation">0dp</item>
         <item name="strokeWidth">1dp</item>
         <item name="strokeColor">@color/hairline</item>
@@ -361,5 +361,59 @@
         <item name="android:statusBarColor">#171008</item>
         <item name="android:navigationBarColor">#171008</item>
         <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <style name="Theme.NurQalam.Threads" parent="Theme.NurQalam">
+        <item name="noorBg">#000000</item>
+        <item name="noorSurface">#0A0A0A</item>
+        <item name="noorSurface2">#1A1A1A</item>
+        <item name="noorText">#F5F5F5</item>
+        <item name="noorMuted">#A8A8A8</item>
+        <item name="noorAccent">#FFFFFF</item>
+        <item name="noorOnAccent">#000000</item>
+        <item name="noorHairline">#262626</item>
+        <item name="noorAccentSoft">#1F1F1F</item>
+        <item name="android:windowBackground">#000000</item>
+        <item name="colorPrimary">#FFFFFF</item>
+        <item name="colorOnPrimary">#000000</item>
+        <item name="colorPrimaryContainer">#1A1A1A</item>
+        <item name="colorOnPrimaryContainer">#F5F5F5</item>
+        <item name="colorSecondary">#FFFFFF</item>
+        <item name="colorOnSecondary">#000000</item>
+        <item name="colorSurface">#0A0A0A</item>
+        <item name="colorOnSurface">#F5F5F5</item>
+        <item name="colorSurfaceVariant">#1A1A1A</item>
+        <item name="colorOnSurfaceVariant">#A8A8A8</item>
+        <item name="colorOutline">#262626</item>
+        <item name="android:statusBarColor">#000000</item>
+        <item name="android:navigationBarColor">#000000</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <style name="Theme.NurQalam.ThreadsTerang" parent="Theme.NurQalam">
+        <item name="noorBg">#FFFFFF</item>
+        <item name="noorSurface">#FFFFFF</item>
+        <item name="noorSurface2">#F5F5F5</item>
+        <item name="noorText">#000000</item>
+        <item name="noorMuted">#737373</item>
+        <item name="noorAccent">#000000</item>
+        <item name="noorOnAccent">#FFFFFF</item>
+        <item name="noorHairline">#DBDBDB</item>
+        <item name="noorAccentSoft">#F0F0F0</item>
+        <item name="android:windowBackground">#FFFFFF</item>
+        <item name="colorPrimary">#000000</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryContainer">#F5F5F5</item>
+        <item name="colorOnPrimaryContainer">#000000</item>
+        <item name="colorSecondary">#000000</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorSurface">#FFFFFF</item>
+        <item name="colorOnSurface">#000000</item>
+        <item name="colorSurfaceVariant">#F5F5F5</item>
+        <item name="colorOnSurfaceVariant">#737373</item>
+        <item name="colorOutline">#DBDBDB</item>
+        <item name="android:statusBarColor">#FFFFFF</item>
+        <item name="android:navigationBarColor">#FFFFFF</item>
+        <item name="android:windowLightStatusBar">true</item>
     </style>
 </resources>

@@ -17,6 +17,18 @@ object NoorTheme {
     )
 
     val palettes = listOf(
+        Palette("threads", "Threads Hitam", "Hitam netral + putih",
+            0xFF000000.toInt(), 0xFF0A0A0A.toInt(), 0xFF1A1A1A.toInt(),
+            0xFFF5F5F5.toInt(), 0xFFA8A8A8.toInt(),
+            0xFFFFFFFF.toInt(), 0xFFFFFFFF.toInt(), 0xFFD9D9D9.toInt(),
+            0xFF000000.toInt(), 0xFF262626.toInt(), 0xFF1F1F1F.toInt(),
+            R.style.Theme_NurQalam_Threads),
+        Palette("threads_terang", "Threads Putih", "Putih bersih + hitam",
+            0xFFFFFFFF.toInt(), 0xFFFFFFFF.toInt(), 0xFFF5F5F5.toInt(),
+            0xFF000000.toInt(), 0xFF737373.toInt(),
+            0xFF000000.toInt(), 0xFF262626.toInt(), 0xFF000000.toInt(),
+            0xFFFFFFFF.toInt(), 0xFFDBDBDB.toInt(), 0xFFF0F0F0.toInt(),
+            R.style.Theme_NurQalam_ThreadsTerang, light = true),
         Palette("zamrud", "Zamrud", "Hijau gelap + emas",
             0xFF07130E.toInt(), 0xFF0E211A.toInt(), 0xFF163026.toInt(),
             0xFFF4F7F5.toInt(), 0xFFA7BDB1.toInt(),
@@ -59,8 +71,15 @@ object NoorTheme {
         private set
 
     fun load(ctx: Context): Palette {
-        val id = ctx.getSharedPreferences("nurqalam", Context.MODE_PRIVATE)
-            .getString("theme_id", "zamrud")
+        val prefs = ctx.getSharedPreferences("nurqalam", Context.MODE_PRIVATE)
+        var id = prefs.getString("theme_id", "threads")
+        // Migrasi sekali ke Threads: default lama zamrud yang belum
+        // pernah dipilih manual diganti Threads Hitam.
+        if (!prefs.getBoolean("theme_threads_migrated", false)) {
+            if (id == "zamrud") id = "threads"
+            prefs.edit().putBoolean("theme_threads_migrated", true)
+                .putString("theme_id", id).apply()
+        }
         current = palettes.firstOrNull { it.id == id } ?: palettes[0]
         return current
     }

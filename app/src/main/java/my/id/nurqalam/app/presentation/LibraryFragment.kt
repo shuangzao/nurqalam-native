@@ -2254,7 +2254,7 @@ class KalenderFragment : Fragment() {
         val heroTanggal = TextView(ctx).apply {
             textSize = 36f; gravity = Gravity.CENTER
             fontFeatureSettings = "tnum"; includeFontPadding = false
-            typeface = Typeface.create("serif", Typeface.BOLD)
+            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
             setTextColor(ctx.color(R.color.text))
         }
         hero.addView(LinearLayout(ctx).apply {

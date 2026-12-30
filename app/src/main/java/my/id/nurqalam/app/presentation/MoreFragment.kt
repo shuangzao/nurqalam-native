@@ -92,7 +92,7 @@ class MoreFragment : Fragment() {
         root.addView(TextView(ctx).apply {
             text = "\"Sebaik-baik kalian adalah yang belajar Al-Qur'an dan mengajarkannya.\" — HR. Bukhari"
             textSize = 14f; gravity = Gravity.CENTER; setLineSpacing(0f, 1.38f)
-            typeface = Typeface.create("serif", Typeface.ITALIC)
+            typeface = Typeface.create("sans-serif", Typeface.ITALIC)
             setTextColor(ctx.color(R.color.muted))
             setPadding(ctx.dp(6), ctx.dp(4), ctx.dp(6), 0)
         })

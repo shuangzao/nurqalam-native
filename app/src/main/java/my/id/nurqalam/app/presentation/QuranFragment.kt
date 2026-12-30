@@ -1253,7 +1253,7 @@ class TentangSurahFragment : Fragment() {
             })
             addView(TextView(ctx).apply {
                 text = latin; textSize = 16f; gravity = Gravity.CENTER
-                typeface = Typeface.create("serif", Typeface.BOLD)
+                typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
                 setTextColor(ctx.color(R.color.text))
                 layoutParams = LinearLayout.LayoutParams(-1, -2)
                     .apply { topMargin = ctx.dp(4) }
@@ -1270,7 +1270,7 @@ class TentangSurahFragment : Fragment() {
             layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
             addView(TextView(ctx).apply {
                 text = "Surah $latin"; textSize = 27f
-                typeface = Typeface.create("serif", Typeface.BOLD)
+                typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
                 setTextColor(ctx.color(R.color.text))
             })
             addView(TextView(ctx).apply {

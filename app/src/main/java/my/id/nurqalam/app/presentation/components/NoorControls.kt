@@ -332,26 +332,23 @@ class NoorSegmented(
         set(v) { field = v; paint(animate = true) }
 
     init {
-        // Tab 3D: pill glass tebal, highlight atas, shadow bawah.
-        background = android.graphics.drawable.GradientDrawable(
-            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(NoorTheme.withAlpha(NoorTheme.current.surface2, 0xE6), NoorTheme.withAlpha(NoorTheme.current.surface, 0xD9), 0xE605140E.toInt())
-        ).apply {
+        // Threads: track pill solid scheme, hairline, tanpa 3D/glass.
+        background = android.graphics.drawable.GradientDrawable().apply {
+            shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+            setColor(NoorTheme.current.surface2)
             cornerRadius = ctx.dp(999).toFloat()
-            setStroke(maxOf(1, ctx.dp(1)), NoorTheme.withAlpha(NoorTheme.current.accent, 0x8C))
+            setStroke(maxOf(1, ctx.dp(1) / 2), NoorTheme.current.hairline)
         }
-        elevation = ctx.dp(7).toFloat()
-        layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(62)).apply {
+        elevation = 0f
+        layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(52)).apply {
             topMargin = ctx.dp(2); bottomMargin = ctx.dp(10)
         }
         // Indikator putih geser di belakang label (spring overshoot)
         // Tab aktif emas gradien menonjol (raised) + kilau tepi atas.
-        indicator.background = android.graphics.drawable.GradientDrawable(
-            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(NoorTheme.current.accentLight, NoorTheme.current.accentLight, NoorTheme.current.accentDark)
-        ).apply {
+        indicator.background = android.graphics.drawable.GradientDrawable().apply {
+            shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+            setColor(NoorTheme.current.accent)
             cornerRadius = ctx.dp(999).toFloat()
-            setStroke(maxOf(1, ctx.dp(1)), NoorTheme.current.accentLight)
         }
         indicator.elevation = 0f // di bawah label: teks gelap terbaca di atas emas
         // Tanpa elevation: elevation membuat pill putih digambar DI ATAS
