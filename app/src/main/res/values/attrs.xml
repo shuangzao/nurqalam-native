@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <attr name="noorBg" format="color"/>
+    <attr name="noorSurface" format="color"/>
+    <attr name="noorSurface2" format="color"/>
+    <attr name="noorText" format="color"/>
+    <attr name="noorMuted" format="color"/>
+    <attr name="noorAccent" format="color"/>
+    <attr name="noorOnAccent" format="color"/>
+    <attr name="noorHairline" format="color"/>
+    <attr name="noorAccentSoft" format="color"/>
+</resources>
