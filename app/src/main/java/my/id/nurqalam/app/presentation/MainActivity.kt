@@ -193,11 +193,11 @@ class MainActivity : AppCompatActivity() {
                 isClickable = true; isFocusable = true
                 contentDescription = tab.label
                 setBackgroundResource(R.drawable.bg_nav_ripple)
-                setPadding(0, dp(7), 0, dp(3))
+                setPadding(0, dp(10), 0, dp(4))
                 layoutParams = LinearLayout.LayoutParams(0, -1, 1f)
                 addView(ImageView(context).apply {
                     setImageResource(tab.icon)
-                    layoutParams = LinearLayout.LayoutParams(dp(22), dp(22))
+                    layoutParams = LinearLayout.LayoutParams(dp(23), dp(23))
                 })
                 addView(TextView(context).apply {
                     text = tab.label; textSize = 10.5f; gravity = Gravity.CENTER
@@ -257,13 +257,17 @@ class MainActivity : AppCompatActivity() {
             (item.getChildAt(1) as TextView).apply {
                 setTextColor(color(if (active) R.color.accent else R.color.muted))
                 typeface = Typeface.create(
-                    if (active) "sans-serif-medium" else "sans-serif", Typeface.NORMAL)
-                alpha = if (active) 1f else 0.85f
+                    if (active) "sans-serif-medium" else "sans-serif",
+                    if (active) Typeface.BOLD else Typeface.NORMAL)
+                animate().alpha(if (active) 1f else 0.8f)
+                    .scaleX(if (active) 1.04f else 1f)
+                    .scaleY(if (active) 1.04f else 1f)
+                    .setDuration(260).start()
             }
             item.getChildAt(0).animate()
                 .translationY(if (active) -dp(1).toFloat() else 0f)
-                .scaleX(if (active) 1.1f else 1f)
-                .scaleY(if (active) 1.1f else 1f)
+                .scaleX(if (active) 1.12f else 1f)
+                .scaleY(if (active) 1.12f else 1f)
                 .alpha(if (active) 1f else 0.75f)
                 .setDuration(260).setInterpolator(DecelerateInterpolator()).start()
         }
@@ -282,7 +286,7 @@ class MainActivity : AppCompatActivity() {
                 .setDuration(380).setInterpolator(DecelerateInterpolator(1.6f))
                 .start()
             android.animation.ObjectAnimator.ofFloat(
-                indicator, "scaleX", 1f, 1.9f, 1f
+                indicator, "scaleX", 1f, 1.22f, 1f
             ).apply {
                 duration = 400
                 interpolator = DecelerateInterpolator()
