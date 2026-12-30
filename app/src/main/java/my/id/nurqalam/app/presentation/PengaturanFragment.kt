@@ -121,6 +121,83 @@ class PengaturanFragment : Fragment() {
                 .show()
         }
 
+        // ── Tema / color scheme ─────────────────────────────────────
+        root.addView(ctx.sectionHeader("Tema Aplikasi",
+            "Pilih warna, langsung berlaku ke seluruh aplikasi"))
+        val temaCard = ctx.card()
+        NoorTheme.palettes.chunked(2).forEach { rowPalettes ->
+            temaCard.addView(LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                    bottomMargin = ctx.dp(10)
+                }
+                rowPalettes.forEach { pal ->
+                    val aktif = pal.id == NoorTheme.current.id
+                    addView(LinearLayout(ctx).apply {
+                        orientation = LinearLayout.VERTICAL
+                        isClickable = true; isFocusable = true; pressScale()
+                        contentDescription = "Tema ${pal.name}"
+                        background = android.graphics.drawable.GradientDrawable(
+                            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                            intArrayOf(pal.surface2, pal.surface, pal.bg)
+                        ).apply {
+                            cornerRadius = ctx.dp(18).toFloat()
+                            setStroke(ctx.dp(if (aktif) 2 else 1),
+                                if (aktif) pal.accent else pal.hairline)
+                        }
+                        setPadding(ctx.dp(14), ctx.dp(14), ctx.dp(14), ctx.dp(14))
+                        layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply {
+                            rightMargin = ctx.dp(6); leftMargin = ctx.dp(6)
+                        }
+                        addView(LinearLayout(ctx).apply {
+                            orientation = LinearLayout.HORIZONTAL
+                            listOf(pal.bg, pal.surface2, pal.accent, pal.text)
+                                .forEach { c ->
+                                    addView(View(ctx).apply {
+                                        background =
+                                            android.graphics.drawable.GradientDrawable()
+                                                .apply {
+                                                    shape = android.graphics.drawable
+                                                        .GradientDrawable.OVAL
+                                                    setColor(c)
+                                                    setStroke(maxOf(1, ctx.dp(1)),
+                                                        pal.hairline)
+                                                }
+                                        layoutParams = LinearLayout.LayoutParams(
+                                            ctx.dp(22), ctx.dp(22)).apply {
+                                            rightMargin = ctx.dp(6)
+                                        }
+                                    })
+                                }
+                        })
+                        addView(TextView(ctx).apply {
+                            text = pal.name + if (aktif) "  ✓" else ""
+                            textSize = 15f
+                            typeface = Typeface.create(
+                                "sans-serif-medium", Typeface.NORMAL)
+                            setTextColor(pal.text)
+                            layoutParams = LinearLayout.LayoutParams(-1, -2)
+                                .apply { topMargin = ctx.dp(10) }
+                        })
+                        addView(TextView(ctx).apply {
+                            text = pal.desc; textSize = 12f
+                            setTextColor(pal.muted)
+                        })
+                        setOnClickListener {
+                            if (pal.id != NoorTheme.current.id) {
+                                NoorTheme.save(ctx, pal)
+                                act.recreate()
+                            }
+                        }
+                    })
+                }
+                if (rowPalettes.size == 1) addView(View(ctx).apply {
+                    layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
+                })
+            })
+        }
+        root.addView(temaCard)
+
         // ── Visual teks Arab global ──────────────────────────────────────
         root.addView(ctx.sectionHeader("Visual Teks Arab"))
         val visualCard = ctx.card()
