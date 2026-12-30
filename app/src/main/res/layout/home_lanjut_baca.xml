@@ -7,11 +7,11 @@
     android:layout_marginBottom="14dp"
     android:clickable="true"
     android:focusable="true"
-    app:cardBackgroundColor="@color/surface"
+    app:cardBackgroundColor="?attr/noorSurface"
     app:cardCornerRadius="24dp"
     app:cardElevation="0dp"
-    app:rippleColor="@color/surface2"
-    app:strokeColor="@color/hairline"
+    app:rippleColor="?attr/noorSurface2"
+    app:strokeColor="?attr/noorHairline"
     app:strokeWidth="1dp">
 
     <my.id.nurqalam.app.presentation.HomePatternView
@@ -49,7 +49,7 @@
                 android:fontFamily="sans-serif-medium"
                 android:letterSpacing="0.18"
                 android:text="LANJUT BACA"
-                android:textColor="@color/accent"
+                android:textColor="?attr/noorAccent"
                 android:textSize="11sp" />
 
             <TextView
@@ -57,7 +57,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="sans-serif-medium"
-                android:textColor="@color/text"
+                android:textColor="?attr/noorText"
                 android:textSize="17sp" />
 
             <TextView
@@ -65,7 +65,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:textColor="@color/muted"
+                android:textColor="?attr/noorMuted"
                 android:textSize="12.5sp" />
         </LinearLayout>
 
@@ -79,7 +79,7 @@
                 android:layout_height="18dp"
                 android:layout_gravity="center"
                 android:src="@drawable/ic_lucide_play"
-                app:tint="@color/on_accent" />
+                app:tint="?attr/noorOnAccent" />
         </FrameLayout>
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>
