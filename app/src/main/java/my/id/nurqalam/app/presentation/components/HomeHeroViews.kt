@@ -86,7 +86,7 @@ class HomeHeroVeilView : View {
                 NoorTheme.withAlpha(NoorTheme.current.bg, 0xB3),
                 NoorTheme.withAlpha(NoorTheme.current.bg, 0xE6),
                 NoorTheme.current.bg),
-            floatArrayOf(0f, 0.18f, 0.38f, 0.58f, 0.78f, 0.92f, 1f),
+            floatArrayOf(0f, 0.15f, 0.32f, 0.5f, 0.68f, 0.84f, 1f),
             Shader.TileMode.CLAMP
         )
     }
