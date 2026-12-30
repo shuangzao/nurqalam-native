@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.NurQalam" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="noorBg">#07130E</item><item name="noorSurface">#0E211A</item><item name="noorSurface2">#163026</item><item name="noorText">#F4F7F5</item><item name="noorMuted">#A7BDB1</item><item name="noorAccent">#E3B95C</item><item name="noorOnAccent">#1A1405</item><item name="noorHairline">#244034</item><item name="noorAccentSoft">#2B2110</item>
         <item name="android:windowBackground">@color/bg</item>
         <item name="colorPrimary">@color/pill</item>
         <item name="colorOnPrimary">@color/on_pill</item>
@@ -198,5 +199,173 @@
         <item name="android:background">@color/bg</item>
         <item name="titleTextColor">@color/text</item>
         <item name="android:elevation">0dp</item>
+    </style>
+
+    <style name="Theme.NurQalam.Zamrud" parent="Theme.NurQalam">
+        <item name="noorBg">#07130E</item>
+        <item name="noorSurface">#0E211A</item>
+        <item name="noorSurface2">#163026</item>
+        <item name="noorText">#F4F7F5</item>
+        <item name="noorMuted">#A7BDB1</item>
+        <item name="noorAccent">#E3B95C</item>
+        <item name="noorOnAccent">#1A1405</item>
+        <item name="noorHairline">#244034</item>
+        <item name="noorAccentSoft">#2B2110</item>
+        <item name="android:windowBackground">#07130E</item>
+        <item name="colorPrimary">#E3B95C</item>
+        <item name="colorOnPrimary">#1A1405</item>
+        <item name="colorPrimaryContainer">#163026</item>
+        <item name="colorOnPrimaryContainer">#F4F7F5</item>
+        <item name="colorSecondary">#E3B95C</item>
+        <item name="colorOnSecondary">#1A1405</item>
+        <item name="colorSurface">#0E211A</item>
+        <item name="colorOnSurface">#F4F7F5</item>
+        <item name="colorSurfaceVariant">#163026</item>
+        <item name="colorOnSurfaceVariant">#A7BDB1</item>
+        <item name="colorOutline">#244034</item>
+        <item name="android:statusBarColor">#07130E</item>
+        <item name="android:navigationBarColor">#07130E</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+
+    <style name="Theme.NurQalam.Malam" parent="Theme.NurQalam">
+        <item name="noorBg">#0B0D10</item>
+        <item name="noorSurface">#15181D</item>
+        <item name="noorSurface2">#1E2229</item>
+        <item name="noorText">#F5F7FA</item>
+        <item name="noorMuted">#9AA3AF</item>
+        <item name="noorAccent">#8AB4F8</item>
+        <item name="noorOnAccent">#0B1220</item>
+        <item name="noorHairline">#2A3038</item>
+        <item name="noorAccentSoft">#16233C</item>
+        <item name="android:windowBackground">#0B0D10</item>
+        <item name="colorPrimary">#8AB4F8</item>
+        <item name="colorOnPrimary">#0B1220</item>
+        <item name="colorPrimaryContainer">#1E2229</item>
+        <item name="colorOnPrimaryContainer">#F5F7FA</item>
+        <item name="colorSecondary">#8AB4F8</item>
+        <item name="colorOnSecondary">#0B1220</item>
+        <item name="colorSurface">#15181D</item>
+        <item name="colorOnSurface">#F5F7FA</item>
+        <item name="colorSurfaceVariant">#1E2229</item>
+        <item name="colorOnSurfaceVariant">#9AA3AF</item>
+        <item name="colorOutline">#2A3038</item>
+        <item name="android:statusBarColor">#0B0D10</item>
+        <item name="android:navigationBarColor">#0B0D10</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+
+    <style name="Theme.NurQalam.Terang" parent="Theme.NurQalam">
+        <item name="noorBg">#F7F5F0</item>
+        <item name="noorSurface">#FFFFFF</item>
+        <item name="noorSurface2">#EFEBE2</item>
+        <item name="noorText">#1C2420</item>
+        <item name="noorMuted">#5F6B64</item>
+        <item name="noorAccent">#0E7A5F</item>
+        <item name="noorOnAccent">#FFFFFF</item>
+        <item name="noorHairline">#DDD8CC</item>
+        <item name="noorAccentSoft">#DDEEE7</item>
+        <item name="android:windowBackground">#F7F5F0</item>
+        <item name="colorPrimary">#0E7A5F</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorPrimaryContainer">#EFEBE2</item>
+        <item name="colorOnPrimaryContainer">#1C2420</item>
+        <item name="colorSecondary">#0E7A5F</item>
+        <item name="colorOnSecondary">#FFFFFF</item>
+        <item name="colorSurface">#FFFFFF</item>
+        <item name="colorOnSurface">#1C2420</item>
+        <item name="colorSurfaceVariant">#EFEBE2</item>
+        <item name="colorOnSurfaceVariant">#5F6B64</item>
+        <item name="colorOutline">#DDD8CC</item>
+        <item name="android:statusBarColor">#F7F5F0</item>
+        <item name="android:navigationBarColor">#F7F5F0</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+
+    <style name="Theme.NurQalam.Navy" parent="Theme.NurQalam">
+        <item name="noorBg">#070D1A</item>
+        <item name="noorSurface">#0E1729</item>
+        <item name="noorSurface2">#16233C</item>
+        <item name="noorText">#EEF3FF</item>
+        <item name="noorMuted">#9FB0CC</item>
+        <item name="noorAccent">#F2C14E</item>
+        <item name="noorOnAccent">#1A1405</item>
+        <item name="noorHairline">#24365A</item>
+        <item name="noorAccentSoft">#2B2110</item>
+        <item name="android:windowBackground">#070D1A</item>
+        <item name="colorPrimary">#F2C14E</item>
+        <item name="colorOnPrimary">#1A1405</item>
+        <item name="colorPrimaryContainer">#16233C</item>
+        <item name="colorOnPrimaryContainer">#EEF3FF</item>
+        <item name="colorSecondary">#F2C14E</item>
+        <item name="colorOnSecondary">#1A1405</item>
+        <item name="colorSurface">#0E1729</item>
+        <item name="colorOnSurface">#EEF3FF</item>
+        <item name="colorSurfaceVariant">#16233C</item>
+        <item name="colorOnSurfaceVariant">#9FB0CC</item>
+        <item name="colorOutline">#24365A</item>
+        <item name="android:statusBarColor">#070D1A</item>
+        <item name="android:navigationBarColor">#070D1A</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+
+    <style name="Theme.NurQalam.Ungu" parent="Theme.NurQalam">
+        <item name="noorBg">#120E1E</item>
+        <item name="noorSurface">#1D1730</item>
+        <item name="noorSurface2">#292040</item>
+        <item name="noorText">#F3EFFF</item>
+        <item name="noorMuted">#B4A8D8</item>
+        <item name="noorAccent">#C4A7FD</item>
+        <item name="noorOnAccent">#1D1033</item>
+        <item name="noorHairline">#3A2E5C</item>
+        <item name="noorAccentSoft">#2A1E4A</item>
+        <item name="android:windowBackground">#120E1E</item>
+        <item name="colorPrimary">#C4A7FD</item>
+        <item name="colorOnPrimary">#1D1033</item>
+        <item name="colorPrimaryContainer">#292040</item>
+        <item name="colorOnPrimaryContainer">#F3EFFF</item>
+        <item name="colorSecondary">#C4A7FD</item>
+        <item name="colorOnSecondary">#1D1033</item>
+        <item name="colorSurface">#1D1730</item>
+        <item name="colorOnSurface">#F3EFFF</item>
+        <item name="colorSurfaceVariant">#292040</item>
+        <item name="colorOnSurfaceVariant">#B4A8D8</item>
+        <item name="colorOutline">#3A2E5C</item>
+        <item name="android:statusBarColor">#120E1E</item>
+        <item name="android:navigationBarColor">#120E1E</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+
+    <style name="Theme.NurQalam.Cokelat" parent="Theme.NurQalam">
+        <item name="noorBg">#171008</item>
+        <item name="noorSurface">#241809</item>
+        <item name="noorSurface2">#32220E</item>
+        <item name="noorText">#FFF6E8</item>
+        <item name="noorMuted">#CBB59A</item>
+        <item name="noorAccent">#E8A33D</item>
+        <item name="noorOnAccent">#241503</item>
+        <item name="noorHairline">#4A3418</item>
+        <item name="noorAccentSoft">#3A2708</item>
+        <item name="android:windowBackground">#171008</item>
+        <item name="colorPrimary">#E8A33D</item>
+        <item name="colorOnPrimary">#241503</item>
+        <item name="colorPrimaryContainer">#32220E</item>
+        <item name="colorOnPrimaryContainer">#FFF6E8</item>
+        <item name="colorSecondary">#E8A33D</item>
+        <item name="colorOnSecondary">#241503</item>
+        <item name="colorSurface">#241809</item>
+        <item name="colorOnSurface">#FFF6E8</item>
+        <item name="colorSurfaceVariant">#32220E</item>
+        <item name="colorOnSurfaceVariant">#CBB59A</item>
+        <item name="colorOutline">#4A3418</item>
+        <item name="android:statusBarColor">#171008</item>
+        <item name="android:navigationBarColor">#171008</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
     </style>
 </resources>
