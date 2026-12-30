@@ -109,7 +109,7 @@ class RadioPlayerFragment : Fragment() {
                 scrubbing = false
                 val duration = RadioState.durationMs
                 if (duration > 0 && bar != null) {
-                    RadioService.seek(ctx, duration * bar.progress / 1000)
+                    RadioService.seek(ctx, (duration.toLong() * bar.progress / 1000).toInt())
                 }
             }
         })
@@ -201,7 +201,7 @@ class RadioPlayerFragment : Fragment() {
                 val duration = st.durationMs.coerceAtLeast(0)
                 val position = st.positionMs.coerceIn(0, maxOf(duration, 0))
                 if (!scrubbing) {
-                    val progress = if (duration > 0) position * 1000 / duration else 0
+                    val progress = if (duration > 0) (position.toLong() * 1000 / duration).toInt() else 0
                     if (progress != lastSeekProgress) {
                         lastSeekProgress = progress
                         binding.seek.progress = progress
@@ -292,7 +292,7 @@ class RadioPlayerFragment : Fragment() {
         // Nav muncul setelah return transition selesai agar container
         // tidak menyusut di tengah animasi balik ke mini player.
         val act = activity as? MainActivity
-        act?.window?.decorView?.postDelayed({ act.setBottomNavVisible(true) }, 380)
+        act?.window?.decorView?.postDelayed({ if (!isAdded) act.setBottomNavVisible(true) }, 380)
         super.onDestroyView()
     }
 
