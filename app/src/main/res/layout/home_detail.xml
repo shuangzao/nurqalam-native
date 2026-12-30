@@ -14,11 +14,11 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginBottom="14dp"
-        app:cardBackgroundColor="@color/surface"
+        app:cardBackgroundColor="?attr/noorSurface"
         app:cardCornerRadius="24dp"
         app:cardElevation="0dp"
-        app:rippleColor="@color/surface2"
-        app:strokeColor="@color/hairline"
+        app:rippleColor="?attr/noorSurface2"
+        app:strokeColor="?attr/noorHairline"
         app:strokeWidth="1dp">
 
         <LinearLayout
@@ -52,8 +52,8 @@
             app:cardBackgroundColor="@android:color/transparent"
             app:cardCornerRadius="24dp"
             app:cardElevation="0dp"
-            app:rippleColor="@color/surface2"
-            app:strokeColor="@color/hairline"
+            app:rippleColor="?attr/noorSurface2"
+            app:strokeColor="?attr/noorHairline"
             app:strokeWidth="1dp">
 
             <LinearLayout
@@ -74,7 +74,7 @@
                     android:fontFamily="sans-serif-medium"
                     android:gravity="center"
                     android:letterSpacing="0.18"
-                    android:textColor="@color/accent"
+                    android:textColor="?attr/noorAccent"
                     android:textSize="11sp" />
 
                 <TextView
@@ -88,7 +88,7 @@
                     android:includeFontPadding="false"
                     android:letterSpacing="-0.02"
                     android:text="00:00:00"
-                    android:textColor="@color/text"
+                    android:textColor="?attr/noorText"
                     android:textSize="52sp" />
 
                 <TextView
@@ -97,7 +97,7 @@
                     android:layout_marginTop="6dp"
                     android:gravity="center"
                     android:text="jam : menit : detik lagi"
-                    android:textColor="@color/muted"
+                    android:textColor="?attr/noorMuted"
                     android:textSize="12sp" />
 
                 <TextView
@@ -106,7 +106,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
                     android:gravity="center"
-                    android:textColor="@color/muted"
+                    android:textColor="?attr/noorMuted"
                     android:textSize="13.5sp" />
 
                 <com.google.android.material.card.MaterialCardView
@@ -140,7 +140,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:fontFeatureSettings="tnum"
-                        android:textColor="@color/muted"
+                        android:textColor="?attr/noorMuted"
                         android:textSize="12sp" />
 
                     <TextView
@@ -150,7 +150,7 @@
                         android:layout_weight="1"
                         android:fontFeatureSettings="tnum"
                         android:gravity="end"
-                        android:textColor="@color/muted"
+                        android:textColor="?attr/noorMuted"
                         android:textSize="12sp" />
                 </LinearLayout>
             </LinearLayout>
@@ -162,11 +162,11 @@
             android:layout_height="wrap_content"
             android:layout_marginBottom="14dp"
             android:visibility="gone"
-            app:cardBackgroundColor="@color/surface"
+            app:cardBackgroundColor="?attr/noorSurface"
             app:cardCornerRadius="24dp"
             app:cardElevation="0dp"
-            app:rippleColor="@color/surface2"
-            app:strokeColor="@color/hairline"
+            app:rippleColor="?attr/noorSurface2"
+            app:strokeColor="?attr/noorHairline"
             app:strokeWidth="1dp">
 
             <LinearLayout
@@ -198,7 +198,7 @@
                         android:layout_height="wrap_content"
                         android:fontFamily="sans-serif-medium"
                         android:text="Alarm Sahur"
-                        android:textColor="@color/text"
+                        android:textColor="?attr/noorText"
                         android:textSize="16sp" />
 
                     <TextView
@@ -207,7 +207,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="3dp"
                         android:lineSpacingMultiplier="1.35"
-                        android:textColor="@color/muted"
+                        android:textColor="?attr/noorMuted"
                         android:textSize="13sp" />
                 </LinearLayout>
 
@@ -223,10 +223,10 @@
                         android:id="@+id/home_sahur_switch_track"
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
-                        app:cardBackgroundColor="@color/surface2"
+                        app:cardBackgroundColor="?attr/noorSurface2"
                         app:cardCornerRadius="999dp"
                         app:cardElevation="0dp"
-                        app:strokeColor="@color/hairline"
+                        app:strokeColor="?attr/noorHairline"
                         app:strokeWidth="1dp" />
 
                     <com.google.android.material.card.MaterialCardView
@@ -234,7 +234,7 @@
                         android:layout_width="26dp"
                         android:layout_height="26dp"
                         android:layout_gravity="center_vertical"
-                        app:cardBackgroundColor="@color/muted"
+                        app:cardBackgroundColor="?attr/noorMuted"
                         app:cardCornerRadius="999dp"
                         app:cardElevation="0dp"
                         app:strokeWidth="0dp" />
@@ -255,12 +255,12 @@
         android:paddingEnd="14dp"
         android:text="Muat ulang jadwal"
         android:textAllCaps="false"
-        android:textColor="@color/text"
+        android:textColor="?attr/noorText"
         android:textSize="14.5sp"
-        app:backgroundTint="@color/surface2"
+        app:backgroundTint="?attr/noorSurface2"
         app:cornerRadius="999dp"
         app:rippleColor="#22FFFFFF"
-        app:strokeColor="@color/hairline"
+        app:strokeColor="?attr/noorHairline"
         app:strokeWidth="1dp" />
 
     <TextView
@@ -269,6 +269,6 @@
         android:layout_marginBottom="16dp"
         android:lineSpacingMultiplier="1.35"
         android:text="Kemenag RI • 5 waktu"
-        android:textColor="@color/muted"
+        android:textColor="?attr/noorMuted"
         android:textSize="14sp" />
 </LinearLayout>
