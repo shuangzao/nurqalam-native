@@ -11,7 +11,7 @@
             android:layout_marginEnd="10dp" />
         <TextView android:id="@+id/home_section_title"
             android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:ellipsize="end" android:maxLines="1" android:textColor="@color/text"
+            android:ellipsize="end" android:maxLines="1" android:textColor="?attr/noorText"
             android:textSize="19sp" android:textStyle="bold" />
         <View android:layout_width="0dp" android:layout_height="1dp"
             android:layout_weight="1" />
@@ -21,15 +21,15 @@
             android:gravity="center_vertical" android:orientation="horizontal"
             android:visibility="gone">
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:text="Lihat Semua" android:textColor="@color/muted"
+                android:text="Lihat Semua" android:textColor="?attr/noorMuted"
                 android:textSize="13sp" />
             <ImageView android:layout_width="16dp" android:layout_height="16dp"
                 android:layout_marginStart="2dp" android:src="@drawable/ic_lucide_chevron_right"
-                app:tint="@color/muted" />
+                app:tint="?attr/noorMuted" />
         </LinearLayout>
     </LinearLayout>
     <TextView android:id="@+id/home_section_desc"
         android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginTop="4dp" android:textColor="@color/muted"
+        android:layout_marginTop="4dp" android:textColor="?attr/noorMuted"
         android:textSize="13sp" android:visibility="gone" />
 </LinearLayout>
