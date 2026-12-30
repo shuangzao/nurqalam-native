@@ -556,6 +556,7 @@ class SurahFragment : Fragment() {
                 }
 
                 lateinit var playAtRef: (Int) -> Unit
+                var playerBarRef: View? = null
                 fun playAt(index: Int, retry: Boolean = false) {
                     playAtRef = { playAt(it) }
                     val gen = ++playGen
@@ -565,7 +566,7 @@ class SurahFragment : Fragment() {
                         highlight(-1, false)
                         status.text = "Murottal selesai. Barakallahu fiik."
                         updatePlayer(); setProgress(1f)
-                        (frame.getChildAt(frame.childCount - 1))?.let { bar ->
+                        playerBarRef?.let { bar ->
                             bar.animate().alpha(0f)
                                 .translationY(ctx.dp(90).toFloat())
                                 .setDuration(320)
@@ -577,7 +578,7 @@ class SurahFragment : Fragment() {
                     val a = ayat[index]
                     if (a.audio.isBlank()) { playAt(index + 1); return }
                     // Player hanya muncul saat play diklik
-                    (frame.getChildAt(frame.childCount - 1))?.let { bar ->
+                    playerBarRef?.let { bar ->
                         if (bar.visibility != View.VISIBLE) {
                             bar.visibility = View.VISIBLE
                             bar.alpha = 0f
@@ -870,6 +871,7 @@ class SurahFragment : Fragment() {
                 // Sembunyi total sebelum diputar: baru muncul saat
                 // play per ayat / Putar Semua diklik (lihat playAt).
                 playerBar.visibility = View.GONE
+                playerBarRef = playerBar
                 column.addView(playerBar)
                 updatePlayer()
                 // Progres halus mengikuti posisi audio di dalam ayat
