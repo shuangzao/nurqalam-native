@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Veil backdrop player: gradient atas ke bawah menyatu bg scheme. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <gradient android:angle="270" android:startColor="@android:color/transparent"
-        android:centerColor="@android:color/transparent" android:endColor="?attr/noorBg" />
+    <gradient android:angle="270"
+        android:startColor="#40000000"
+        android:centerColor="@android:color/transparent"
+        android:endColor="?attr/noorBg" />
 </shape>

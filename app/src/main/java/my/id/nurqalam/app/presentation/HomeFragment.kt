@@ -380,7 +380,9 @@ class HomeFragment : Fragment() {
                     typeface = Typeface.create(
                         if (active) "sans-serif-medium" else "sans-serif",
                         Typeface.NORMAL)
-                    setTextColor(if (active) ctx.color(R.color.accent)
+                    // Di atas gambar hero: emas/putih tetap agar terbaca
+                    // di semua scheme termasuk terang.
+                    setTextColor(if (active) 0xFFF5D98B.toInt()
                         else 0xFFFFFFFF.toInt())
                 }
                 item.findViewById<TextView>(R.id.home_timeline_time).apply {

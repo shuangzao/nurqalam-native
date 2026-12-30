@@ -73,12 +73,19 @@ class HomeHeroVeilView : View {
         super.onSizeChanged(w, h, ow, oh)
         paint.shader = LinearGradient(
             0f, 0f, 0f, h.toFloat(),
+            // Gradient blend atas ke bawah: gelap tipis di atas agar
+            // navbar transparan terbaca, jernih di tengah (gambar
+            // terlihat), lalu menyatu bertahap ke bg scheme dan solid
+            // di ujung bawah agar tidak ada patahan warna.
             intArrayOf(
-                NoorTheme.withAlpha(NoorTheme.current.bg, 0x26),
+                0x59000000,
                 NoorTheme.withAlpha(NoorTheme.current.bg, 0x00),
                 NoorTheme.withAlpha(NoorTheme.current.bg, 0x00),
+                NoorTheme.withAlpha(NoorTheme.current.bg, 0x73),
+                NoorTheme.withAlpha(NoorTheme.current.bg, 0xD9),
                 NoorTheme.current.bg),
-            floatArrayOf(0f, 0.35f, 0.72f, 1f), Shader.TileMode.CLAMP
+            floatArrayOf(0f, 0.22f, 0.52f, 0.78f, 0.92f, 1f),
+            Shader.TileMode.CLAMP
         )
     }
 
@@ -309,7 +316,7 @@ class HomeMoonPhaseView : View {
         set(v) { field = v; invalidate() }
 
     private val light = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.FILL; color = NoorTheme.current.accentLight
+        style = Paint.Style.FILL; color = 0xFFF5D98B.toInt()
     }
     private val dark = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL; color = 0x59000000
@@ -439,21 +446,21 @@ class HomePrayerArcView : View {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
         strokeWidth = context.dp(4).toFloat()
-        color = NoorTheme.current.accent
-        alpha = 45
+        color = 0xFFE3B95C.toInt()
+        alpha = 70
     }
     private val midPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
         strokeWidth = context.dp(2).toFloat()
-        color = NoorTheme.current.accent
-        alpha = 160
+        color = 0xFFE3B95C.toInt()
+        alpha = 200
     }
     private val corePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
         strokeWidth = context.dp(1).toFloat() * 1.35f
-        color = NoorTheme.current.accentLight
+        color = 0xFFF5D98B.toInt()
         alpha = 255
     }
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -546,7 +553,7 @@ class HomePrayerArcView : View {
         }
         val (mx, my) = pointAt(0.10f + markerFrac * 0.80f)
         // Titik emas kecil di arc mengapit tanggal, seperti referensi.
-        fill.color = NoorTheme.current.accentLight; fill.alpha = 255
+        fill.color = 0xFFF5D98B.toInt(); fill.alpha = 255
         for (t in listOf(0.255f, 0.745f)) {
             val (dx, dy) = pointAt(t)
             fill.alpha = 90
@@ -555,7 +562,7 @@ class HomePrayerArcView : View {
             canvas.drawCircle(dx, dy, context.dp(3).toFloat() * 0.87f, fill)
         }
         if (phase.nightAlpha > 0.55f) {
-            fill.color = NoorTheme.current.accentLight; fill.alpha = 110
+            fill.color = 0xFFF5D98B.toInt(); fill.alpha = 110
             canvas.drawCircle(mx, my, context.dp(7).toFloat(), fill)
             fill.alpha = 255
             canvas.drawCircle(mx, my, context.dp(5).toFloat(), fill)
@@ -570,7 +577,7 @@ class HomePrayerArcView : View {
             canvas.drawCircle(mx, my, context.dp(7).toFloat(), fill)
             fill.color = 0xFFFFD98A.toInt(); fill.alpha = 255
             canvas.drawCircle(mx, my, context.dp(5).toFloat(), fill)
-            fill.color = NoorTheme.current.accentLight
+            fill.color = 0xFFF5D98B.toInt()
             canvas.drawCircle(mx, my, context.dp(3).toFloat(), fill)
         }
     }

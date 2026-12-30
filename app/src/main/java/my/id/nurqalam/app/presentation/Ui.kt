@@ -226,7 +226,7 @@ fun Context.sceneHeader(
         leftMargin = -dp(bleedDp); rightMargin = -dp(bleedDp)
         topMargin = -(SceneInsets.statusPx + dp(topBleedDp) +
             if (coverBackBar) dp(80) else 0)
-        bottomMargin = dp(18)
+        bottomMargin = dp(26)
     }
     post {
         var par = parent as? ViewGroup
@@ -464,7 +464,7 @@ class M3Card(ctx: Context) : MaterialCardView(ctx) {
         setCardBackgroundColor(NoorTheme.current.surface)
         inner.background = null
         rippleColor = android.content.res.ColorStateList.valueOf(ctx.color(R.color.surface2))
-        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ctx.dp(18) }
+        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ctx.dp(26) }
         super.addView(inner, FrameLayout.LayoutParams(-1, -2))
         riseIn()
     }

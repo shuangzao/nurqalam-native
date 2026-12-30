@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Player besar pola Spotify: artwork kotak, judul kiri, seek tipis,
+<!-- Player backdrop: gambar scene blur halus di background, veil
+     gradient scheme di atasnya, kontrol tetap terbaca.
+     Player besar pola Spotify: artwork kotak, judul kiri, seek tipis,
      kontrol flat tanpa label, play lingkaran putih besar. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -11,7 +13,7 @@
 
     <ImageView android:layout_width="match_parent" android:layout_height="match_parent"
         android:contentDescription="@null" android:scaleType="centerCrop"
-        android:src="@drawable/scene_mosque"/>
+        android:src="@drawable/player_backdrop"/>
     <View android:layout_width="match_parent" android:layout_height="match_parent"
         android:background="@drawable/bg_player_veil"/>
     <LinearLayout

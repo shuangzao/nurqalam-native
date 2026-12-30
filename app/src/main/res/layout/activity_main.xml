@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Navbar transparan overlay: konten lewat di belakangnya dan menyatu
-     lewat scrim gradient halus bg_bottom_bar. -->
+<!-- Bottom nav solid mengikuti scheme; yang transparan adalah
+     navbar/app bar di atas hero (home_app_bar), bukan bottom nav. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent" android:layout_height="match_parent"

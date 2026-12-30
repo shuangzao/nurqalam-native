@@ -12,7 +12,7 @@
         android:id="@+id/home_error_card"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="14dp"
+        android:layout_marginBottom="24dp"
         app:cardBackgroundColor="?attr/noorSurface"
         app:cardCornerRadius="24dp"
         app:cardElevation="0dp"
