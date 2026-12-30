@@ -20,7 +20,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:fontFamily="sans-serif-medium"
-            android:textColor="@color/text"
+            android:textColor="?attr/noorText"
             android:textSize="15.5sp" />
         <TextView
             android:id="@+id/version_sub"
@@ -29,7 +29,7 @@
             android:layout_marginTop="2dp"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="@color/muted"
+            android:textColor="?attr/noorMuted"
             android:textSize="12.5sp" />
     </LinearLayout>
 
@@ -40,5 +40,5 @@
         android:contentDescription="@null"
         android:src="@drawable/ic_lucide_check"
         android:visibility="invisible"
-        app:tint="@color/accent" />
+        app:tint="?attr/noorAccent" />
 </LinearLayout>
