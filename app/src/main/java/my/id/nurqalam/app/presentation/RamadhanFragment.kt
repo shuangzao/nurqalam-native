@@ -100,26 +100,16 @@ private fun Context.heroBand(build: LinearLayout.() -> Unit): android.widget.Fra
         orientation = LinearLayout.VERTICAL
         background = android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(0xD9143A2B.toInt(), 0xB30A2018.toInt(), 0xCC06170F.toInt())
+            intArrayOf(NoorTheme.withAlpha(NoorTheme.current.surface2, 0xD9), NoorTheme.withAlpha(NoorTheme.current.surface, 0xB3), NoorTheme.withAlpha(NoorTheme.current.bg, 0xCC))
         ).apply {
             cornerRadius = dp(24).toFloat()
-            setStroke(dp(1), 0x4DE8C476)
+            setStroke(dp(1), NoorTheme.withAlpha(NoorTheme.current.accent, 0x4D))
         }
         setPadding(dp(18), dp(16), dp(18), dp(16))
         layoutParams = android.widget.FrameLayout.LayoutParams(-1, -2)
         build()
         }
         addView(innerBand)
-        // Ornamen arabesque emas menempel pinggiran kiri-kanan kartu.
-        listOf(Gravity.START to 1f, Gravity.END to -1f).forEach { (g, flip) ->
-            addView(android.widget.ImageView(context).apply {
-                setImageResource(R.drawable.ornament_edge)
-                scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
-                scaleX = flip; alpha = 0.3f
-                layoutParams = android.widget.FrameLayout.LayoutParams(
-                    dp(44), dp(104), g or Gravity.TOP)
-            })
-        }
         riseIn()
     }
 
@@ -188,7 +178,7 @@ class RamadhanFragment : Fragment() {
                 addView(View(ctx).apply {
                     background = android.graphics.drawable.GradientDrawable(
                         android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
-                        intArrayOf(0x99E8C476.toInt(), 0x00000000))
+                        intArrayOf(NoorTheme.withAlpha(NoorTheme.current.accent, 0x99), 0x00000000))
                     layoutParams = LinearLayout.LayoutParams(0, maxOf(1, ctx.dp(1)), 1f)
                         .apply { leftMargin = ctx.dp(12) }
                 })
@@ -230,12 +220,12 @@ class RamadhanFragment : Fragment() {
                 }
                 addView(kolom(R.drawable.ic3d2_puasa, "$puasa/30", "Hari puasa"))
                 addView(View(ctx).apply {
-                    setBackgroundColor(0x33E8C476)
+                    setBackgroundColor(NoorTheme.withAlpha(NoorTheme.current.accent, 0x33))
                     layoutParams = LinearLayout.LayoutParams(maxOf(1, ctx.dp(1) / 2), -1)
                 })
                 addView(kolom(R.drawable.ic3d2_masjid, "$tarawih/30", "Malam tarawih"))
                 addView(View(ctx).apply {
-                    setBackgroundColor(0x33E8C476)
+                    setBackgroundColor(NoorTheme.withAlpha(NoorTheme.current.accent, 0x33))
                     layoutParams = LinearLayout.LayoutParams(maxOf(1, ctx.dp(1) / 2), -1)
                 })
                 addView(kolom(R.drawable.ic3d2_quran, "$juz/30", "Juz khatam"))
@@ -325,7 +315,7 @@ class RamadhanFragment : Fragment() {
                 })
             })
             addView(View(ctx).apply {
-                setBackgroundColor(0x40E8C476)
+                setBackgroundColor(NoorTheme.withAlpha(NoorTheme.current.accent, 0x40))
                 layoutParams = LinearLayout.LayoutParams(0, maxOf(1, ctx.dp(1) / 2), 1f)
                     .apply { leftMargin = ctx.dp(12); rightMargin = ctx.dp(12) }
             })
