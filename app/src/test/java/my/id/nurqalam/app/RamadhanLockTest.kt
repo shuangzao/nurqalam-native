@@ -17,11 +17,10 @@ class RamadhanLockTest {
 
     @Test fun diLuarRamadhanFiturHilangDefaultOtomatis() {
         val rajab = Calendar.getInstance().apply { set(2026, 11, 28) }
-        // Default otomatis (uji coba mati): tidak tampil, lock hiburan mati
-        assertFalse(RamadhanLock.isVisible(trialMode = false, cal = rajab))
+        // Otomatis kalender Hijriah, tanpa toggle manual:
+        // di luar Ramadhan fitur tidak tampil, lock hiburan mati
+        assertFalse(RamadhanLock.isRamadhan(rajab))
         assertFalse(RamadhanLock.isActive(rajab))
-        // Uji coba hanya untuk tes: tampil, tapi lock hiburan tetap mati
-        assertTrue(RamadhanLock.isVisible(trialMode = true, cal = rajab))
     }
 
     @Test fun countdownMunculSebulanSebelumHilangSaatRamadhan() {
@@ -47,7 +46,6 @@ class RamadhanLockTest {
         // 18 Feb 2027 = Ramadhan 1448 H (tabular)
         val ramadhan = Calendar.getInstance().apply { set(2027, 1, 18) }
         assertTrue(RamadhanLock.isRamadhan(ramadhan))
-        assertTrue(RamadhanLock.isVisible(trialMode = false, cal = ramadhan))
         assertTrue(RamadhanLock.isActive(ramadhan))
     }
 }
