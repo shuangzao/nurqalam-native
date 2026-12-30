@@ -74,8 +74,11 @@ class HomeHeroVeilView : View {
         paint.shader = LinearGradient(
             0f, 0f, 0f, h.toFloat(),
             intArrayOf(
-                NoorTheme.withAlpha(NoorTheme.current.bg, 0x59), NoorTheme.withAlpha(NoorTheme.current.bg, 0x14), NoorTheme.current.bg),
-            null, Shader.TileMode.CLAMP
+                NoorTheme.withAlpha(NoorTheme.current.bg, 0x26),
+                NoorTheme.withAlpha(NoorTheme.current.bg, 0x00),
+                NoorTheme.withAlpha(NoorTheme.current.bg, 0x00),
+                NoorTheme.current.bg),
+            floatArrayOf(0f, 0.35f, 0.72f, 1f), Shader.TileMode.CLAMP
         )
     }
 
@@ -90,7 +93,7 @@ private val homeGlassFill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
 }
 private val homeGlassStroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
     style = Paint.Style.STROKE
-    color = 0x66F7F3EA
+    color = NoorTheme.withAlpha(NoorTheme.current.hairline, 0x99)
 }
 
 private fun Canvas.drawHomeGlass(
@@ -116,7 +119,7 @@ class HomeGlassPillLayout : LinearLayout {
     init { setWillNotDraw(false) }
 
     override fun onDraw(canvas: Canvas) {
-        canvas.drawHomeGlass(this, 999, 0xA6000000.toInt())
+        canvas.drawHomeGlass(this, 999, NoorTheme.withAlpha(NoorTheme.current.surface, 0xCC))
         super.onDraw(canvas)
     }
 }
@@ -129,7 +132,7 @@ class HomeGlassCountdownLayout : LinearLayout {
     init { setWillNotDraw(false) }
 
     override fun onDraw(canvas: Canvas) {
-        canvas.drawHomeGlass(this, 999, 0xB3000000.toInt())
+        canvas.drawHomeGlass(this, 999, NoorTheme.withAlpha(NoorTheme.current.surface, 0xD9))
         super.onDraw(canvas)
     }
 }
@@ -142,7 +145,7 @@ class HomeGlassTimelineLayout : LinearLayout {
     init { setWillNotDraw(false) }
 
     override fun onDraw(canvas: Canvas) {
-        canvas.drawHomeGlass(this, 18, 0xD90A0F0D.toInt())
+        canvas.drawHomeGlass(this, 18, NoorTheme.withAlpha(NoorTheme.current.surface, 0xE6))
         super.onDraw(canvas)
     }
 }
@@ -258,7 +261,7 @@ class HomeRingView : View {
 
     private fun progressColor(p: Float): Int {
         val stops = intArrayOf(
-            0xFF2E7D6B.toInt(), NoorTheme.current.accentDark, 0xFF4CAF7D.toInt())
+            NoorTheme.current.accentDark, NoorTheme.current.accent, NoorTheme.current.accentLight)
         val seg = (p.coerceIn(0f, 0.999f) * 2).toInt()
         val frac = p * 2 - seg
         return android.graphics.Color.rgb(
@@ -314,7 +317,7 @@ class HomeMoonPhaseView : View {
     private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = context.dp(1).toFloat() * 0.8f
-        color = 0x66F7F3EA
+        color = NoorTheme.withAlpha(NoorTheme.current.hairline, 0x99)
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -372,8 +375,12 @@ internal fun heroPhase(day: PrayerDay): HeroPhase {
         (isya + 30) to R.drawable.hero_isya
     )
     val tints = listOf(
-        0x2E0E3A2B, 0x140E4A3A, 0x0A0E4A3A,
-        0x1F7A4A12, 0x336B2410, NoorTheme.withAlpha(NoorTheme.current.bg, 0x2E)
+        NoorTheme.withAlpha(NoorTheme.current.bg, 0x14),
+        NoorTheme.withAlpha(NoorTheme.current.bg, 0x0A),
+        NoorTheme.withAlpha(NoorTheme.current.bg, 0x00),
+        NoorTheme.withAlpha(NoorTheme.current.bg, 0x0A),
+        NoorTheme.withAlpha(NoorTheme.current.bg, 0x14),
+        NoorTheme.withAlpha(NoorTheme.current.bg, 0x1A)
     )
     val now = Calendar.getInstance()
     val nowMin = now.get(Calendar.HOUR_OF_DAY) * 60f +

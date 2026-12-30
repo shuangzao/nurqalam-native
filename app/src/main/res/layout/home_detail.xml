@@ -114,7 +114,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="8dp"
                     android:layout_marginTop="10dp"
-                    app:cardBackgroundColor="#2EFFFFFF"
+                    app:cardBackgroundColor="?attr/noorSurface2"
                     app:cardCornerRadius="999dp"
                     app:cardElevation="0dp"
                     app:strokeWidth="0dp">
@@ -259,7 +259,7 @@
         android:textSize="14.5sp"
         app:backgroundTint="?attr/noorSurface2"
         app:cornerRadius="999dp"
-        app:rippleColor="#22FFFFFF"
+        app:rippleColor="?attr/noorSurface2"
         app:strokeColor="?attr/noorHairline"
         app:strokeWidth="1dp" />
 

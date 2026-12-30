@@ -1250,7 +1250,7 @@ private class NuraRingSpinner(context: android.content.Context) : View(context) 
             intArrayOf(
                 android.graphics.Color.argb(0, 214, 178, 94),
                 android.graphics.Color.rgb(214, 178, 94),
-                android.graphics.Color.rgb(61, 214, 140),
+                NoorTheme.current.accent,
                 android.graphics.Color.argb(0, 61, 214, 140)),
             floatArrayOf(0f, 0.55f, 0.82f, 1f)).apply {
             val matrix = android.graphics.Matrix()

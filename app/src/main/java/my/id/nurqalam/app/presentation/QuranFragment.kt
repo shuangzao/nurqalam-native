@@ -420,7 +420,7 @@ class SurahFragment : Fragment() {
                 addView(ImageView(ctx).apply {
                     setImageResource(icon)
                     setColorFilter(ctx.color(
-                        if (gold) R.color.on_accent else R.color.accent))
+                        if (gold) R.color.on_accent else R.color.text))
                     layoutParams = FrameLayout.LayoutParams(
                         ctx.dp(20), ctx.dp(20), Gravity.CENTER)
                 })
@@ -437,7 +437,7 @@ class SurahFragment : Fragment() {
             addView(downloadRing, FrameLayout.LayoutParams(-1, -1))
             addView(ImageView(ctx).apply {
                 setImageResource(R.drawable.ic_lucide_download)
-                setColorFilter(ctx.color(R.color.accent))
+                setColorFilter(ctx.color(R.color.text))
                 layoutParams = FrameLayout.LayoutParams(
                     ctx.dp(19), ctx.dp(19), Gravity.CENTER)
             })
@@ -1381,13 +1381,13 @@ private class DownloadRingView(context: android.content.Context) : View(context)
         val inset = 2.2f * density
         val rect = android.graphics.RectF(inset, inset, width - inset, height - inset)
         track.strokeWidth = 2.4f * density
-        track.color = android.graphics.Color.argb(70, 214, 178, 94)
+        track.color = NoorTheme.withAlpha(NoorTheme.current.accent, 70)
         canvas.drawArc(rect, 0f, 360f, false, track)
         if (progress > 0f) {
             arc.strokeWidth = 2.8f * density
             arc.color = if (progress >= 1f)
-                android.graphics.Color.rgb(61, 214, 140)
-            else android.graphics.Color.rgb(214, 178, 94)
+                NoorTheme.current.accent
+            else NoorTheme.current.accentDark
             canvas.drawArc(rect, -90f, 360f * progress, false, arc)
         }
     }

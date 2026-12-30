@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="0dp" android:layout_height="wrap_content"
     android:layout_weight="1" android:clickable="true" android:focusable="true"
-    app:cardBackgroundColor="#B30A2018" app:cardCornerRadius="17dp"
+    app:cardBackgroundColor="?attr/noorSurface" app:cardCornerRadius="17dp"
     app:cardElevation="0dp" app:rippleColor="?attr/noorSurface2"
     app:strokeColor="?attr/noorHairline" app:strokeWidth="1dp">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"

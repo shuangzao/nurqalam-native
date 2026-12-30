@@ -154,14 +154,14 @@ class HaditsFragment : Fragment() {
                     background = android.graphics.drawable.GradientDrawable(
                         android.graphics.drawable.GradientDrawable
                             .Orientation.LEFT_RIGHT,
-                        intArrayOf(0xFF0D3527.toInt(), NoorTheme.current.surface2))
+                        intArrayOf(NoorTheme.current.surface, NoorTheme.current.surface2))
                     layoutParams = LinearLayout.LayoutParams(0, -1, 1f)
                 })
                 addView(View(ctx).apply {
                     background = android.graphics.drawable.GradientDrawable(
                         android.graphics.drawable.GradientDrawable
                             .Orientation.LEFT_RIGHT,
-                        intArrayOf(NoorTheme.current.surface2, 0xFF0A2B20.toInt()))
+                        intArrayOf(NoorTheme.current.surface2, NoorTheme.current.surface))
                     layoutParams = LinearLayout.LayoutParams(0, -1, 1f)
                 })
             })
@@ -570,7 +570,7 @@ class HaditsFragment : Fragment() {
         val serif = Typeface.create("sans-serif", Typeface.NORMAL)
         val serifItalic = Typeface.create("sans-serif", Typeface.ITALIC)
         val medium = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-        val gold = NoorTheme.current.accentDark; val cream = 0xFFF7F3EA.toInt()
+        val gold = NoorTheme.current.accentDark; val cream = NoorTheme.current.text
         // Ukuran dasar menurut panjang, lalu diskala auto-fit.
         val baseArti = when {
             h.arti.length < 140 -> 56f
@@ -593,7 +593,7 @@ class HaditsFragment : Fragment() {
                 "“${h.arti}”", baseArti * skala, cream, serifItalic, 1.45f)
             val sumber = textLayout(
                 "— HR. ${h.kitab} No. ${h.nomor}", 37f, gold, medium)
-            val brand = textLayout("NurQalam", 40f, 0xFFBFE3D2.toInt(), medium)
+            val brand = textLayout("NurQalam", 40f, NoorTheme.current.text, medium)
             // Jarak antarblok ikut skala, ada batas minimum.
             val gap = (44f * skala).coerceAtLeast(24f)
             val tinggiKonten = eyebrow.height + gap +

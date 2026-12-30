@@ -660,8 +660,8 @@ class TrackerFragment : Fragment() {
                                 background = ctx.noorBg(
                                     when {
                                         c == 5 -> R.color.accent
-                                        c > 0 -> 0xFF7FBF9F.toInt()
-                                        else -> 0x33FFFFFF
+                                        c > 0 -> NoorTheme.current.accentDark
+                                        else -> NoorTheme.current.surface2
                                     }, 999,
                                     if (mundur == 0) R.color.accent else null)
                                 layoutParams = LinearLayout.LayoutParams(
@@ -1094,7 +1094,7 @@ class KuisFragment : Fragment() {
                             }.start()
                         feedback.text = "Benar! +10 XP"
                         feedback.setTextColor(ctx.color(R.color.green))
-                        bottom.setBackgroundColor(0xFF12291C.toInt())
+                        bottom.setBackgroundColor(NoorTheme.current.accentSoft)
                     } else {
                         nyawa--
                         nyawaView.text = "♥ $nyawa"
@@ -1109,7 +1109,7 @@ class KuisFragment : Fragment() {
                             }.start()
                         feedback.text = "Kurang tepat. Jawaban benar: ${pilihan[benar]}"
                         feedback.setTextColor(ctx.color(R.color.danger))
-                        bottom.setBackgroundColor(0xFF2B1414.toInt())
+                        bottom.setBackgroundColor(NoorTheme.current.surface2)
                     }
                     xpView.text =
                         "KUIS ISLAMI • SOAL ${index + 1}/${soalList.size} • $xp XP"
@@ -2374,7 +2374,7 @@ class KalenderFragment : Fragment() {
             sel.dot?.background = ctx.noorBg(
                 when {
                     sel.adaPeristiwa && !isToday -> R.color.accent
-                    lewat && !isToday -> 0xFF7FB069.toInt()
+                    lewat && !isToday -> NoorTheme.current.muted
                     else -> android.graphics.Color.TRANSPARENT
                 }, 999)
             if (pop) {
@@ -2583,7 +2583,7 @@ class KalenderFragment : Fragment() {
                 })
             }
             legenda(R.color.accent, "Hari Ini")
-            legenda(0xFF7FB069.toInt(), "Sudah Lewat")
+            legenda(NoorTheme.current.muted, "Sudah Lewat")
             legenda(R.color.accent, "Tanggal Dipilih", ring = true)
         })
         root.addView(detail)

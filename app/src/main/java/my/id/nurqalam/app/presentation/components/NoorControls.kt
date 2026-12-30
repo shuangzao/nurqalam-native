@@ -59,7 +59,7 @@ class NoorButton(
         fgRes = fg
         background = RippleDrawable(
             ColorStateList.valueOf(
-                if (style == NoorButtonStyle.TONAL) 0x22FFFFFF else 0x22000000
+                NoorTheme.current.surface2
             ),
             shape,
             GradientDrawable().apply {

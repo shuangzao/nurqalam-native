@@ -12,11 +12,6 @@
     app:strokeColor="?attr/noorHairline"
     app:strokeWidth="1dp">
 
-    <my.id.nurqalam.app.presentation.HomePatternView
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:alpha="0.55" />
-
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -70,7 +65,7 @@
             android:textSize="14.5sp"
             app:backgroundTint="?attr/noorSurface2"
             app:cornerRadius="999dp"
-            app:rippleColor="#22FFFFFF"
+            app:rippleColor="?attr/noorSurface2"
             app:strokeColor="?attr/noorHairline"
             app:strokeWidth="1dp" />
     </LinearLayout>

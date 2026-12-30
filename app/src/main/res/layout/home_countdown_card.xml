@@ -3,17 +3,11 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/home_countdown_card"
     android:layout_width="match_parent" android:layout_height="wrap_content"
-    android:layout_marginStart="12dp" android:layout_marginEnd="12dp"
-    app:cardBackgroundColor="@android:color/transparent" app:cardCornerRadius="20dp"
+    android:layout_marginStart="14dp" android:layout_marginEnd="14dp" android:layout_marginTop="12dp"
+    app:cardBackgroundColor="@android:color/transparent" app:cardCornerRadius="16dp"
     app:cardElevation="0dp" app:rippleColor="?attr/noorSurface2"
-    app:strokeColor="#66E8C476" app:strokeWidth="1dp">
+    app:strokeColor="?attr/noorHairline" app:strokeWidth="1dp">
     <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/bg_countdown_glass">
-    <!-- Siluet masjid realistis + glow horizon di dalam kartu -->
-    <ImageView
-        android:layout_width="match_parent" android:layout_height="58dp"
-        android:layout_gravity="bottom" android:alpha="0.62"
-        android:contentDescription="@null" android:scaleType="centerCrop"
-        android:src="@drawable/silhouette_masjid" />
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:gravity="center_vertical" android:orientation="horizontal"
         android:paddingStart="13dp" android:paddingTop="11dp"

@@ -260,9 +260,9 @@ fun Context.sceneHeader(
         background = android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
             intArrayOf(
-                NoorTheme.withAlpha(veilBase, 0x33),
+                NoorTheme.withAlpha(veilBase, 0x14),
+                NoorTheme.withAlpha(veilBase, 0x00),
                 NoorTheme.withAlpha(veilBase, 0x59),
-                NoorTheme.withAlpha(veilBase, 0xB3),
                 veilBase
             )
         )
@@ -272,8 +272,8 @@ fun Context.sceneHeader(
         background = android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
             intArrayOf(
-                NoorTheme.withAlpha(veilBase, 0x8C),
-                NoorTheme.withAlpha(veilBase, 0x26),
+                NoorTheme.withAlpha(veilBase, 0x59),
+                NoorTheme.withAlpha(veilBase, 0x14),
                 NoorTheme.withAlpha(veilBase, 0x00)
             )
         )
@@ -363,18 +363,18 @@ fun Context.sceneHeader(
 }
 
 // Circular back button bar for pushed screens.
-fun Context.aaButton(onAa: () -> Unit): FrameLayout =
+fun Context.aaButton(onAa: () -> Unit, sizeDp: Int = 44): FrameLayout =
     FrameLayout(this).apply {
         setBackgroundResource(R.drawable.bg_glass_circle)
         isClickable = true; isFocusable = true; pressScale()
         contentDescription = "Pengaturan visual Arab"
         setOnClickListener { onAa() }
-        layoutParams = LinearLayout.LayoutParams(dp(44), dp(44))
+        layoutParams = LinearLayout.LayoutParams(dp(sizeDp), dp(sizeDp))
         addView(TextView(context).apply {
             text = "Aa"; textSize = 16f; gravity = Gravity.CENTER
             includeFontPadding = false
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setTextColor(color(R.color.accent))
+            setTextColor(color(R.color.text))
             layoutParams = FrameLayout.LayoutParams(-1, -1, Gravity.CENTER)
         })
     }
@@ -404,7 +404,7 @@ fun Context.backBar(
             isClickable = true; isFocusable = true; pressScale()
             contentDescription = "Kembali"
             setOnClickListener { onBack() }
-            layoutParams = LinearLayout.LayoutParams(dp(44), dp(44))
+            layoutParams = LinearLayout.LayoutParams(dp(40), dp(40))
             addView(ImageView(context).apply {
                 setImageResource(R.drawable.ic_lucide_chevron_left)
                 setColorFilter(color(R.color.text))
@@ -417,22 +417,25 @@ fun Context.backBar(
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             setTextColor(color(R.color.accent))
             setShadowLayer(6f, 0f, 1f, 0xCC000000.toInt())
-            layoutParams = LinearLayout.LayoutParams(-2, -2)
-                .apply { leftMargin = dp(14) }
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+                .apply { leftMargin = dp(12) }
         })
-        addView(View(context).apply {
+        if (extraActions.isEmpty() && onAa == null) addView(View(context).apply {
             background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
-                intArrayOf(NoorTheme.withAlpha(NoorTheme.current.accent, 0xCC), 0x00000000))
+                intArrayOf(NoorTheme.withAlpha(NoorTheme.current.hairline, 0xCC), 0x00000000))
             layoutParams = LinearLayout.LayoutParams(0, maxOf(1, dp(1)), 1f)
-                .apply { leftMargin = dp(14); rightMargin = dp(10) }
+                .apply { leftMargin = dp(12) }
         })
         extraActions.forEach { action ->
             addView(action.apply {
-                (layoutParams as? LinearLayout.LayoutParams)?.rightMargin = dp(8)
+                layoutParams = LinearLayout.LayoutParams(dp(40), dp(40))
+                    .apply { leftMargin = dp(6) }
             })
         }
-        if (onAa != null) addView(aaButton(onAa))
+        if (onAa != null) addView(aaButton(onAa, 40).apply {
+            (layoutParams as? LinearLayout.LayoutParams)?.leftMargin = dp(6)
+        })
     }
 
 // ── Cards ─────────────────────────────────────────────────────────────────
@@ -458,7 +461,7 @@ class M3Card(ctx: Context) : MaterialCardView(ctx) {
         setCardBackgroundColor(NoorTheme.current.surface)
         inner.background = null
         rippleColor = android.content.res.ColorStateList.valueOf(ctx.color(R.color.surface2))
-        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ctx.dp(14) }
+        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ctx.dp(16) }
         super.addView(inner, FrameLayout.LayoutParams(-1, -2))
         riseIn()
     }
@@ -513,7 +516,7 @@ fun Context.sectionHeader(text: String, desc: String? = null,
     LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
-            topMargin = dp(20); bottomMargin = dp(10)
+            topMargin = dp(24); bottomMargin = dp(12)
         }
         addView(LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
@@ -847,7 +850,7 @@ class RingView(ctx: Context) : View(ctx) {
         }
     private val track = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND
-        color = 0xFF8A6A2F.toInt()
+        color = NoorTheme.current.surface2
     }
     private val arc = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND
@@ -894,7 +897,7 @@ class RingView(ctx: Context) : View(ctx) {
                 val by = height / 2f + (rB * kotlin.math.sin(a)).toFloat()
                 val rad = stroke * (0.52f + (i % 3) * 0.07f)
                 bead.color = if (i % 3 == 2) NoorTheme.current.accent
-                    else 0xFF1E6B52.toInt()
+                    else NoorTheme.current.surface2
                 canvas.drawCircle(bx, by, rad, bead)
                 bead.color = 0xB3FFFFFF.toInt()
                 canvas.drawCircle(bx - rad * 0.35f, by - rad * 0.35f,

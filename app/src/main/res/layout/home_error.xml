@@ -65,7 +65,7 @@
                 android:textSize="14.5sp"
                 app:backgroundTint="?attr/noorText"
                 app:cornerRadius="999dp"
-                app:rippleColor="#22000000" />
+                app:rippleColor="?attr/noorSurface2" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 </LinearLayout>
