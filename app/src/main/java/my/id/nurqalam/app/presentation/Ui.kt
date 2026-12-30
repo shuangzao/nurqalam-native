@@ -213,7 +213,8 @@ fun Context.sceneHeader(
     serifTitle: Boolean = true, pillText: String? = null,
     bleedDp: Int = 12, topBleedDp: Int = 14, heightDp: Int = 296,
     topBar: View? = null, pillEyebrow: Boolean = false,
-    overlayRes: Int? = null, coverBackBar: Boolean = false
+    overlayRes: Int? = null, coverBackBar: Boolean = false,
+    eyebrowIconRes: Int? = null, pillIconRes: Int? = null
 ): FrameLayout = FrameLayout(this).apply {
     layoutParams = LinearLayout.LayoutParams(-1, dp(heightDp)).apply {
         // Full-bleed: lewati padding wrapper sampai tepi kiri-kanan dan
@@ -224,10 +225,14 @@ fun Context.sceneHeader(
         bottomMargin = dp(6)
     }
     post {
+        // Hanya root + ScrollView yang boleh bleed; container/activity
+        // tetap clip agar konten tidak tembus menimpa bottom nav.
         var par = parent as? ViewGroup
-        while (par != null) {
+        var depth = 0
+        while (par != null && depth < 2) {
             par.clipChildren = false; par.clipToPadding = false
             par = par.parent as? ViewGroup
+            depth++
         }
         if (coverBackBar) {
             val p = parent as? ViewGroup
@@ -259,8 +264,8 @@ fun Context.sceneHeader(
     addView(ImageView(context).apply {
         setImageResource(R.drawable.ornament_mihrab)
         scaleType = ImageView.ScaleType.FIT_START
-        alpha = 0.85f
-        layoutParams = FrameLayout.LayoutParams(dp(150), dp(120),
+        alpha = 0.55f
+        layoutParams = FrameLayout.LayoutParams(dp(150), dp(110),
             Gravity.TOP or Gravity.START)
     })
     if (overlayRes != null) addView(ImageView(context).apply {
@@ -293,7 +298,13 @@ fun Context.sceneHeader(
                 setPadding(dp(12), dp(6), dp(14), dp(6))
                 layoutParams = LinearLayout.LayoutParams(-2, -2)
             }
-            addView(RosetteView(context).apply {
+            if (eyebrowIconRes != null) addView(ImageView(context).apply {
+                setImageResource(eyebrowIconRes)
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                layoutParams = LinearLayout.LayoutParams(dp(26), dp(26)).apply {
+                    rightMargin = dp(8)
+                }
+            }) else addView(RosetteView(context).apply {
                 layoutParams = LinearLayout.LayoutParams(dp(18), dp(18)).apply {
                     rightMargin = dp(8)
                 }
@@ -337,13 +348,23 @@ fun Context.sceneHeader(
                 topMargin = dp(5); rightMargin = dp(96)
             }
         })
-        if (pillText != null) addView(TextView(context).apply {
-            text = pillText; textSize = 12f
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setTextColor(color(R.color.accent))
+        if (pillText != null) addView(LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             setBackgroundResource(R.drawable.bg_chip_pill)
-            setPadding(dp(12), dp(5), dp(12), dp(5))
+            setPadding(dp(12), dp(6), dp(14), dp(6))
             layoutParams = LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(10) }
+            if (pillIconRes != null) addView(ImageView(context).apply {
+                setImageResource(pillIconRes)
+                setColorFilter(color(R.color.accent))
+                layoutParams = LinearLayout.LayoutParams(dp(15), dp(15)).apply {
+                    rightMargin = dp(6)
+                }
+            })
+            addView(TextView(context).apply {
+                text = pillText; textSize = 12.5f
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                setTextColor(color(R.color.text))
+            })
         })
     })
     riseIn()
@@ -470,12 +491,19 @@ fun Context.card(): M3Card = M3Card(this)
  *  memudar masuk ke kartu (referensi Ramadhan/Kalender/Zakat). */
 fun M3Card.ornamentEdges(alpha: Float = 0.55f): M3Card = apply {
     val ctx = context
-    listOf(Gravity.START to 1f, Gravity.END to -1f).forEach { (g, flip) ->
+    // Hanya pinggiran/sudut, tinggi dibatasi: tengah kartu bersih dan
+    // layer match_parent tidak menggelembungkan tinggi kartu.
+    val soft = alpha * 0.55f
+    listOf(Gravity.TOP or Gravity.START to 1f, Gravity.TOP or Gravity.END to -1f,
+        Gravity.BOTTOM or Gravity.START to 1f, Gravity.BOTTOM or Gravity.END to -1f
+    ).forEach { (g, flip) ->
         addLayer(ImageView(ctx).apply {
             setImageResource(R.drawable.ornament_edge)
-            scaleType = ImageView.ScaleType.CENTER_CROP
-            scaleX = flip; this.alpha = alpha
-            layoutParams = FrameLayout.LayoutParams(ctx.dp(54), -1, g)
+            scaleType = ImageView.ScaleType.FIT_START
+            scaleX = flip
+            if (g and Gravity.BOTTOM != 0) scaleY = -1f
+            this.alpha = soft
+            layoutParams = FrameLayout.LayoutParams(ctx.dp(44), ctx.dp(104), g)
         }, 0)
     }
     listOf(Gravity.BOTTOM or Gravity.START to 1f,
@@ -483,8 +511,8 @@ fun M3Card.ornamentEdges(alpha: Float = 0.55f): M3Card = apply {
         addLayer(ImageView(ctx).apply {
             setImageResource(R.drawable.ornament_corner)
             scaleType = ImageView.ScaleType.FIT_END
-            scaleX = flip; this.alpha = alpha * 0.9f
-            layoutParams = FrameLayout.LayoutParams(ctx.dp(96), ctx.dp(72), g)
+            scaleX = flip; this.alpha = soft * 0.9f
+            layoutParams = FrameLayout.LayoutParams(ctx.dp(76), ctx.dp(58), g)
         }, 0)
     }
 }
@@ -505,7 +533,7 @@ fun M3Card.silhouetteFoot(heightDp: Int = 72, alpha: Float = 0.6f,
 }
 
 /** Divider garis emas gradien + rosette di tengah. */
-fun Context.goldDivider(): LinearLayout = LinearLayout(this).apply {
+fun Context.goldDivider(diamond: Boolean = false): LinearLayout = LinearLayout(this).apply {
     orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
     layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
         topMargin = dp(10); bottomMargin = dp(10)
@@ -518,7 +546,16 @@ fun Context.goldDivider(): LinearLayout = LinearLayout(this).apply {
         layoutParams = LinearLayout.LayoutParams(0, maxOf(1, dp(1)), 1f)
     }
     addView(garis(true))
-    addView(RosetteView(context).apply {
+    if (diamond) addView(View(context).apply {
+        background = android.graphics.drawable.GradientDrawable().apply {
+            shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+            setColor(0xFFE8C476.toInt())
+        }
+        rotation = 45f
+        layoutParams = LinearLayout.LayoutParams(dp(8), dp(8)).apply {
+            leftMargin = dp(12); rightMargin = dp(12)
+        }
+    }) else addView(RosetteView(context).apply {
         layoutParams = LinearLayout.LayoutParams(dp(20), dp(20)).apply {
             leftMargin = dp(12); rightMargin = dp(12)
         }
@@ -535,7 +572,8 @@ fun Context.heroCard(): M3Card = M3Card(this).apply {
 }
 
 // ── Section header with gold rule ─────────────────────────────────────────
-fun Context.sectionHeader(text: String, desc: String? = null): LinearLayout =
+fun Context.sectionHeader(text: String, desc: String? = null,
+    trailingIconRes: Int? = null, onTrailing: (() -> Unit)? = null): LinearLayout =
     LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
@@ -557,6 +595,17 @@ fun Context.sectionHeader(text: String, desc: String? = null): LinearLayout =
                 layoutParams = LinearLayout.LayoutParams(0, maxOf(1, dp(1) / 2), 1f).apply {
                     leftMargin = dp(12)
                 }
+            })
+            if (trailingIconRes != null) addView(ImageView(context).apply {
+                setImageResource(trailingIconRes)
+                setColorFilter(color(R.color.accent))
+                isClickable = true; isFocusable = true; pressScale()
+                contentDescription = "Pengaturan"
+                setPadding(dp(6), dp(6), dp(6), dp(6))
+                layoutParams = LinearLayout.LayoutParams(dp(34), dp(34)).apply {
+                    leftMargin = dp(6)
+                }
+                setOnClickListener { onTrailing?.invoke() }
             })
         })
         if (desc != null) addView(TextView(context).apply {
@@ -867,7 +916,7 @@ class RingView(ctx: Context) : View(ctx) {
         }
     private val track = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND
-        color = ctx.color(R.color.surface2)
+        color = 0xFF8A6A2F.toInt()
     }
     private val arc = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND
@@ -877,8 +926,8 @@ class RingView(ctx: Context) : View(ctx) {
     }
     // Warna berubah mengikuti progres: emerald -> emas -> hijau terang
     private fun progressColor(p: Float): Int {
-        val stops = intArrayOf(0xFF2E7D6B.toInt(), 0xFFD6B25E.toInt(),
-            0xFF4CAF7D.toInt())
+        val stops = intArrayOf(0xFFC99B3F.toInt(), 0xFFF0CE7E.toInt(),
+            0xFFE8C476.toInt())
         val seg = (p.coerceIn(0f, 0.999f) * 2).toInt()
         val frac = p * 2 - seg
         return android.graphics.Color.rgb(
@@ -902,6 +951,25 @@ class RingView(ctx: Context) : View(ctx) {
         val c = progressColor(progress)
         arc.color = c; glow.color = c
         canvas.drawArc(rect, -90f, 360f * progress, false, arc)
+        // Untaian manik tasbih hijau-emas di sisi kanan bawah ring.
+        run {
+            val rB = (width - inset * 2) / 2f
+            val bead = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.FILL
+            }
+            for (i in 0..8) {
+                val a = Math.toRadians(18.0 + i * 8.5)
+                val bx = width / 2f + (rB * kotlin.math.cos(a)).toFloat()
+                val by = height / 2f + (rB * kotlin.math.sin(a)).toFloat()
+                val rad = stroke * (0.52f + (i % 3) * 0.07f)
+                bead.color = if (i % 3 == 2) 0xFFE8C476.toInt()
+                    else 0xFF1E6B52.toInt()
+                canvas.drawCircle(bx, by, rad, bead)
+                bead.color = 0xB3FFFFFF.toInt()
+                canvas.drawCircle(bx - rad * 0.35f, by - rad * 0.35f,
+                    rad * 0.28f, bead)
+            }
+        }
         if (progress > 0f) {
             val a = Math.toRadians(-90.0 + 360.0 * progress)
             val r = (width - inset * 2) / 2f
