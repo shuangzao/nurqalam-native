@@ -229,4 +229,44 @@ class MainActivityRobolectricTest {
             }
         }
     }
+
+    @Test
+    fun rapidTabs_push_back_noBleedThrough() {
+        // Regresi bleed-through v2.7.2: teks halaman lama tembus di
+        // belakang halaman aktif. Pindah tab cepat + push + back harus
+        // selalu tepat satu fragment terlihat, sisanya GONE.
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            ShadowLooper.idleMainLooper()
+            scenario.onActivity { activity ->
+                activity.supportFragmentManager.executePendingTransactions()
+                val nav = activity.binding.bottomNavItems
+                repeat(2) {
+                    for (i in 0 until nav.childCount) {
+                        nav.getChildAt(i).performClick()
+                        ShadowLooper.idleMainLooper()
+                        activity.supportFragmentManager
+                            .executePendingTransactions()
+                        assertEquals("tab $i bleed-through",
+                            1, visibleFragments(activity).size)
+                    }
+                }
+                val qibla = QiblaFragment()
+                activity.push(qibla)
+                ShadowLooper.idleMainLooper()
+                activity.supportFragmentManager.executePendingTransactions()
+                assertEquals(listOf(qibla), visibleFragments(activity))
+                activity.supportFragmentManager.fragments
+                    .filter { it !== qibla && it.isAdded }
+                    .forEach {
+                        assertEquals("${it.javaClass.simpleName} harus GONE",
+                            View.GONE, it.view?.visibility)
+                    }
+                activity.supportFragmentManager.popBackStackImmediate()
+                ShadowLooper.idleMainLooper()
+                activity.supportFragmentManager.executePendingTransactions()
+                assertEquals("back bleed-through",
+                    1, visibleFragments(activity).size)
+            }
+        }
+    }
 }
