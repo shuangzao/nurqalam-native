@@ -931,7 +931,7 @@ class KuisFragment : Fragment() {
             setPadding(ctx.dp(16), ctx.dp(14), ctx.dp(16), ctx.dp(16))
             layoutParams = android.widget.FrameLayout.LayoutParams(
                 -1, -2, Gravity.BOTTOM
-            )
+            ).apply { bottomMargin = ctx.dp(64) } // utuh di atas bottom nav
         }
         val feedback = TextView(ctx).apply {
             textSize = 17f
