@@ -9,8 +9,6 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.graphics.drawable.GradientDrawable
-import android.graphics.Color
 import my.id.nurqalam.app.R
 import my.id.nurqalam.app.presentation.color
 import my.id.nurqalam.app.presentation.dp
@@ -139,7 +137,6 @@ fun LinearLayout.addGridRows(views: List<View>, columns: Int = 2, gapDp: Int = 1
     val heights = IntArray(columns)
     val screenW = ctx.resources.displayMetrics.widthPixels
     val colW = (screenW - ctx.dp(32 + gapDp * (columns - 1))) / columns
-    val maxH = ctx.dp(330)
     views.forEach { view ->
         (view.parent as? android.view.ViewGroup)?.removeView(view)
         view.measure(
@@ -147,31 +144,13 @@ fun LinearLayout.addGridRows(views: List<View>, columns: Int = 2, gapDp: Int = 1
             View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED))
         val measured = view.measuredHeight
         val target = heights.indices.minByOrNull { heights[it] } ?: 0
-        val item: View = if (measured > maxH) {
-            // Preview terpotong + fade elegan; klik diteruskan ke kartu.
-            FrameLayout(ctx).apply {
-                clipChildren = true; clipToPadding = true
-                view.layoutParams = FrameLayout.LayoutParams(-1, measured)
-                addView(view)
-                addView(View(ctx).apply {
-                    background = GradientDrawable(
-                        GradientDrawable.Orientation.TOP_BOTTOM,
-                        intArrayOf(Color.TRANSPARENT,
-                            ctx.color(R.color.bg)))
-                    layoutParams = FrameLayout.LayoutParams(-1, ctx.dp(72))
-                        .apply { gravity = Gravity.BOTTOM }
-                    isClickable = false; isFocusable = false
-                })
-                layoutParams = LinearLayout.LayoutParams(-1, maxH)
-                    .apply { bottomMargin = ctx.dp(gapDp) }
-            }
-        } else {
-            view.layoutParams = LinearLayout.LayoutParams(-1, -2)
-                .apply { bottomMargin = ctx.dp(gapDp) }
-            view
-        }
+        // Tinggi alami penuh: teks tidak kepotong fade, terbaca utuh;
+        // kolom terpendek menjaga tidak ada ruang kosong.
+        view.layoutParams = LinearLayout.LayoutParams(-1, -2)
+            .apply { bottomMargin = ctx.dp(gapDp) }
+        val item: View = view
         cols[target].addView(item)
-        heights[target] += minOf(measured, maxH) + ctx.dp(gapDp)
+        heights[target] += measured + ctx.dp(gapDp)
     }
     addView(row)
 }
