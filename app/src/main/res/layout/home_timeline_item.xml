@@ -19,7 +19,7 @@
             android:visibility="gone" />
         <ImageView android:id="@+id/home_timeline_icon"
             android:layout_width="21dp" android:layout_height="21dp"
-            android:layout_gravity="center" app:tint="@color/accent" />
+            android:layout_gravity="center" app:tint="?attr/noorAccent" />
     </FrameLayout>
     <TextView android:id="@+id/home_timeline_name"
         android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -40,7 +40,7 @@
         android:layout_marginTop="4dp" android:background="@drawable/bg_pill_gold"
         android:fontFamily="sans-serif-medium" android:paddingStart="8dp"
         android:paddingTop="2dp" android:paddingEnd="8dp" android:paddingBottom="2dp"
-        android:text="Segera" android:textColor="@color/on_accent"
+        android:text="Segera" android:textColor="?attr/noorOnAccent"
         android:textSize="9.5sp" android:visibility="gone" />
 </LinearLayout>
 
