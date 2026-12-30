@@ -237,7 +237,7 @@ class MainActivity : AppCompatActivity() {
             .setCustomAnimations(
                 if (forward) R.anim.slide_in_right else R.anim.slide_in_left,
                 android.R.anim.fade_out)
-        currentFragment?.let { if (it !== target) tx.hide(it) }
+        hideAllExcept(tx, target)
         if (target.isAdded) tx.show(target) else tx.add(R.id.container, target)
         // Sinkron: klik tab beruntun tidak boleh mengantre transaksi
         // yang saling menimpa state currentFragment.
@@ -349,10 +349,20 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** Sembunyikan SEMUA fragment lain: halaman aktif opaque menutup
+     *  penuh, tidak ada teks halaman lama tembus di belakang. */
+    private fun hideAllExcept(
+        tx: androidx.fragment.app.FragmentTransaction, except: Fragment?
+    ) {
+        supportFragmentManager.fragments.forEach {
+            if (it !== except && it.isAdded && !it.isHidden) tx.hide(it)
+        }
+    }
+
     fun show(f: Fragment) {
         val tx = supportFragmentManager.beginTransaction()
             .setCustomAnimations(R.anim.slide_in_right, android.R.anim.fade_out)
-        currentFragment?.let { tx.hide(it) }
+        hideAllExcept(tx, f)
         tx.add(R.id.container, f).commit()
         currentFragment = f
     }
@@ -363,7 +373,7 @@ class MainActivity : AppCompatActivity() {
         val tx = supportFragmentManager.beginTransaction()
             .setCustomAnimations(R.anim.slide_in_right, android.R.anim.fade_out,
                 android.R.anim.fade_in, R.anim.slide_out_right)
-        top?.let { tx.hide(it) }
+        hideAllExcept(tx, f)
         tx.add(R.id.container, f).addToBackStack(null).commit()
         currentFragment = f
     }
@@ -400,7 +410,7 @@ class MainActivity : AppCompatActivity() {
         val tx = supportFragmentManager.beginTransaction()
             .setReorderingAllowed(true)
             .addSharedElement(shared, name)
-        currentFragment?.let { tx.hide(it) }
+        hideAllExcept(tx, f)
         tx.add(R.id.container, f).addToBackStack(null).commit()
         currentFragment = f
     }
