@@ -284,7 +284,7 @@ fun Context.sceneHeader(
                     veilBase,
                     veilBase
                 ),
-                floatArrayOf(0f, 0.25f, 0.55f, 0.82f, 0.96f, 1f)
+                floatArrayOf(0f, 0.18f, 0.38f, 0.68f, 0.9f, 1f)
             )
         }
         layoutParams = FrameLayout.LayoutParams(-1, -1)
