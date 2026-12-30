@@ -7,11 +7,11 @@
     android:layout_marginBottom="14dp"
     android:clickable="true"
     android:focusable="true"
-    app:cardBackgroundColor="@color/surface"
+    app:cardBackgroundColor="?attr/noorSurface"
     app:cardCornerRadius="24dp"
     app:cardElevation="0dp"
-    app:rippleColor="@color/surface2"
-    app:strokeColor="@color/hairline"
+    app:rippleColor="?attr/noorSurface2"
+    app:strokeColor="?attr/noorHairline"
     app:strokeWidth="1dp">
 
     <my.id.nurqalam.app.presentation.HomePatternView
@@ -42,7 +42,7 @@
                 android:fontFamily="sans-serif-medium"
                 android:letterSpacing="0.18"
                 android:text="AYAT HARI INI"
-                android:textColor="@color/accent"
+                android:textColor="?attr/noorAccent"
                 android:textSize="11sp" />
 
             <TextView
@@ -50,7 +50,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="sans-serif-medium"
-                android:textColor="@color/accent"
+                android:textColor="?attr/noorAccent"
                 android:textSize="12sp" />
         </LinearLayout>
 
@@ -62,7 +62,7 @@
             android:layout_marginBottom="6dp"
             android:gravity="center"
             android:includeFontPadding="true"
-            android:textColor="@color/text" />
+            android:textColor="?attr/noorText" />
 
         <TextView
             android:id="@+id/home_ayat_arti"
@@ -71,7 +71,7 @@
             android:layout_marginTop="4dp"
             android:gravity="center"
             android:lineSpacingMultiplier="1.4"
-            android:textColor="@color/muted"
+            android:textColor="?attr/noorMuted"
             android:textSize="14sp" />
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>
