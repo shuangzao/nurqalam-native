@@ -43,7 +43,9 @@ class QuranFragment : Fragment() {
         root.addView(ctx.sceneHeader(
             R.drawable.scene_mosque, "Al-Qur'anul Karim", "Al-Qur'an",
             "114 surah • Arab, latin & terjemahan", serifTitle = false,
-            pillText = "Kemenag", heightDp = 292,
+            pillText = "Kemenag", heightDp = 352,
+            eyebrowIconRes = R.drawable.ic_ref_masjid,
+            pillIconRes = R.drawable.ic_lucide_leaf,
             topBar = ctx.aaHeaderRow {
                 ReadingSettings.showSheet(ctx, "Al-Qur'an") {
                     (activity as? MainActivity)?.refreshFragment(
@@ -52,44 +54,72 @@ class QuranFragment : Fragment() {
             }
         ))
 
-        // Basmalah ornament card
-        val basmalah = ctx.card().ornamentEdges(0.5f).silhouetteFoot(56, 0.5f)
-        basmalah.addView(ImageView(ctx).apply {
-            setImageResource(R.drawable.ic_ref_masjid)
+        // Basmalah: lengkung mihrab + medali masjid di tepi atas kartu,
+        // ornamen hanya pinggiran halus, siluet blend di kaki kartu.
+        val basmalahWrap = FrameLayout(ctx).apply {
+            layoutParams = LinearLayout.LayoutParams(-1, -2)
+        }
+        val basmalah = ctx.card().ornamentEdges(0.45f).silhouetteFoot(64, 0.9f)
+        basmalah.layoutParams = FrameLayout.LayoutParams(-1, -2).apply {
+            topMargin = ctx.dp(26)
+        }
+        basmalah.inner.setPadding(ctx.dp(18), ctx.dp(30), ctx.dp(18), ctx.dp(20))
+        basmalahWrap.addView(basmalah)
+        basmalahWrap.addView(ImageView(ctx).apply {
+            setImageResource(R.drawable.ornament_mihrab)
             scaleType = ImageView.ScaleType.FIT_CENTER
-            layoutParams = LinearLayout.LayoutParams(ctx.dp(40), ctx.dp(40))
-                .apply { gravity = Gravity.CENTER_HORIZONTAL; bottomMargin = ctx.dp(6) }
+            alpha = 0.9f
+            layoutParams = FrameLayout.LayoutParams(ctx.dp(170), ctx.dp(64),
+                Gravity.TOP or Gravity.CENTER_HORIZONTAL)
+        })
+        basmalahWrap.addView(FrameLayout(ctx).apply {
+            setBackgroundResource(R.drawable.bg_glass_circle)
+            layoutParams = FrameLayout.LayoutParams(ctx.dp(46), ctx.dp(46),
+                Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
+                topMargin = ctx.dp(8)
+            }
+            addView(ImageView(ctx).apply {
+                setImageResource(R.drawable.ic_ref_masjid)
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                layoutParams = FrameLayout.LayoutParams(ctx.dp(30), ctx.dp(30),
+                    Gravity.CENTER)
+            })
         })
         basmalah.addView(TextView(ctx).apply {
             text = "بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ"
             textSize = ReadingSettings.scaledArab(ctx, 30f); gravity = Gravity.CENTER; typeface = ReadingSettings.typeface(ctx); setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
             setTextColor(ctx.color(R.color.text))
         })
-        basmalah.addView(ctx.goldDivider())
+        basmalah.addView(ctx.goldDivider(diamond = true))
         basmalah.addView(TextView(ctx).apply {
             text = "Dengan nama Allah Yang Maha Pengasih,\nMaha Penyayang"
             textSize = 13f; gravity = Gravity.CENTER
             setTextColor(ctx.color(R.color.muted))
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(6) }
         })
-        root.addView(basmalah)
+        root.addView(basmalahWrap)
 
         // Lanjut baca terakhir
         Repository(ctx).strGet("last_read")?.split(":")?.let { parts ->
             val sn = parts.getOrNull(0)?.toIntOrNull(); val sa = parts.getOrNull(1)?.toIntOrNull()
             if (sn != null && sa != null) {
                 // Compact premium: satu baris ketuk, tanpa tombol emas besar
-                val lanjut = ctx.card().ornamentEdges(0.4f)
+                val lanjut = ctx.card().ornamentEdges(0.35f)
                 lanjut.orientation = LinearLayout.HORIZONTAL
                 lanjut.gravity = Gravity.CENTER_VERTICAL
                 lanjut.isClickable = true; lanjut.pressScale()
                 lanjut.contentDescription = "Lanjut baca ayat $sa"
                 lanjut.setOnClickListener { act.push(SurahFragment.newInstance(sn, sa)) }
-                lanjut.addView(ImageView(ctx).apply {
-                    setImageResource(R.drawable.ic_ref_tilawah)
-                    scaleType = ImageView.ScaleType.FIT_CENTER
-                    layoutParams = LinearLayout.LayoutParams(ctx.dp(54), ctx.dp(54))
+                lanjut.addView(FrameLayout(ctx).apply {
+                    setBackgroundResource(R.drawable.bg_circle_gold_ring)
+                    layoutParams = LinearLayout.LayoutParams(ctx.dp(68), ctx.dp(68))
                         .apply { rightMargin = ctx.dp(12) }
+                    addView(ImageView(ctx).apply {
+                        setImageResource(R.drawable.ic_ref_tilawah)
+                        scaleType = ImageView.ScaleType.FIT_CENTER
+                        layoutParams = FrameLayout.LayoutParams(
+                            ctx.dp(54), ctx.dp(54), Gravity.CENTER)
+                    })
                 })
                 lanjut.addView(LinearLayout(ctx).apply {
                     orientation = LinearLayout.VERTICAL
@@ -120,19 +150,18 @@ class QuranFragment : Fragment() {
                     ).apply { cornerRadius = ctx.dp(999).toFloat() }
                     setPadding(ctx.dp(14), ctx.dp(8), ctx.dp(14), ctx.dp(8))
                 })
-                lanjut.addView(ImageView(ctx).apply {
-                    setImageResource(R.drawable.ic_lucide_chevron_right)
-                    setColorFilter(ctx.color(R.color.muted))
-                    layoutParams = LinearLayout.LayoutParams(ctx.dp(20), ctx.dp(20))
-                        .apply { leftMargin = ctx.dp(6) }
-                })
                 lanjut.riseIn()
                 root.addView(lanjut)
             }
         }
 
         // Search pill + cari ayat
-        val search = NoorSearchField(ctx, "Cari surah…")
+        val search = NoorSearchField(ctx, "Cari surah…") {
+            ReadingSettings.showSheet(ctx, "Al-Qur'an") {
+                (activity as? MainActivity)?.refreshFragment(
+                    this@QuranFragment, QuranFragment())
+            }
+        }
         root.addView(search)
         root.addView(LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
@@ -164,7 +193,13 @@ class QuranFragment : Fragment() {
         })
 
         // Juz: horizontal scroll chips
-        root.addView(ctx.sectionHeader("Per Juz", "Ketuk untuk lompat ke awal juz"))
+        root.addView(ctx.sectionHeader("Per Juz", "Ketuk untuk lompat ke awal juz",
+            trailingIconRes = R.drawable.ic_lucide_settings) {
+            ReadingSettings.showSheet(ctx, "Al-Qur'an") {
+                (activity as? MainActivity)?.refreshFragment(
+                    this@QuranFragment, QuranFragment())
+            }
+        })
         val juzScroll = HorizontalScrollView(ctx).apply {
             isHorizontalScrollBarEnabled = false
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ctx.dp(6) }
