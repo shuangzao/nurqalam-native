@@ -34,7 +34,7 @@ class DzikirFragment : Fragment() {
 
         root.addView(ctx.sceneHeader(
             R.drawable.scene_mosque, "Tasbih Digital", "Dzikir",
-            "Ketuk lingkaran untuk menghitung", heightDp = 252, pillEyebrow = true,
+            "Ketuk lingkaran untuk menghitung", heightDp = 340, pillEyebrow = true,
             topBar = ctx.aaHeaderRow {
                 ReadingSettings.showSheet(ctx, "dzikir") {
                     (activity as? MainActivity)?.refreshFragment(
@@ -64,15 +64,37 @@ class DzikirFragment : Fragment() {
             setTextColor(ctx.color(R.color.accent))
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = ctx.dp(22) }
         }
-        val bacaanCard = ctx.card().ornamentEdges(0.5f)
-        bacaanCard.addView(android.widget.ImageView(ctx).apply {
-            setImageResource(R.drawable.ic_ref_masjid)
-            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-            layoutParams = LinearLayout.LayoutParams(ctx.dp(38), ctx.dp(38))
-                .apply { gravity = Gravity.CENTER_HORIZONTAL }
-        })
+        val bacaanWrap = FrameLayout(ctx).apply {
+            layoutParams = LinearLayout.LayoutParams(-1, -2)
+        }
+        val bacaanCard = ctx.card().ornamentEdges(0.4f)
+        bacaanCard.layoutParams = FrameLayout.LayoutParams(-1, -2).apply {
+            topMargin = ctx.dp(24)
+        }
+        bacaanCard.inner.setPadding(ctx.dp(18), ctx.dp(28), ctx.dp(18), ctx.dp(14))
         bacaanCard.addView(arab); bacaanCard.addView(latin)
-        root.addView(bacaanCard)
+        bacaanWrap.addView(bacaanCard)
+        bacaanWrap.addView(android.widget.ImageView(ctx).apply {
+            setImageResource(R.drawable.ornament_mihrab)
+            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+            alpha = 0.9f
+            layoutParams = FrameLayout.LayoutParams(ctx.dp(150), ctx.dp(58),
+                Gravity.TOP or Gravity.CENTER_HORIZONTAL)
+        })
+        bacaanWrap.addView(FrameLayout(ctx).apply {
+            setBackgroundResource(R.drawable.bg_glass_circle)
+            layoutParams = FrameLayout.LayoutParams(ctx.dp(42), ctx.dp(42),
+                Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply {
+                topMargin = ctx.dp(7)
+            }
+            addView(android.widget.ImageView(ctx).apply {
+                setImageResource(R.drawable.ic_ref_masjid)
+                scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+                layoutParams = FrameLayout.LayoutParams(ctx.dp(27), ctx.dp(27),
+                    Gravity.CENTER)
+            })
+        })
+        root.addView(bacaanWrap)
 
         // ── Lingkaran hitung ─────────────────────────────────────────────
         val ring = RingView(ctx)
@@ -104,12 +126,6 @@ class DzikirFragment : Fragment() {
                 setStroke(ctx.dp(3), 0xCCE8C476.toInt())
             }
             elevation = ctx.dp(10).toFloat()
-            addView(android.widget.ImageView(ctx).apply {
-                setImageResource(R.drawable.ornament_corner)
-                scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
-                alpha = 0.35f
-                layoutParams = FrameLayout.LayoutParams(-1, -1)
-            })
             addView(ring, FrameLayout.LayoutParams(-1, -1))
             addView(LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
@@ -127,13 +143,7 @@ class DzikirFragment : Fragment() {
             counter.text = count.toString()
             val pct = if (target > 0) count * 100 / target else 0
             targetLabel.text = "DARI $target • $pct%"
-            counter.setTextColor(when {
-                pct >= 100 -> ctx.color(R.color.green)
-                pct >= 75 -> 0xFF4CAF7D.toInt()
-                pct >= 50 -> ctx.color(R.color.accent)
-                pct >= 25 -> 0xFF8FBF9F.toInt()
-                else -> ctx.color(R.color.text)
-            })
+            counter.setTextColor(ctx.color(R.color.text))
             ring.progress = if (target > 0) count.toFloat() / target else 0f
             if (pop) counter.animate().scaleX(1.14f).scaleY(1.14f).setDuration(85)
                 .withEndAction {
