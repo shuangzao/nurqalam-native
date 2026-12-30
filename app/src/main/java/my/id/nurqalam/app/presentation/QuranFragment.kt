@@ -65,13 +65,6 @@ class QuranFragment : Fragment() {
         }
         basmalah.inner.setPadding(ctx.dp(18), ctx.dp(30), ctx.dp(18), ctx.dp(20))
         basmalahWrap.addView(basmalah)
-        basmalahWrap.addView(ImageView(ctx).apply {
-            setImageResource(R.drawable.ornament_mihrab)
-            scaleType = ImageView.ScaleType.FIT_CENTER
-            alpha = 0.9f
-            layoutParams = FrameLayout.LayoutParams(ctx.dp(170), ctx.dp(64),
-                Gravity.TOP or Gravity.CENTER_HORIZONTAL)
-        })
         basmalahWrap.addView(FrameLayout(ctx).apply {
             setBackgroundResource(R.drawable.bg_glass_circle)
             layoutParams = FrameLayout.LayoutParams(ctx.dp(46), ctx.dp(46),
@@ -146,7 +139,7 @@ class QuranFragment : Fragment() {
                     setTextColor(ctx.color(R.color.on_accent))
                     background = android.graphics.drawable.GradientDrawable(
                         android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                        intArrayOf(0xFFF6DC9A.toInt(), 0xFFE8C476.toInt(), 0xFFC99B3F.toInt())
+                        intArrayOf(NoorTheme.current.accentLight, NoorTheme.current.accent, NoorTheme.current.accentDark)
                     ).apply { cornerRadius = ctx.dp(999).toFloat() }
                     setPadding(ctx.dp(14), ctx.dp(8), ctx.dp(14), ctx.dp(8))
                 })
@@ -169,10 +162,10 @@ class QuranFragment : Fragment() {
             contentDescription = "Cari Ayat dari Kata Kunci"
             background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(0xFFF9E3A1.toInt(), 0xFFF0CE7E.toInt(), 0xFFD9A94E.toInt())
+                intArrayOf(NoorTheme.current.accentLight, NoorTheme.current.accentLight, NoorTheme.current.accentDark)
             ).apply {
                 cornerRadius = ctx.dp(999).toFloat()
-                setStroke(maxOf(1, ctx.dp(1)), 0xFFFFF3D6.toInt())
+                setStroke(maxOf(1, ctx.dp(1)), NoorTheme.current.accentLight)
             }
             elevation = ctx.dp(7).toFloat()
             setPadding(ctx.dp(20), ctx.dp(15), ctx.dp(20), ctx.dp(15))
@@ -180,14 +173,14 @@ class QuranFragment : Fragment() {
                 .apply { bottomMargin = ctx.dp(14) }
             addView(ImageView(ctx).apply {
                 setImageResource(R.drawable.ic_lucide_book_open)
-                setColorFilter(0xFF2A1D05.toInt())
+                setColorFilter(NoorTheme.current.onAccent)
                 layoutParams = LinearLayout.LayoutParams(ctx.dp(23), ctx.dp(23))
                     .apply { rightMargin = ctx.dp(10) }
             })
             addView(TextView(ctx).apply {
                 text = "Cari Ayat dari Kata Kunci"; textSize = 16f
                 typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-                setTextColor(0xFF2A1D05.toInt())
+                setTextColor(NoorTheme.current.onAccent)
             })
             setOnClickListener { act.push(CariAyatFragment()) }
         })
@@ -1239,14 +1232,14 @@ class TentangSurahFragment : Fragment() {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
             background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(0xE61C4633.toInt(), 0xCC0A2018.toInt())
+                intArrayOf(NoorTheme.withAlpha(NoorTheme.current.surface2, 0xE6), NoorTheme.withAlpha(NoorTheme.current.surface, 0xCC))
             ).apply {
                 cornerRadii = floatArrayOf(
                     ctx.dp(60).toFloat(), ctx.dp(60).toFloat(),
                     ctx.dp(60).toFloat(), ctx.dp(60).toFloat(),
                     ctx.dp(18).toFloat(), ctx.dp(18).toFloat(),
                     ctx.dp(18).toFloat(), ctx.dp(18).toFloat())
-                setStroke(maxOf(1, ctx.dp(1)), 0xB3E8C476.toInt())
+                setStroke(maxOf(1, ctx.dp(1)), NoorTheme.withAlpha(NoorTheme.current.accent, 0xB3))
             }
             elevation = ctx.dp(5).toFloat()
             setPadding(ctx.dp(14), ctx.dp(18), ctx.dp(14), ctx.dp(14))
@@ -1317,7 +1310,7 @@ class TentangSurahFragment : Fragment() {
                 addView(View(ctx).apply {
                     background = android.graphics.drawable.GradientDrawable(
                         android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
-                        intArrayOf(0x99E8C476.toInt(), 0x00000000))
+                        intArrayOf(NoorTheme.withAlpha(NoorTheme.current.accent, 0x99), 0x00000000))
                     layoutParams = LinearLayout.LayoutParams(0, maxOf(1, ctx.dp(1)), 1f)
                         .apply { leftMargin = ctx.dp(12) }
                 })
