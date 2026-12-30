@@ -96,7 +96,7 @@ class DzikirFragment : Fragment() {
         val circle = FrameLayout(ctx).apply {
             isClickable = true; isFocusable = true
             layoutParams = LinearLayout.LayoutParams(ctx.dp(258), ctx.dp(258)).apply {
-                gravity = Gravity.CENTER_HORIZONTAL; topMargin = ctx.dp(6); bottomMargin = ctx.dp(22)
+                gravity = Gravity.CENTER_HORIZONTAL; topMargin = ctx.dp(28); bottomMargin = ctx.dp(22)
             }
             background = android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
