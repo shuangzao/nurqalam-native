@@ -319,22 +319,40 @@ class NoorSegmented(
     ctx: Context,
     labels: List<String>,
     selected: Int = 0,
+    private val icons: List<Int>? = null,
     private val onPick: (Int) -> Unit
 ) : FrameLayout(ctx) {
 
     private val segments = mutableListOf<TextView>()
+    private val segmentIcons = mutableListOf<ImageView?>()
     private val indicator = View(ctx)
     private val count = labels.size.coerceAtLeast(1)
     var selectedIndex: Int = selected
         set(v) { field = v; paint(animate = true) }
 
     init {
-        background = ctx.noorBg(R.color.surface, 18, R.color.hairline)
-        layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(54)).apply {
+        // Tab 3D: pill glass tebal, highlight atas, shadow bawah.
+        background = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(0xE61C4633.toInt(), 0xD90A2018.toInt(), 0xE605140E.toInt())
+        ).apply {
+            cornerRadius = ctx.dp(999).toFloat()
+            setStroke(maxOf(1, ctx.dp(1)), 0x8CE8C476.toInt())
+        }
+        elevation = ctx.dp(7).toFloat()
+        layoutParams = LinearLayout.LayoutParams(-1, ctx.dp(62)).apply {
             topMargin = ctx.dp(2); bottomMargin = ctx.dp(10)
         }
         // Indikator putih geser di belakang label (spring overshoot)
-        indicator.background = ctx.noorBg(R.color.pill, 14)
+        // Tab aktif emas gradien menonjol (raised) + kilau tepi atas.
+        indicator.background = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(0xFFF9E3A1.toInt(), 0xFFF0CE7E.toInt(), 0xFFD9A94E.toInt())
+        ).apply {
+            cornerRadius = ctx.dp(999).toFloat()
+            setStroke(maxOf(1, ctx.dp(1)), 0xFFFFF3D6.toInt())
+        }
+        indicator.elevation = ctx.dp(6).toFloat()
         // Tanpa elevation: elevation membuat pill putih digambar DI ATAS
         // label (teks aktif putih di atas putih, tidak kelihatan).
         addView(indicator, LayoutParams(0, -1).apply {
@@ -347,13 +365,10 @@ class NoorSegmented(
         }
         addView(row, LayoutParams(-1, -1))
         labels.forEachIndexed { i, label ->
-            val seg = TextView(ctx).apply {
-                text = label; textSize = 14f; gravity = Gravity.CENTER
-                maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
-                includeFontPadding = false
-                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            val cell = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER
                 isClickable = true; isFocusable = true; pressScale()
-                setPadding(ctx.dp(6), 0, ctx.dp(6), 0)
                 layoutParams = LinearLayout.LayoutParams(0, -1, 1f)
                 setOnClickListener {
                     if (selectedIndex != i) {
@@ -362,8 +377,31 @@ class NoorSegmented(
                     }
                 }
             }
+            val iconRes = icons?.getOrNull(i)
+            val iconView = if (iconRes != null) ImageView(ctx).apply {
+                setImageResource(iconRes)
+                layoutParams = LinearLayout.LayoutParams(ctx.dp(21), ctx.dp(21))
+                    .apply { rightMargin = ctx.dp(7) }
+            }.also { cell.addView(it) } else null
+            segmentIcons += iconView
+            val seg = TextView(ctx).apply {
+                text = label; textSize = 14f; gravity = Gravity.CENTER
+                maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+                includeFontPadding = false
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                setPadding(ctx.dp(2), 0, ctx.dp(2), 0)
+                layoutParams = LinearLayout.LayoutParams(-2, -2)
+            }
             segments += seg
-            row.addView(seg)
+            cell.addView(seg)
+            row.addView(cell)
+            if (i < labels.lastIndex) row.addView(View(ctx).apply {
+                setBackgroundColor(0x40E8C476)
+                layoutParams = LinearLayout.LayoutParams(
+                    maxOf(1, ctx.dp(1) / 2), ctx.dp(28)).apply {
+                    gravity = Gravity.CENTER_VERTICAL
+                }
+            })
         }
         post { paint(animate = false) }
     }
@@ -376,8 +414,13 @@ class NoorSegmented(
     private fun paint(animate: Boolean) {
         val ctx = context
         segments.forEachIndexed { i, seg ->
-            seg.setTextColor(ctx.color(
-                if (i == selectedIndex) R.color.on_pill else R.color.muted))
+            val active = i == selectedIndex
+            seg.setTextColor(if (active) 0xFF2A1D05.toInt()
+                else ctx.color(R.color.text))
+            seg.setShadowLayer(if (active) 0f else 5f, 0f, 1f,
+                0x99000000.toInt())
+            segmentIcons.getOrNull(i)?.setColorFilter(
+                if (active) 0xFF2A1D05.toInt() else ctx.color(R.color.accent))
         }
         if (width == 0) return
         val segW = (width - ctx.dp(8)) / count

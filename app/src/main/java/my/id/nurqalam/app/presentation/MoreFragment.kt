@@ -146,71 +146,227 @@ class PanduanKategoriFragment : Fragment() {
 }
 
 class ZakatFragment : Fragment() {
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View =
-        moreScreen(inflater, container, "Kalkulator", "Kalkulator Zakat",
-            "Mal, profesi & fitrah — hasil langsung", R.drawable.ic3d2_zakat) { box, _ ->
-            val ctx = requireContext()
-            fun num(e: NoorTextField) = e.digits()
-            var mode = 0
-            val hasil = ctx.calcResultBox()
-            val form = ctx.card()
-            val harta = ctx.inputField("Total harta tersimpan 1 tahun (Rp)", number = true)
-            val gaji = ctx.inputField("Penghasilan per bulan (Rp)", number = true)
-            val emas = ctx.inputField("Harga emas per gram hari ini (Rp)", number = true)
-            val jiwa = ctx.inputField("Jumlah jiwa yang ditanggung", number = true)
-            val beras = ctx.inputField("Harga beras per kg (Rp)", number = true)
-            val fields = listOf(harta, gaji, emas, jiwa, beras)
-            fun hitung() {
-                val hargaEmas = num(emas); val nisab = 85 * hargaEmas
-                when (mode) {
-                    0 -> hasil.showCalcResult("Zakat Mal", listOf(
-                        "Nisab (85 gram emas)" to if (hargaEmas > 0) rupiah(nisab) else "isi harga emas",
-                        "Harta kamu" to rupiah(num(harta)),
-                        "Status" to when {
-                            hargaEmas <= 0L -> "—"
-                            num(harta) >= nisab -> "Wajib zakat"
-                            else -> "Belum wajib"
-                        },
-                        "Zakat 2,5%" to rupiah(Zakat.mal(num(harta), hargaEmas))
-                    ), "Wajib bila harta mencapai nisab dan tersimpan satu tahun (haul).")
-                    1 -> hasil.showCalcResult("Zakat Profesi", listOf(
-                        "Nisab per bulan" to if (hargaEmas > 0) rupiah(nisab / 12) else "isi harga emas",
-                        "Penghasilan / bulan" to rupiah(num(gaji)),
-                        "Status" to when {
-                            hargaEmas <= 0L -> "—"
-                            num(gaji) >= nisab / 12 -> "Wajib zakat"
-                            else -> "Belum wajib"
-                        },
-                        "Zakat 2,5% / bulan" to rupiah(Zakat.profesi(num(gaji), hargaEmas)),
-                        "Setahun" to rupiah(Zakat.profesi(num(gaji), hargaEmas) * 12)
-                    ), "Dikeluarkan tiap menerima penghasilan bila mencapai nisab bulanan.")
-                    else -> hasil.showCalcResult("Zakat Fitrah", listOf(
-                        "Jumlah jiwa" to "${num(jiwa)} jiwa",
-                        "Takaran" to "2,5 kg beras / jiwa",
-                        "Total beras" to "${num(jiwa) * 25 / 10},${num(jiwa) * 25 % 10} kg",
-                        "Nilai uang" to rupiah(Zakat.fitrah(num(jiwa).toInt(), num(beras)))
-                    ), "Dibayar sebelum sholat Idulfitri, untuk setiap jiwa yang ditanggung.")
-                }
-            }
-            fun tampil() {
-                val vis = when (mode) {
-                    0 -> listOf(harta, emas); 1 -> listOf(gaji, emas); else -> listOf(jiwa, beras)
-                }
-                fields.forEach { it.visibility = if (it in vis) View.VISIBLE else View.GONE }
-                hitung()
-            }
-            box.addView(my.id.nurqalam.app.presentation.components.NoorSegmented(
-                ctx, listOf("Mal", "Profesi", "Fitrah")
-            ) { i -> mode = i; tampil() })
-            fields.forEach { f ->
-                form.addView(f)
-                f.onTextChanged = { hitung() }
-            }
-            box.addView(form)
-            box.addView(hasil)
-            box.addView(ctx.sub("Nisab zakat mal & profesi setara 85 gram emas. Harga emas dan beras isi sesuai harga hari ini di daerahmu."))
-            tampil()
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+        val view = inflater.inflate(R.layout.fragment_more, container, false)
+        val root = view.findViewById<LinearLayout>(R.id.root)
+        val ctx = requireContext()
+        root.addView(ctx.sceneHeader(
+            R.drawable.scene_mosque, "Kalkulator", "Kalkulator Zakat",
+            "Mal, profesi & fitrah — hasil langsung", heightDp = 272,
+            pillEyebrow = true, overlayRes = R.drawable.zakat_bag,
+            topBar = ctx.backBar("LAINNYA", { parentFragmentManager.popBackStack() })
+        ))
+        fun num(e: my.id.nurqalam.app.presentation.components.NoorTextField) = e.digits()
+        var mode = 0
+        val harta = ctx.inputField("Rp 0", number = true, pill = true)
+        val gaji = ctx.inputField("Rp 0", number = true, pill = true)
+        val emas = ctx.inputField("Rp 0", number = true, pill = true)
+        val jiwa = ctx.inputField("0 jiwa", number = true, pill = true)
+        val beras = ctx.inputField("Rp 0", number = true, pill = true)
+        val fields = listOf(harta, gaji, emas, jiwa, beras)
+        fields.forEach { it.layoutParams = LinearLayout.LayoutParams(ctx.dp(132), -2) }
+
+        // Kartu hasil
+        val hasilJudul = TextView(ctx).apply {
+            text = "Zakat 2,5%"; textSize = 16f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(ctx.color(R.color.text))
         }
+        val hasilNominal = TextView(ctx).apply {
+            text = "Rp 0"; textSize = 34f; fontFeatureSettings = "tnum"
+            includeFontPadding = false
+            typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+            setTextColor(ctx.color(R.color.accent))
+        }
+        val hasilInfo = TextView(ctx).apply {
+            text = "Silakan isi data di atas untuk melihat hasil perhitungan zakat."
+            textSize = 13f; setLineSpacing(0f, 1.32f)
+            setTextColor(ctx.color(R.color.text))
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        }
+        fun hitung() {
+            val hargaEmas = num(emas); val nisab = 85 * hargaEmas
+            when (mode) {
+                0 -> {
+                    hasilJudul.text = "Zakat 2,5%"
+                    hasilNominal.text = rupiah(Zakat.mal(num(harta), hargaEmas))
+                    hasilInfo.text = when {
+                        hargaEmas <= 0L -> "Isi harga emas per gram untuk melihat nisab (85 gram emas)."
+                        num(harta) >= nisab -> "Wajib zakat: harta mencapai nisab ${rupiah(nisab)} dan tersimpan satu tahun (haul)."
+                        else -> "Belum wajib: harta belum mencapai nisab ${rupiah(nisab)}."
+                    }
+                }
+                1 -> {
+                    hasilJudul.text = "Zakat 2,5% / bulan"
+                    hasilNominal.text = rupiah(Zakat.profesi(num(gaji), hargaEmas))
+                    hasilInfo.text = when {
+                        hargaEmas <= 0L -> "Isi harga emas per gram untuk melihat nisab bulanan."
+                        num(gaji) >= nisab / 12 -> "Wajib zakat profesi. Setahun ${rupiah(Zakat.profesi(num(gaji), hargaEmas) * 12)}."
+                        else -> "Belum wajib: penghasilan belum mencapai nisab bulanan ${rupiah(nisab / 12)}."
+                    }
+                }
+                else -> {
+                    hasilJudul.text = "Zakat Fitrah"
+                    hasilNominal.text = rupiah(Zakat.fitrah(num(jiwa).toInt(), num(beras)))
+                    hasilInfo.text = "${num(jiwa)} jiwa • takaran 2,5 kg beras/jiwa • dibayar sebelum sholat Idulfitri."
+                }
+            }
+        }
+        // Segmented tab 3D berikon
+        root.addView(my.id.nurqalam.app.presentation.components.NoorSegmented(
+            ctx, listOf("Mal", "Profesi", "Fitrah"),
+            icons = listOf(R.drawable.ic_gold_bag, R.drawable.ic_gold_briefcase,
+                R.drawable.ic_gold_wheat)
+        ) { i -> mode = i; tampilZakat() })
+        // Kartu input
+        val form = ctx.card().ornamentEdges(0.55f)
+        fun baris(icon: Int, label: String,
+                  field: my.id.nurqalam.app.presentation.components.NoorTextField) =
+            LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                    bottomMargin = ctx.dp(14)
+                }
+                addView(android.widget.FrameLayout(ctx).apply {
+                    setBackgroundResource(R.drawable.bg_glass_circle)
+                    layoutParams = LinearLayout.LayoutParams(ctx.dp(52), ctx.dp(52))
+                        .apply { rightMargin = ctx.dp(13) }
+                    addView(ImageView(ctx).apply {
+                        setImageResource(icon)
+                        setColorFilter(ctx.color(R.color.accent))
+                        layoutParams = android.widget.FrameLayout.LayoutParams(
+                            ctx.dp(27), ctx.dp(27), Gravity.CENTER)
+                    })
+                })
+                addView(TextView(ctx).apply {
+                    text = label; textSize = 14.5f; setLineSpacing(0f, 1.3f)
+                    setTextColor(ctx.color(R.color.text))
+                    layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+                        .apply { rightMargin = ctx.dp(10) }
+                })
+                addView(field)
+            }
+        val rows = listOf(
+            baris(R.drawable.ic_gold_coins, "Total harta tersimpan\n(1 tahun)", harta),
+            baris(R.drawable.ic_gold_briefcase, "Penghasilan\nper bulan", gaji),
+            baris(R.drawable.ic_gold_scale, "Harga emas\nper gram hari ini", emas),
+            baris(R.drawable.ic_gold_wheat, "Jumlah jiwa\nyang ditanggung", jiwa),
+            baris(R.drawable.ic_gold_coins, "Harga beras\nper kg", beras)
+        )
+        rows.forEach { form.addView(it) }
+        form.addView(LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
+            isClickable = true; isFocusable = true; pressScale()
+            contentDescription = "Hitung Zakat"
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(0xFFF9E3A1.toInt(), 0xFFF0CE7E.toInt(), 0xFFD9A94E.toInt())
+            ).apply {
+                cornerRadius = ctx.dp(999).toFloat()
+                setStroke(maxOf(1, ctx.dp(1)), 0xFFFFF3D6.toInt())
+            }
+            elevation = ctx.dp(7).toFloat()
+            setPadding(ctx.dp(20), ctx.dp(15), ctx.dp(20), ctx.dp(15))
+            layoutParams = LinearLayout.LayoutParams(-1, -2)
+            addView(ImageView(ctx).apply {
+                setImageResource(R.drawable.ic_gold_calculator)
+                setColorFilter(0xFF2A1D05.toInt())
+                layoutParams = LinearLayout.LayoutParams(ctx.dp(23), ctx.dp(23))
+                    .apply { rightMargin = ctx.dp(10) }
+            })
+            addView(TextView(ctx).apply {
+                text = "Hitung Zakat"; textSize = 16f
+                typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+                setTextColor(0xFF2A1D05.toInt())
+            })
+            setOnClickListener { hitung() }
+        })
+        root.addView(form)
+        // Kartu hasil perhitungan
+        val hasil = ctx.card().ornamentEdges(0.55f).silhouetteFoot(58, 0.5f)
+        hasil.addView(LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            addView(RosetteView(ctx).apply {
+                layoutParams = LinearLayout.LayoutParams(ctx.dp(26), ctx.dp(26))
+                    .apply { rightMargin = ctx.dp(11) }
+            })
+            addView(TextView(ctx).apply {
+                text = "Hasil Perhitungan"; textSize = 18f
+                typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+                setTextColor(ctx.color(R.color.accent))
+            })
+            addView(View(ctx).apply {
+                background = android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                    intArrayOf(0x99E8C476.toInt(), 0x00000000))
+                layoutParams = LinearLayout.LayoutParams(0, maxOf(1, ctx.dp(1)), 1f)
+                    .apply { leftMargin = ctx.dp(14) }
+            })
+        })
+        hasil.addView(LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(0xCC143A2B.toInt(), 0x990A2018.toInt())
+            ).apply {
+                cornerRadius = ctx.dp(20).toFloat()
+                setStroke(maxOf(1, ctx.dp(1)), 0x66E8C476)
+            }
+            setPadding(ctx.dp(18), ctx.dp(16), ctx.dp(18), ctx.dp(16))
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                topMargin = ctx.dp(14); bottomMargin = ctx.dp(12)
+            }
+            addView(ImageView(ctx).apply {
+                setImageResource(R.drawable.ic_gold_hand)
+                setColorFilter(ctx.color(R.color.accent))
+                layoutParams = LinearLayout.LayoutParams(ctx.dp(58), ctx.dp(58))
+                    .apply { rightMargin = ctx.dp(16) }
+            })
+            addView(View(ctx).apply {
+                setBackgroundColor(0x66E8C476)
+                layoutParams = LinearLayout.LayoutParams(maxOf(1, ctx.dp(1)), ctx.dp(56))
+                    .apply { rightMargin = ctx.dp(16) }
+            })
+            addView(LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(hasilJudul); addView(hasilNominal)
+            })
+        })
+        hasil.addView(LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(0xCC143A2B.toInt(), 0x990A2018.toInt())
+            ).apply {
+                cornerRadius = ctx.dp(999).toFloat()
+                setStroke(maxOf(1, ctx.dp(1)), 0x4DE8C476)
+            }
+            setPadding(ctx.dp(16), ctx.dp(12), ctx.dp(16), ctx.dp(12))
+            layoutParams = LinearLayout.LayoutParams(-1, -2)
+                .apply { bottomMargin = ctx.dp(34) }
+            addView(ImageView(ctx).apply {
+                setImageResource(R.drawable.ic_gold_check_circle)
+                setColorFilter(ctx.color(R.color.accent))
+                layoutParams = LinearLayout.LayoutParams(ctx.dp(26), ctx.dp(26))
+                    .apply { rightMargin = ctx.dp(12) }
+            })
+            addView(hasilInfo)
+        })
+        root.addView(hasil)
+        fields.forEach { f -> f.onTextChanged = { hitung() } }
+        tampilZakat = {
+            val vis = when (mode) {
+                0 -> listOf(0, 2); 1 -> listOf(1, 2); else -> listOf(3, 4)
+            }
+            rows.forEachIndexed { i, r ->
+                r.visibility = if (i in vis) View.VISIBLE else View.GONE
+            }
+            hitung()
+        }
+        tampilZakat()
+        return view
+    }
+    private var tampilZakat: () -> Unit = {}
 }
 
 class DoaFragment : Fragment() {

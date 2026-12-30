@@ -16,8 +16,6 @@
         android:alpha="0" />
     <View android:id="@+id/home_hero_tint"
         android:layout_width="match_parent" android:layout_height="match_parent" />
-    <my.id.nurqalam.app.presentation.HomePatternView
-        android:layout_width="match_parent" android:layout_height="match_parent" />
     <my.id.nurqalam.app.presentation.HomeHeroVeilView
         android:id="@+id/home_hero_veil"
         android:layout_width="match_parent" android:layout_height="match_parent" />

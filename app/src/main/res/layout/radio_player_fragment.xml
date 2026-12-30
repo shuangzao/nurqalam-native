@@ -9,6 +9,11 @@
     android:background="#04120D"
     android:transitionName="radio_player">
 
+    <ImageView android:layout_width="match_parent" android:layout_height="match_parent"
+        android:contentDescription="@null" android:scaleType="centerCrop"
+        android:src="@drawable/scene_mosque"/>
+    <View android:layout_width="match_parent" android:layout_height="match_parent"
+        android:background="@drawable/bg_player_veil"/>
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"

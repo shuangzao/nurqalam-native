@@ -1154,27 +1154,75 @@ class TentangSurahFragment : Fragment() {
         val ayat = arguments?.getInt("ayat") ?: 0
         val turun = arguments?.getString("turun") ?: ""
         val deskripsi = arguments?.getString("deskripsi") ?: ""
-        root.addView(ctx.backBar("TENTANG SURAH",
-            { parentFragmentManager.popBackStack() }) {
-            ReadingSettings.showSheet(ctx, "Tentang Surah") {}
+        root.addView(ctx.sceneHeader(
+            R.drawable.scene_mosque, "Tentang Surah", "Surah $latin", null,
+            heightDp = 248,
+            topBar = ctx.backBar("TENTANG SURAH",
+                { parentFragmentManager.popBackStack() }) {
+                ReadingSettings.showSheet(ctx, "Tentang Surah") {}
+            }
+        ))
+        val hero = ctx.card().ornamentEdges(0.55f)
+            .apply { transitionName = "tentang_surah" }
+        hero.orientation = LinearLayout.HORIZONTAL
+        hero.gravity = Gravity.CENTER_VERTICAL
+        // Panel kiri lengkung mihrab: nama Arab emas + latin + rehal
+        hero.addView(LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(0xE61C4633.toInt(), 0xCC0A2018.toInt())
+            ).apply {
+                cornerRadii = floatArrayOf(
+                    ctx.dp(60).toFloat(), ctx.dp(60).toFloat(),
+                    ctx.dp(60).toFloat(), ctx.dp(60).toFloat(),
+                    ctx.dp(18).toFloat(), ctx.dp(18).toFloat(),
+                    ctx.dp(18).toFloat(), ctx.dp(18).toFloat())
+                setStroke(maxOf(1, ctx.dp(1)), 0xB3E8C476.toInt())
+            }
+            elevation = ctx.dp(5).toFloat()
+            setPadding(ctx.dp(14), ctx.dp(18), ctx.dp(14), ctx.dp(14))
+            layoutParams = LinearLayout.LayoutParams(ctx.dp(128), -2)
+                .apply { rightMargin = ctx.dp(16) }
+            addView(TextView(ctx).apply {
+                text = nama; textSize = ReadingSettings.scaledArab(ctx, 34f)
+                gravity = Gravity.CENTER; typeface = ReadingSettings.typeface(ctx)
+                setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
+                setTextColor(ctx.color(R.color.accent))
+            })
+            addView(TextView(ctx).apply {
+                text = latin; textSize = 16f; gravity = Gravity.CENTER
+                typeface = Typeface.create("serif", Typeface.BOLD)
+                setTextColor(ctx.color(R.color.text))
+                layoutParams = LinearLayout.LayoutParams(-1, -2)
+                    .apply { topMargin = ctx.dp(4) }
+            })
+            addView(ImageView(ctx).apply {
+                setImageResource(R.drawable.ic_ref_tilawah)
+                scaleType = ImageView.ScaleType.FIT_CENTER
+                layoutParams = LinearLayout.LayoutParams(ctx.dp(58), ctx.dp(58))
+                    .apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = ctx.dp(8) }
+            })
         })
-        val hero = ctx.heroCard().apply { transitionName = "tentang_surah" }
-        hero.addView(TextView(ctx).apply {
-            text = nama; textSize = ReadingSettings.scaledArab(ctx, 40f)
-            gravity = Gravity.CENTER; typeface = ReadingSettings.typeface(ctx)
-            setLineSpacing(0f, ReadingSettings.lineHeight(ctx))
-            setTextColor(ctx.color(R.color.text))
-        })
-        hero.addView(TextView(ctx).apply {
-            text = latin; textSize = 22f; gravity = Gravity.CENTER
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setTextColor(ctx.color(R.color.text))
-        })
-        hero.addView(TextView(ctx).apply {
-            text = "$arti • $ayat ayat • $turun"; textSize = 13.5f
-            gravity = Gravity.CENTER; setTextColor(ctx.color(R.color.muted))
-            layoutParams = LinearLayout.LayoutParams(-1, -2)
-                .apply { topMargin = ctx.dp(5) }
+        hero.addView(LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+            addView(TextView(ctx).apply {
+                text = "Surah $latin"; textSize = 27f
+                typeface = Typeface.create("serif", Typeface.BOLD)
+                setTextColor(ctx.color(R.color.text))
+            })
+            addView(TextView(ctx).apply {
+                text = "$arti • $ayat ayat • $turun"; textSize = 14f
+                setTextColor(ctx.color(R.color.accent))
+                layoutParams = LinearLayout.LayoutParams(-1, -2)
+                    .apply { topMargin = ctx.dp(6) }
+            })
+            addView(ctx.goldDivider())
+            addView(TextView(ctx).apply {
+                text = "Surah ke-$nomor"; textSize = 13f
+                setTextColor(ctx.color(R.color.muted))
+            })
         })
         root.addView(hero)
         // Isi panjang dibangun frame berikutnya agar transisi mulai dulu.
@@ -1182,20 +1230,58 @@ class TentangSurahFragment : Fragment() {
         root.addView(box)
         box.post {
             if (!isAdded) return@post
-            val card = ctx.card()
-            card.addView(ctx.eyebrow("Tentang Surah $latin"))
+            val card = ctx.card().ornamentEdges(0.5f)
+                .silhouetteFoot(64, 0.5f, endOnly = true)
+            card.addView(LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                addView(ImageView(ctx).apply {
+                    setImageResource(R.drawable.ic_lucide_book_open)
+                    setColorFilter(ctx.color(R.color.accent))
+                    layoutParams = LinearLayout.LayoutParams(ctx.dp(21), ctx.dp(21))
+                        .apply { rightMargin = ctx.dp(9) }
+                })
+                addView(TextView(ctx).apply {
+                    text = "TENTANG SURAH ${latin.uppercase()}"; textSize = 12.5f
+                    letterSpacing = 0.12f
+                    typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                    setTextColor(ctx.color(R.color.accent))
+                })
+                addView(View(ctx).apply {
+                    background = android.graphics.drawable.GradientDrawable(
+                        android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                        intArrayOf(0x99E8C476.toInt(), 0x00000000))
+                    layoutParams = LinearLayout.LayoutParams(0, maxOf(1, ctx.dp(1)), 1f)
+                        .apply { leftMargin = ctx.dp(12) }
+                })
+            })
             card.addView(TextView(ctx).apply {
-                text = deskripsi.ifBlank {
+                val isi = deskripsi.ifBlank {
                     "Surah ke-$nomor dalam Al-Qur'an, terdiri dari $ayat ayat " +
                         "dan termasuk golongan $turun."
                 }
+                val styled = android.text.SpannableString(isi)
+                listOf(latin, "$ayat ayat", turun, "Makkiyyah", "Madaniyyah",
+                    "Mekah", "Madinah").distinct().forEach { kata ->
+                    var idx = isi.indexOf(kata, ignoreCase = true)
+                    while (idx >= 0) {
+                        styled.setSpan(android.text.style.ForegroundColorSpan(
+                            ctx.color(R.color.accent)), idx, idx + kata.length,
+                            android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        styled.setSpan(android.text.style.StyleSpan(
+                            android.graphics.Typeface.BOLD), idx, idx + kata.length,
+                            android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                        idx = isi.indexOf(kata, idx + kata.length, ignoreCase = true)
+                    }
+                }
+                text = styled
                 textSize = 15f; setLineSpacing(0f, 1.45f)
-                setTextColor(ctx.color(R.color.muted))
+                setTextColor(ctx.color(R.color.text))
                 layoutParams = LinearLayout.LayoutParams(-1, -2)
                     .apply { topMargin = ctx.dp(8) }
             })
+            card.addView(ctx.goldDivider())
             box.addView(card)
-            val meta = ctx.card()
+            val meta = ctx.card().ornamentEdges(0.35f)
             meta.addView(ctx.row("Nomor surah", "$nomor")); meta.addView(ctx.hairline())
             meta.addView(ctx.row("Nama latin", latin)); meta.addView(ctx.hairline())
             meta.addView(ctx.row("Arti", arti)); meta.addView(ctx.hairline())

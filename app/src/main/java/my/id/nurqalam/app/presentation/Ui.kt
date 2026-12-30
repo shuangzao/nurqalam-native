@@ -37,6 +37,10 @@ import my.id.nurqalam.app.presentation.components.NoorTextField
 // every component below is customised (shape, type, spacing, motion).
 
 fun Context.dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
+/** Tinggi status bar (px) diisi MainActivity; scene full-bleed naik
+ *  sejauh ini agar gambar sampai atas di belakang status bar. */
+object SceneInsets { var statusPx: Int = 0 }
 fun Context.color(id: Int) = ContextCompat.getColor(this, id)
 
 private var stagger = 0
@@ -194,47 +198,12 @@ fun Context.arabText(text: String, size: Float = 28f): TextView {
     }
 }
 
-// ── Page header: eyebrow + big title + 3D icon in gold circle ────────────
-fun Context.pageHeader(eyebrowText: String, titleText: String, subText: String? = null, icon: Int? = null): LinearLayout =
-    LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(16) }
-        addView(LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-            addView(LinearLayout(context).apply {
-                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-                layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(6) }
-                addView(eyebrow(eyebrowText).apply {
-                    layoutParams = LinearLayout.LayoutParams(-2, -2)
-                })
-                addView(View(context).apply {
-                    background = android.graphics.drawable.GradientDrawable(
-                        android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
-                        intArrayOf(0x99E8C476.toInt(), 0x00000000))
-                    layoutParams = LinearLayout.LayoutParams(dp(56), maxOf(1, dp(1))).apply {
-                        leftMargin = dp(10)
-                    }
-                })
-            })
-            addView(title(titleText, 34f).apply {
-                typeface = Typeface.create("serif", Typeface.BOLD)
-                maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END
-                layoutParams = LinearLayout.LayoutParams(-1, -2)
-            })
-            if (subText != null) addView(TextView(context).apply {
-                text = subText; textSize = 14f; setTextColor(color(R.color.muted))
-                setLineSpacing(0f, 1.32f)
-                layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) }
-            })
-        })
-        if (icon != null) addView(ImageView(context).apply {
-            setImageResource(icon); scaleType = ImageView.ScaleType.FIT_CENTER
-            layoutParams = LinearLayout.LayoutParams(dp(58), dp(58)).apply { leftMargin = dp(10) }
-        })
-        riseIn()
-    }
-
+// ── Page header: scene full-bleed di semua halaman detail/fitur ────────
+fun Context.pageHeader(eyebrowText: String, titleText: String, subText: String? = null, icon: Int? = null): FrameLayout =
+    sceneHeader(
+        R.drawable.scene_mosque, eyebrowText, titleText, subText,
+        heightDp = 248, coverBackBar = true
+    )
 
 // ── Scene header: foto realistis di belakang judul, gradient blend ─────
 // menyatu ke bg (fade mask bawah + gelap kiri), eyebrow emas + garis,
@@ -243,11 +212,28 @@ fun Context.sceneHeader(
     sceneRes: Int, eyebrowText: String, titleText: String, subText: String?,
     serifTitle: Boolean = true, pillText: String? = null,
     bleedDp: Int = 12, topBleedDp: Int = 14, heightDp: Int = 296,
-    topBar: View? = null
+    topBar: View? = null, pillEyebrow: Boolean = false,
+    overlayRes: Int? = null, coverBackBar: Boolean = false
 ): FrameLayout = FrameLayout(this).apply {
     layoutParams = LinearLayout.LayoutParams(-1, dp(heightDp)).apply {
+        // Full-bleed: lewati padding wrapper sampai tepi kiri-kanan dan
+        // naik ke belakang status bar; gradient blend hanya di bawah.
         leftMargin = -dp(bleedDp); rightMargin = -dp(bleedDp)
-        topMargin = -dp(topBleedDp); bottomMargin = dp(6)
+        topMargin = -(SceneInsets.statusPx + dp(topBleedDp) +
+            if (coverBackBar) dp(80) else 0)
+        bottomMargin = dp(6)
+    }
+    post {
+        var par = parent as? ViewGroup
+        while (par != null) {
+            par.clipChildren = false; par.clipToPadding = false
+            par = par.parent as? ViewGroup
+        }
+        if (coverBackBar) {
+            val p = parent as? ViewGroup
+            val idx = p?.indexOfChild(this) ?: -1
+            if (p != null && idx > 0) p.getChildAt(idx - 1).bringToFront()
+        }
     }
     addView(ImageView(context).apply {
         setImageResource(sceneRes); scaleType = ImageView.ScaleType.CENTER_CROP
@@ -269,16 +255,44 @@ fun Context.sceneHeader(
         )
         layoutParams = FrameLayout.LayoutParams(-1, -1)
     })
+    // Ornamen lengkung mihrab emas tipis pojok kiri atas (referensi).
+    addView(ImageView(context).apply {
+        setImageResource(R.drawable.ornament_mihrab)
+        scaleType = ImageView.ScaleType.FIT_START
+        alpha = 0.85f
+        layoutParams = FrameLayout.LayoutParams(dp(150), dp(120),
+            Gravity.TOP or Gravity.START)
+    })
+    if (overlayRes != null) addView(ImageView(context).apply {
+        setImageResource(overlayRes)
+        scaleType = ImageView.ScaleType.FIT_END
+        layoutParams = FrameLayout.LayoutParams(dp(150), dp(120),
+            Gravity.BOTTOM or Gravity.END)
+    })
     addView(LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(18), dp(16), dp(18), dp(10))
         layoutParams = FrameLayout.LayoutParams(-1, -1)
+        if (SceneInsets.statusPx > 0) addView(View(context).apply {
+            layoutParams = LinearLayout.LayoutParams(-1, SceneInsets.statusPx)
+        })
         if (topBar != null) addView(topBar)
         addView(View(context).apply {
             layoutParams = LinearLayout.LayoutParams(-1, 0, 1f)
         })
         addView(LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            if (pillEyebrow) {
+                background = android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                    intArrayOf(0xCC0A2018.toInt(), 0x9904120D.toInt())
+                ).apply {
+                    cornerRadius = dp(999).toFloat()
+                    setStroke(maxOf(1, dp(1)), 0xB3E8C476.toInt())
+                }
+                setPadding(dp(12), dp(6), dp(14), dp(6))
+                layoutParams = LinearLayout.LayoutParams(-2, -2)
+            }
             addView(RosetteView(context).apply {
                 layoutParams = LinearLayout.LayoutParams(dp(18), dp(18)).apply {
                     rightMargin = dp(8)
@@ -301,7 +315,13 @@ fun Context.sceneHeader(
             })
         })
         addView(TextView(context).apply {
-            text = titleText; textSize = 40f; letterSpacing = -0.01f
+            text = titleText
+            textSize = when {
+                titleText.length > 24 -> 27f
+                titleText.length > 17 -> 32f
+                else -> 40f
+            }
+            letterSpacing = -0.01f
             maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
             typeface = if (serifTitle) Typeface.create("serif", Typeface.BOLD)
                 else Typeface.create("sans-serif-medium", Typeface.BOLD)
@@ -382,9 +402,17 @@ fun Context.backBar(
             text = label.uppercase(); textSize = 12f; letterSpacing = 0.14f
             maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setTextColor(color(R.color.muted))
-            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+            setTextColor(color(R.color.accent))
+            setShadowLayer(6f, 0f, 1f, 0xCC000000.toInt())
+            layoutParams = LinearLayout.LayoutParams(-2, -2)
                 .apply { leftMargin = dp(14) }
+        })
+        addView(View(context).apply {
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(0xCCE8C476.toInt(), 0x00000000))
+            layoutParams = LinearLayout.LayoutParams(0, maxOf(1, dp(1)), 1f)
+                .apply { leftMargin = dp(14); rightMargin = dp(10) }
         })
         extraActions.forEach { action ->
             addView(action.apply {
@@ -409,9 +437,9 @@ class M3Card(ctx: Context) : MaterialCardView(ctx) {
 
     init {
         radius = ctx.dp(24).toFloat()
-        cardElevation = 0f
+        cardElevation = ctx.dp(5).toFloat()
         strokeWidth = ctx.dp(1)
-        strokeColor = 0x4DE8C476
+        strokeColor = 0x80E8C476.toInt()
         setCardBackgroundColor(android.graphics.Color.TRANSPARENT)
         inner.background = android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
@@ -438,6 +466,66 @@ class M3Card(ctx: Context) : MaterialCardView(ctx) {
 
 fun Context.card(): M3Card = M3Card(this)
 
+/** Ornamen arabesque emas menempel pinggiran kiri-kanan kartu,
+ *  memudar masuk ke kartu (referensi Ramadhan/Kalender/Zakat). */
+fun M3Card.ornamentEdges(alpha: Float = 0.55f): M3Card = apply {
+    val ctx = context
+    listOf(Gravity.START to 1f, Gravity.END to -1f).forEach { (g, flip) ->
+        addLayer(ImageView(ctx).apply {
+            setImageResource(R.drawable.ornament_edge)
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            scaleX = flip; this.alpha = alpha
+            layoutParams = FrameLayout.LayoutParams(ctx.dp(54), -1, g)
+        }, 0)
+    }
+    listOf(Gravity.BOTTOM or Gravity.START to 1f,
+        Gravity.BOTTOM or Gravity.END to -1f).forEach { (g, flip) ->
+        addLayer(ImageView(ctx).apply {
+            setImageResource(R.drawable.ornament_corner)
+            scaleType = ImageView.ScaleType.FIT_END
+            scaleX = flip; this.alpha = alpha * 0.9f
+            layoutParams = FrameLayout.LayoutParams(ctx.dp(96), ctx.dp(72), g)
+        }, 0)
+    }
+}
+
+/** Siluet masjid hitam opacity + gradient blend di kaki kartu. */
+fun M3Card.silhouetteFoot(heightDp: Int = 72, alpha: Float = 0.6f,
+    endOnly: Boolean = false): M3Card = apply {
+    val ctx = context
+    addLayer(ImageView(ctx).apply {
+        setImageResource(R.drawable.silhouette_masjid)
+        scaleType = ImageView.ScaleType.CENTER_CROP
+        this.alpha = alpha
+        layoutParams = if (endOnly)
+            FrameLayout.LayoutParams(ctx.dp(190), ctx.dp(heightDp),
+                Gravity.BOTTOM or Gravity.END)
+        else FrameLayout.LayoutParams(-1, ctx.dp(heightDp), Gravity.BOTTOM)
+    }, 0)
+}
+
+/** Divider garis emas gradien + rosette di tengah. */
+fun Context.goldDivider(): LinearLayout = LinearLayout(this).apply {
+    orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+    layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+        topMargin = dp(10); bottomMargin = dp(10)
+    }
+    fun garis(kiri: Boolean) = View(context).apply {
+        background = android.graphics.drawable.GradientDrawable(
+            if (kiri) android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT
+            else android.graphics.drawable.GradientDrawable.Orientation.RIGHT_LEFT,
+            intArrayOf(0x00000000, 0xB3E8C476.toInt()))
+        layoutParams = LinearLayout.LayoutParams(0, maxOf(1, dp(1)), 1f)
+    }
+    addView(garis(true))
+    addView(RosetteView(context).apply {
+        layoutParams = LinearLayout.LayoutParams(dp(20), dp(20)).apply {
+            leftMargin = dp(12); rightMargin = dp(12)
+        }
+    })
+    addView(garis(false))
+}
+
 // Hero card netral Threads dark; aksen hanya teks/ikon/progress.
 fun Context.heroCard(): M3Card = M3Card(this).apply {
     setCardBackgroundColor(android.graphics.Color.TRANSPARENT)
@@ -455,6 +543,17 @@ fun Context.sectionHeader(text: String, desc: String? = null): LinearLayout =
         }
         addView(LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            if (pillEyebrow) {
+                background = android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                    intArrayOf(0xCC0A2018.toInt(), 0x9904120D.toInt())
+                ).apply {
+                    cornerRadius = dp(999).toFloat()
+                    setStroke(maxOf(1, dp(1)), 0xB3E8C476.toInt())
+                }
+                setPadding(dp(12), dp(6), dp(14), dp(6))
+                layoutParams = LinearLayout.LayoutParams(-2, -2)
+            }
             addView(RosetteView(context).apply {
                 layoutParams = LinearLayout.LayoutParams(dp(20), dp(20)).apply { rightMargin = dp(9) }
             })
@@ -586,8 +685,10 @@ fun Context.materialButton(text: String, onClick: () -> Unit): NoorButton =
     primaryButton(text, onClick)
 
 fun Context.inputField(
-    hint: String, number: Boolean = false, label: String? = null
-): NoorTextField = NoorTextField(this, hint, label = label, number = number)
+    hint: String, number: Boolean = false, label: String? = null,
+    pill: Boolean = false
+): NoorTextField = NoorTextField(this, hint, label = label, number = number,
+    pill = pill)
 
 fun Context.chipRow(labels: List<String>, selected: Int = 0, onPick: (Int) -> Unit): NoorChipRow =
     NoorChipRow(this, labels, selected, onPick)

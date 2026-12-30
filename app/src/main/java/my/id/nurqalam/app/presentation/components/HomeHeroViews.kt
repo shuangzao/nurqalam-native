@@ -74,7 +74,7 @@ class HomeHeroVeilView : View {
         paint.shader = LinearGradient(
             0f, 0f, 0f, h.toFloat(),
             intArrayOf(
-                0x6605080F, 0x1A05080F, 0xF205080F.toInt()),
+                0x5904120D, 0x1404120D, 0xE604120D.toInt()),
             null, Shader.TileMode.CLAMP
         )
     }
@@ -372,8 +372,8 @@ internal fun heroPhase(day: PrayerDay): HeroPhase {
         (isya + 30) to R.drawable.hero_isya
     )
     val tints = listOf(
-        0x2E3B2A5E, 0x140E4A3A, 0x0A0E4A3A,
-        0x1F7A4A12, 0x336B2410, 0x2E06121F
+        0x2E0E3A2B, 0x140E4A3A, 0x0A0E4A3A,
+        0x1F7A4A12, 0x336B2410, 0x2E04120D
     )
     val now = Calendar.getInstance()
     val nowMin = now.get(Calendar.HOUR_OF_DAY) * 60f +
@@ -492,19 +492,6 @@ class HomePrayerArcView : View {
                 fill.alpha = (150 * phase.nightAlpha).toInt()
                 canvas.drawCircle(x, y, if (i % 6 == 0) 2f else 1.1f, fill)
             }
-            // Bintang sparkle empat arah seperti referensi.
-            strokePaintSparkle.color = 0xFFF7F3EA.toInt()
-            for ((sxF, syF) in listOf(
-                0.10f to 0.30f, 0.86f to 0.22f, 0.72f to 0.42f,
-                0.24f to 0.48f, 0.93f to 0.52f
-            )) {
-                val sx = w * sxF; val sy = h * syF
-                val r = context.dp(5).toFloat()
-                strokePaintSparkle.alpha =
-                    (170 * phase.nightAlpha).toInt()
-                canvas.drawLine(sx - r, sy, sx + r, sy, strokePaintSparkle)
-                canvas.drawLine(sx, sy - r, sx, sy + r, strokePaintSparkle)
-            }
         }
 
         // Arc emas dangkal persis referensi: dome lebar, puncak di
@@ -520,8 +507,8 @@ class HomePrayerArcView : View {
         // seperti referensi, bukan berhenti di kolom pertama/terakhir.
         val firstX = w * 0.035f
         val lastX = w * 0.965f
-        val peakY = context.dp(64).toFloat()
-        val endY = context.dp(178).toFloat()
+        val peakY = context.dp(68).toFloat()
+        val endY = context.dp(148).toFloat()
         val ctrlY = 2f * peakY - endY
         val arcPath = android.graphics.Path().apply {
             moveTo(firstX, endY)
@@ -565,7 +552,7 @@ class HomePrayerArcView : View {
             canvas.drawCircle(mx, my, context.dp(7).toFloat(), fill)
             fill.alpha = 255
             canvas.drawCircle(mx, my, context.dp(5).toFloat(), fill)
-            fill.color = 0xCC0A1426.toInt()
+            fill.color = 0xCC04120D.toInt()
             canvas.drawCircle(
                 mx + context.dp(3).toFloat(), my - context.dp(2).toFloat(),
                 context.dp(5).toFloat(), fill)

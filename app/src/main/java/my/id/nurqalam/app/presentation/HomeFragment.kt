@@ -217,7 +217,11 @@ class HomeFragment : Fragment() {
                     try { lm.getLastKnownLocation(p) } catch (_: Exception) { null }
                 }
             if (loc != null) {
-                lat = loc.latitude; lon = loc.longitude; place = "Lokasi kamu"
+                lat = loc.latitude; lon = loc.longitude; place = runCatching {
+                    android.location.Geocoder(ctx, Locale("id", "ID"))
+                        .getFromLocation(lat, lon, 1)?.firstOrNull()
+                        ?.let { it.locality ?: it.subAdminArea ?: it.adminArea }
+                }.getOrNull() ?: place
                 repo.strSet("home_lat", lat.toString())
                 repo.strSet("home_lon", lon.toString())
                 repo.strSet("home_place", place)
@@ -227,6 +231,20 @@ class HomeFragment : Fragment() {
                 arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION), 2)
         }, 2000)
 
+        view.post {
+            val topFrame = view.findViewById<View>(R.id.home_top_scene)
+                ?.parent as? View
+            (topFrame?.layoutParams as?
+                android.widget.LinearLayout.LayoutParams)?.topMargin =
+                -SceneInsets.statusPx
+            topFrame?.requestLayout()
+            view.findViewById<View>(R.id.home_app_bar_row)?.let { row ->
+                val bar = row.parent as View
+                bar.setPadding(bar.paddingLeft,
+                    bar.paddingTop + SceneInsets.statusPx,
+                    bar.paddingRight, bar.paddingBottom)
+            }
+        }
         var sceneJob: Job? = null
         var shownDay: PrayerDay? = null
         var refreshAction: () -> Unit = {}
@@ -340,7 +358,7 @@ class HomeFragment : Fragment() {
                 // lebih rendah, Dzuhur/Ashar/Maghrib lebih tinggi.
                 (dot.layoutParams as? android.widget.FrameLayout.LayoutParams)
                     ?.topMargin = ctx.dp(
-                        listOf(9, 2, 0, 2, 9).getOrElse(idx) { 0 })
+                        listOf(10, 3, 0, 3, 10).getOrElse(idx) { 0 })
                 item.findViewById<View>(R.id.home_timeline_ring)
                     .visibility = if (active) View.VISIBLE else View.GONE
                 item.findViewById<ImageView>(R.id.home_timeline_icon)

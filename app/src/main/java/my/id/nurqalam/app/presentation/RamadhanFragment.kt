@@ -90,8 +90,13 @@ private fun Fragment.ramadhanScreen(
 }
 
 /** Hero emerald full-bleed untuk ringkasan di hub. */
-private fun Context.heroBand(build: LinearLayout.() -> Unit): LinearLayout =
-    LinearLayout(this).apply {
+private fun Context.heroBand(build: LinearLayout.() -> Unit): android.widget.FrameLayout =
+    android.widget.FrameLayout(this).apply {
+        layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+            leftMargin = dp(12); rightMargin = dp(12); bottomMargin = dp(14)
+        }
+        elevation = dp(5).toFloat()
+        val innerBand = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
         background = android.graphics.drawable.GradientDrawable(
             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
@@ -101,10 +106,20 @@ private fun Context.heroBand(build: LinearLayout.() -> Unit): LinearLayout =
             setStroke(dp(1), 0x4DE8C476)
         }
         setPadding(dp(18), dp(16), dp(18), dp(16))
-        layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
-            leftMargin = dp(12); rightMargin = dp(12); bottomMargin = dp(14)
-        }
+        layoutParams = android.widget.FrameLayout.LayoutParams(-1, -2)
         build()
+        }
+        addView(innerBand)
+        // Ornamen arabesque emas menempel pinggiran kiri-kanan kartu.
+        listOf(Gravity.START to 1f, Gravity.END to -1f).forEach { (g, flip) ->
+            addView(android.widget.ImageView(context).apply {
+                setImageResource(R.drawable.ornament_edge)
+                scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+                scaleX = flip; alpha = 0.6f
+                layoutParams = android.widget.FrameLayout.LayoutParams(
+                    dp(54), -1, g)
+            })
+        }
         riseIn()
     }
 
@@ -147,7 +162,7 @@ class RamadhanFragment : Fragment() {
         root.addView(ctx.sceneHeader(
             R.drawable.scene_mosque, "Bulan Suci", "Ramadhan",
             "Puasa, tarawih, khatam, sedekah & amal — tersimpan di HP kamu",
-            bleedDp = 0, topBleedDp = 0, heightDp = 300
+            bleedDp = 0, topBleedDp = 0, heightDp = 300, pillEyebrow = true
         ))
 
         val puasa = repo.countDays("puasa")
@@ -160,7 +175,24 @@ class RamadhanFragment : Fragment() {
 
         // Hero ringkasan full-bleed
         root.addView(ctx.heroBand {
-            addView(ctx.heroEyebrow("Perjalanan Ramadhan"))
+            addView(LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                addView(android.widget.ImageView(ctx).apply {
+                    setImageResource(R.drawable.ic_gold_calendar)
+                    setColorFilter(ctx.color(R.color.accent))
+                    layoutParams = LinearLayout.LayoutParams(ctx.dp(20), ctx.dp(20))
+                        .apply { rightMargin = ctx.dp(9) }
+                })
+                addView(ctx.heroEyebrow("Perjalanan Ramadhan"))
+                addView(View(ctx).apply {
+                    background = android.graphics.drawable.GradientDrawable(
+                        android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                        intArrayOf(0x99E8C476.toInt(), 0x00000000))
+                    layoutParams = LinearLayout.LayoutParams(0, maxOf(1, ctx.dp(1)), 1f)
+                        .apply { leftMargin = ctx.dp(12) }
+                })
+            })
             // Dua kolom statistik compact, teks tidak pecah
             addView(LinearLayout(ctx).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -226,7 +258,7 @@ class RamadhanFragment : Fragment() {
         val lockActive = repo.ramadhanLockActive()
         val hijri = RamadhanLock.hijri()
         val lockBox = ctx.sectionBox(topDp = 14)
-        val lockCard = ctx.card()
+        val lockCard = ctx.card().ornamentEdges(0.45f).silhouetteFoot(64, 0.55f, endOnly = true)
         lockCard.addView(LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             addView(android.widget.FrameLayout(ctx).apply {
@@ -235,10 +267,11 @@ class RamadhanFragment : Fragment() {
                     rightMargin = ctx.dp(14)
                 }
                 addView(android.widget.ImageView(ctx).apply {
-                    setImageResource(R.drawable.ic3d2_masjid)
+                    setImageResource(R.drawable.ic_gold_lock)
+                    setColorFilter(ctx.color(R.color.accent))
                     scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
                     layoutParams = android.widget.FrameLayout.LayoutParams(
-                        ctx.dp(36), ctx.dp(36), Gravity.CENTER)
+                        ctx.dp(30), ctx.dp(30), Gravity.CENTER)
                 })
             })
             addView(LinearLayout(ctx).apply {
@@ -270,7 +303,43 @@ class RamadhanFragment : Fragment() {
 
         // Menu 5 layar
         val menuBox = ctx.sectionBox(bottomDp = 8)
-        menuBox.addView(ctx.sectionHeader("Menu Ramadhan", "Fitur Islami pilihan untukmu"))
+        menuBox.addView(LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                topMargin = ctx.dp(14); bottomMargin = ctx.dp(10)
+            }
+            addView(RosetteView(ctx).apply {
+                layoutParams = LinearLayout.LayoutParams(ctx.dp(24), ctx.dp(24))
+                    .apply { rightMargin = ctx.dp(10) }
+            })
+            addView(LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(TextView(ctx).apply {
+                    text = "Menu Ramadhan"; textSize = 19f
+                    typeface = Typeface.create("serif", Typeface.BOLD)
+                    setTextColor(ctx.color(R.color.text))
+                })
+                addView(TextView(ctx).apply {
+                    text = "Fitur Islami pilihan untukmu"; textSize = 12.5f
+                    setTextColor(ctx.color(R.color.accent))
+                })
+            })
+            addView(View(ctx).apply {
+                setBackgroundColor(0x40E8C476)
+                layoutParams = LinearLayout.LayoutParams(0, maxOf(1, ctx.dp(1) / 2), 1f)
+                    .apply { leftMargin = ctx.dp(12); rightMargin = ctx.dp(12) }
+            })
+            addView(TextView(ctx).apply {
+                text = "Lihat Semua"; textSize = 13f
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                setTextColor(ctx.color(R.color.accent))
+            })
+            addView(android.widget.ImageView(ctx).apply {
+                setImageResource(R.drawable.ic_lucide_chevron_right)
+                setColorFilter(ctx.color(R.color.accent))
+                layoutParams = LinearLayout.LayoutParams(ctx.dp(18), ctx.dp(18))
+            })
+        })
         data class MenuItem(
             val icon: Int, val title: String, val desc: String,
             val open: () -> Unit
@@ -281,21 +350,22 @@ class RamadhanFragment : Fragment() {
                 "$puasa dari 30 hari • streak terpanjang ${repo.longestStreak("puasa")} hari"
             ) { act.push(PuasaFragment()) },
             MenuItem(
-                R.drawable.ic3d3_tarawih, "Tarawih", "$tarawih dari 30 malam"
-            ) { act.push(TarawihFragment()) },
-            MenuItem(
-                R.drawable.ic3d3_khatam, "Khatam Qur'an",
-                "$juz dari 30 juz" + if (juz >= 30) " — khatam" else " • sisa ${30 - juz} juz"
+                R.drawable.ic3d2_quran, "Al-Qur'an",
+                "$juz dari 30 juz khatam"
             ) { act.push(KhatamFragment()) },
+            MenuItem(
+                R.drawable.ic3d2_dzikir, "Dzikir",
+                "Tarawih $tarawih dari 30 malam"
+            ) { act.push(TarawihFragment()) },
             MenuItem(
                 R.drawable.ic3d2_sedekah, "Sedekah", "Total ${rupiah(sedekah)}"
             ) { act.push(SedekahFragment()) },
             MenuItem(
-                R.drawable.ic3d3_amal, "Amal Harian",
-                "Hari ini $amalHariIni dari ${AMAL_ITEMS.size} amal"
+                R.drawable.ic3d3_amal, "Lainnya",
+                "Amal hari ini $amalHariIni dari ${AMAL_ITEMS.size}"
             ) { act.push(AmalFragment()) }
         )
-        val menuCard = ctx.card()
+        val menuCard = ctx.card().ornamentEdges(0.35f)
         menuCard.orientation = LinearLayout.HORIZONTAL
         menuCard.gravity = Gravity.CENTER_VERTICAL
         menu.forEach { item ->

@@ -590,7 +590,7 @@ class TrackerFragment : Fragment() {
                     repo.trackerGet("sholat_${today}_$it")
                 }
                 // Hero progres interaktif
-                val hero = ctx.heroCard()
+                val hero = ctx.card().ornamentEdges(0.55f).silhouetteFoot(62, 0.5f)
                 hero.addView(ctx.eyebrow("Sholat Hari Ini").apply {
                     gravity = Gravity.CENTER
                 })
@@ -701,7 +701,7 @@ class TrackerFragment : Fragment() {
             "qadha" -> {
                 root.addView(ctx.pageHeader("NurQalam", "Tracker Qadha Puasa", null, R.drawable.ic3d3_qadha))
                 // Hero premium: sisa besar animasi hitung, progres, statistik
-                val hero = ctx.heroCard()
+                val hero = ctx.card().ornamentEdges(0.55f).silhouetteFoot(62, 0.5f)
                 hero.addView(ctx.eyebrow("Sisa Utang Puasa"))
                 val sisaView = TextView(ctx).apply {
                     textSize = 56f; gravity = Gravity.CENTER
@@ -1315,12 +1315,15 @@ class RadioFragment : Fragment() {
         val (scrollView, root) = scrollRoot(inflater, container)
         val ctx = requireContext()
         root.setPadding(ctx.dp(12), ctx.dp(14), ctx.dp(12), ctx.dp(132))
-        root.addView(ctx.backBar("KEMBALI", { parentFragmentManager.popBackStack() }))
-        root.addView(ctx.pageHeader("NurQalam", "Radio Murottal",
-            "Surah utuh • streaming • lanjut otomatis", R.drawable.ic3d2_radio))
+        root.addView(ctx.sceneHeader(
+            R.drawable.scene_mosque, "NurQalam", "Radio Murottal",
+            "Surah utuh • streaming • lanjut otomatis", heightDp = 272,
+            pillEyebrow = true, overlayRes = R.drawable.radio_mic,
+            topBar = ctx.backBar("KEMBALI", { parentFragmentManager.popBackStack() })
+        ))
 
         // ── Hero player: equalizer animated ──────────────────────────────
-        val hero = ctx.heroCard()
+        val hero = ctx.card().ornamentEdges(0.55f).silhouetteFoot(62, 0.5f)
         val eqRow = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
@@ -1336,6 +1339,12 @@ class RadioFragment : Fragment() {
                 pivotY = ctx.dp(34).toFloat()
             }.also { eqRow.addView(it) }
         }
+        hero.addView(ImageView(ctx).apply {
+            setImageResource(R.drawable.ic3d2_radio)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            layoutParams = LinearLayout.LayoutParams(ctx.dp(64), ctx.dp(64))
+                .apply { gravity = Gravity.CENTER_HORIZONTAL }
+        })
         hero.addView(eqRow)
         val heroTitle = TextView(ctx).apply {
             text = "Pilih surah untuk memutar"; textSize = 20f
@@ -1351,6 +1360,7 @@ class RadioFragment : Fragment() {
             setTextColor(ctx.color(R.color.muted))
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = ctx.dp(4) }
         }
+        hero.addView(ctx.goldDivider())
         hero.addView(heroSub)
         root.addView(hero)
 
@@ -1363,7 +1373,7 @@ class RadioFragment : Fragment() {
             R.id.murottal_compact_title)
         val compactSub = compactRow.findViewById<TextView>(
             R.id.murottal_compact_sub)
-        val dlCard = ctx.card()
+        val dlCard = ctx.card().ornamentEdges(0.4f)
         dlCard.isClickable = true; dlCard.isFocusable = true
         dlCard.pressScale()
         dlCard.addView(compactRow)
@@ -1562,7 +1572,13 @@ class RadioFragment : Fragment() {
             transitionName = "radio_player"
             isClickable = true; isFocusable = true
             contentDescription = "Buka player Radio Murottal"
-            setBackgroundResource(R.drawable.bg_card)
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(0xE61C4633.toInt(), 0xD90A2018.toInt())
+            ).apply {
+                cornerRadius = ctx.dp(24).toFloat()
+                setStroke(maxOf(1, ctx.dp(1)), 0x8CE8C476.toInt())
+            }
             elevation = ctx.dp(10).toFloat()
             setPadding(ctx.dp(14), ctx.dp(10), ctx.dp(10), ctx.dp(10))
             layoutParams = android.widget.FrameLayout.LayoutParams(
@@ -1572,6 +1588,12 @@ class RadioFragment : Fragment() {
                 bottomMargin = ctx.dp(12)
             }
         }
+        playerBar.addView(ImageView(ctx).apply {
+            setImageResource(R.drawable.ic_ref_tilawah)
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            layoutParams = LinearLayout.LayoutParams(ctx.dp(52), ctx.dp(52))
+                .apply { rightMargin = ctx.dp(12) }
+        })
         playerBar.addView(LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
@@ -1968,7 +1990,7 @@ class AsmaFragment : Fragment() {
         })
         root.addView(ctx.pageHeader("NurQalam", "Asmaul Husna", null, R.drawable.ic3d3_asma))
         // Hero nama terpilih, ketuk grid untuk ganti
-        val hero = ctx.heroCard()
+        val hero = ctx.card().ornamentEdges(0.55f).silhouetteFoot(62, 0.5f)
         val heroArab = TextView(ctx).apply {
             textSize = ReadingSettings.scaledArab(ctx, 52f)
             gravity = Gravity.CENTER
@@ -2198,9 +2220,11 @@ class KalenderFragment : Fragment() {
     ): View {
         val (view, root) = scrollRoot(inflater, container)
         val ctx = requireContext()
-        root.addView(ctx.backBar("KEMBALI", { parentFragmentManager.popBackStack() }))
-        root.addView(ctx.pageHeader(
-            "NurQalam", "Kalender Hijriah", null, R.drawable.ic3d2_kalender
+        root.addView(ctx.sceneHeader(
+            R.drawable.scene_mosque, "NurQalam", "Kalender Hijriah",
+            "Lihat tanggal Hijriah dengan mudah", heightDp = 272,
+            pillEyebrow = true,
+            topBar = ctx.backBar("KEMBALI", { parentFragmentManager.popBackStack() })
         ))
         // Umalqura akurat (HijrahDate), offline, interaktif:
         // geser bulan prev/next animasi, ketuk tanggal lihat detail.
@@ -2226,14 +2250,29 @@ class KalenderFragment : Fragment() {
         var tampil = hariIni.with(java.time.temporal.ChronoField.DAY_OF_MONTH, 1) as java.time.chrono.HijrahDate
         var terpilih: java.time.chrono.HijrahDate = hariIni
 
-        val hero = ctx.heroCard()
+        val hero = ctx.card().ornamentEdges(0.6f)
         val heroTanggal = TextView(ctx).apply {
-            textSize = 40f; gravity = Gravity.CENTER
+            textSize = 36f; gravity = Gravity.CENTER
             fontFeatureSettings = "tnum"; includeFontPadding = false
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            typeface = Typeface.create("serif", Typeface.BOLD)
             setTextColor(ctx.color(R.color.text))
         }
-        hero.addView(ctx.eyebrow("Hari Ini"))
+        hero.addView(LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(-1, -2)
+                .apply { bottomMargin = ctx.dp(8) }
+            addView(ImageView(ctx).apply {
+                setImageResource(R.drawable.ic_gold_calendar)
+                setColorFilter(ctx.color(R.color.accent))
+                layoutParams = LinearLayout.LayoutParams(ctx.dp(20), ctx.dp(20))
+                    .apply { rightMargin = ctx.dp(9) }
+            })
+            addView(TextView(ctx).apply {
+                text = "HARI INI"; textSize = 13f; letterSpacing = 0.16f
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                setTextColor(ctx.color(R.color.accent))
+            })
+        })
         hero.addView(heroTanggal)
         val heroSub = TextView(ctx).apply {
             textSize = 14f; gravity = Gravity.CENTER
@@ -2241,6 +2280,7 @@ class KalenderFragment : Fragment() {
             layoutParams = LinearLayout.LayoutParams(-1, -2)
                 .apply { topMargin = ctx.dp(4) }
         }
+        hero.addView(ctx.goldDivider())
         hero.addView(heroSub)
         root.addView(hero)
         hero.riseIn()
@@ -2273,9 +2313,10 @@ class KalenderFragment : Fragment() {
         }
         fun navBtn(icon: Int, desc: String, aksi: () -> Unit) =
             android.widget.FrameLayout(ctx).apply {
-                setBackgroundResource(R.drawable.bg_circle)
+                setBackgroundResource(R.drawable.bg_glass_circle)
                 isClickable = true; pressScale(); contentDescription = desc
-                layoutParams = LinearLayout.LayoutParams(ctx.dp(44), ctx.dp(44))
+                elevation = ctx.dp(5).toFloat()
+                layoutParams = LinearLayout.LayoutParams(ctx.dp(52), ctx.dp(52))
                 addView(ImageView(ctx).apply {
                     setImageResource(icon)
                     setColorFilter(ctx.color(R.color.text))
@@ -2285,10 +2326,21 @@ class KalenderFragment : Fragment() {
                 setOnClickListener { aksi() }
             }
         val judulBulan = TextView(ctx).apply {
-            textSize = 19f; gravity = Gravity.CENTER
+            textSize = 17f; gravity = Gravity.CENTER
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             setTextColor(ctx.color(R.color.text))
-            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(0xE61C4633.toInt(), 0xD90A2018.toInt())
+            ).apply {
+                cornerRadius = ctx.dp(999).toFloat()
+                setStroke(maxOf(1, ctx.dp(1)), 0x8CE8C476.toInt())
+            }
+            elevation = ctx.dp(5).toFloat()
+            setPadding(ctx.dp(16), ctx.dp(13), ctx.dp(16), ctx.dp(13))
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f).apply {
+                leftMargin = ctx.dp(14); rightMargin = ctx.dp(14)
+            }
         }
         val gridBox = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
@@ -2304,25 +2356,32 @@ class KalenderFragment : Fragment() {
             val sel = selMap[tanggal] ?: return
             val isSel = tanggal == terpilih
             val isToday = tanggal == hariIni
+            val lewat = tanggal.isBefore(hariIni)
             sel.circle.background = when {
-                isSel -> ctx.noorBg(R.color.accent, 999)
-                isToday -> ctx.noorBg(R.color.surface2, 999, R.color.accent, 2)
-                else -> ctx.noorBg(android.graphics.Color.TRANSPARENT, 999)
+                isToday -> android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                    intArrayOf(0xFFF9E3A1.toInt(), 0xFFD9A94E.toInt())
+                ).apply {
+                    cornerRadius = ctx.dp(14).toFloat()
+                    setStroke(maxOf(1, ctx.dp(1)), 0xFFFFF3D6.toInt())
+                }
+                isSel -> ctx.noorBg(0x330A2018, 14, 0xFFE8C476.toInt(), 2)
+                else -> ctx.noorBg(0xB30A2018.toInt(), 14, 0x33E8C476)
             }
-            sel.label.setTextColor(ctx.color(
-                if (isSel) R.color.on_accent else R.color.text))
+            sel.circle.elevation = if (isToday) ctx.dp(6).toFloat() else 0f
+            sel.label.setTextColor(
+                if (isToday) 0xFF2A1D05.toInt() else ctx.color(R.color.text))
             sel.dot?.background = ctx.noorBg(
-                if (isSel) R.color.on_accent else R.color.accent, 999)
+                when {
+                    sel.adaPeristiwa && !isToday -> R.color.accent
+                    lewat && !isToday -> 0xFF7FB069.toInt()
+                    else -> android.graphics.Color.TRANSPARENT
+                }, 999)
             if (pop) {
-                sel.circle.scaleX = 0.55f; sel.circle.scaleY = 0.55f
+                sel.circle.scaleX = 0.8f; sel.circle.scaleY = 0.8f
                 sel.circle.animate().scaleX(1f).scaleY(1f).setDuration(340)
                     .setInterpolator(
                         android.view.animation.OvershootInterpolator(2.4f))
-                    .start()
-                sel.label.scaleX = 0.7f; sel.label.scaleY = 0.7f
-                sel.label.animate().scaleX(1f).scaleY(1f).setDuration(300)
-                    .setInterpolator(
-                        android.view.animation.OvershootInterpolator(2f))
                     .start()
             }
         }
@@ -2368,16 +2427,31 @@ class KalenderFragment : Fragment() {
             val m = tampil.get(java.time.temporal.ChronoField.MONTH_OF_YEAR)
             judulBulan.text = "${bulanNama[m - 1]} $y H"
             gridBox.clear(); selMap.clear()
+            val hariIniIdx = java.time.LocalDate.now().dayOfWeek.value - 1
+            val tampilBulanIni = y == hariIni.get(java.time.temporal.ChronoField.YEAR) &&
+                m == hariIni.get(java.time.temporal.ChronoField.MONTH_OF_YEAR)
             gridBox.addView(LinearLayout(ctx).apply {
                 orientation = LinearLayout.HORIZONTAL
-                for (h in hariNama) {
+                hariNama.forEachIndexed { hi, h ->
+                    val aktif = tampilBulanIni && hi == hariIniIdx
                     addView(TextView(ctx).apply {
-                        text = h; textSize = 12f; gravity = Gravity.CENTER
+                        text = h; textSize = 12.5f; gravity = Gravity.CENTER
                         typeface = Typeface.create(
                             "sans-serif-medium", Typeface.NORMAL)
-                        setTextColor(ctx.color(R.color.muted))
+                        setTextColor(if (aktif) 0xFF2A1D05.toInt()
+                            else ctx.color(R.color.text))
+                        background = if (aktif)
+                            android.graphics.drawable.GradientDrawable(
+                                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                                intArrayOf(0xFFF9E3A1.toInt(), 0xFFD9A94E.toInt())
+                            ).apply { cornerRadius = ctx.dp(999).toFloat() }
+                        else ctx.noorBg(0xB30A2018.toInt(), 999, 0x40E8C476)
+                        setPadding(0, ctx.dp(7), 0, ctx.dp(7))
                         layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
-                            .apply { bottomMargin = ctx.dp(8) }
+                            .apply {
+                                bottomMargin = ctx.dp(10)
+                                leftMargin = ctx.dp(3); rightMargin = ctx.dp(3)
+                            }
                     })
                 }
             })
@@ -2402,7 +2476,9 @@ class KalenderFragment : Fragment() {
                             peristiwa.containsKey(Pair(m, nomorHari))
                         val circle = View(ctx).apply {
                             layoutParams = android.widget.FrameLayout.LayoutParams(
-                                ctx.dp(44), ctx.dp(44), Gravity.CENTER)
+                                -1, ctx.dp(46), Gravity.CENTER).apply {
+                                leftMargin = ctx.dp(3); rightMargin = ctx.dp(3)
+                            }
                         }
                         cell.addView(circle)
                         val label = TextView(ctx).apply {
@@ -2413,15 +2489,15 @@ class KalenderFragment : Fragment() {
                             typeface = Typeface.create(
                                 "sans-serif-medium", Typeface.NORMAL)
                             layoutParams = android.widget.FrameLayout.LayoutParams(
-                                ctx.dp(44), ctx.dp(44), Gravity.CENTER)
+                                -1, ctx.dp(46), Gravity.CENTER)
                         }
                         cell.addView(label)
-                        val dot = if (adaPeristiwa) View(ctx).apply {
+                        val dot = View(ctx).apply {
                             layoutParams = android.widget.FrameLayout.LayoutParams(
                                 ctx.dp(5), ctx.dp(5),
                                 Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
                             ).apply { bottomMargin = ctx.dp(7) }
-                        }.also { cell.addView(it) } else null
+                        }.also { cell.addView(it) }
                         selMap[tanggal] = Sel(circle, label, dot, adaPeristiwa)
                         paintSel(tanggal)
                         cell.isClickable = true
@@ -2440,6 +2516,14 @@ class KalenderFragment : Fragment() {
                             selectDate(tanggal)
                         }
                         hari++
+                    } else {
+                        cell.addView(View(ctx).apply {
+                            background = ctx.noorBg(0x660A2018, 14, 0x1FE8C476)
+                            layoutParams = android.widget.FrameLayout.LayoutParams(
+                                -1, ctx.dp(46), Gravity.CENTER).apply {
+                                leftMargin = ctx.dp(3); rightMargin = ctx.dp(3)
+                            }
+                        })
                     }
                     row.addView(cell)
                 }
@@ -2465,9 +2549,43 @@ class KalenderFragment : Fragment() {
             tampil = tampil.plus(1, java.time.temporal.ChronoUnit.MONTHS) as java.time.chrono.HijrahDate; render(1)
         })
         root.addView(nav)
-        val gridCard = ctx.card()
+        val gridCard = ctx.card().ornamentEdges(0.5f)
         gridCard.addView(gridBox)
         root.addView(gridCard)
+        // Legenda pill glass
+        root.addView(LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(0xE61C4633.toInt(), 0xD90A2018.toInt())
+            ).apply {
+                cornerRadius = ctx.dp(999).toFloat()
+                setStroke(maxOf(1, ctx.dp(1)), 0x66E8C476)
+            }
+            setPadding(ctx.dp(16), ctx.dp(10), ctx.dp(16), ctx.dp(10))
+            layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+                leftMargin = ctx.dp(18); rightMargin = ctx.dp(18)
+                bottomMargin = ctx.dp(14)
+            }
+            fun legenda(warna: Int, teks: String, ring: Boolean = false) {
+                addView(View(ctx).apply {
+                    background = if (ring) ctx.noorBg(
+                        android.graphics.Color.TRANSPARENT, 999, warna, 2)
+                    else ctx.noorBg(warna, 999)
+                    layoutParams = LinearLayout.LayoutParams(ctx.dp(13), ctx.dp(13))
+                        .apply { rightMargin = ctx.dp(7) }
+                })
+                addView(TextView(ctx).apply {
+                    text = teks; textSize = 12.5f
+                    setTextColor(ctx.color(R.color.text))
+                    layoutParams = LinearLayout.LayoutParams(-2, -2)
+                        .apply { rightMargin = ctx.dp(16) }
+                })
+            }
+            legenda(R.color.accent, "Hari Ini")
+            legenda(0xFF7FB069.toInt(), "Sudah Lewat")
+            legenda(R.color.accent, "Tanggal Dipilih", ring = true)
+        })
         root.addView(detail)
         root.addView(NoorButton(ctx, "Kembali ke Bulan Ini", NoorButtonStyle.TONAL) {
             tampil = hariIni.with(java.time.temporal.ChronoField.DAY_OF_MONTH, 1) as java.time.chrono.HijrahDate; terpilih = hariIni; render()
@@ -2556,7 +2674,7 @@ class HajiChecklistFragment : Fragment() {
         )
         var mode = "Umrah"
         // Hero progres
-        val hero = ctx.heroCard()
+        val hero = ctx.card().ornamentEdges(0.55f).silhouetteFoot(62, 0.5f)
         hero.addView(ctx.eyebrow("Progres Checklist"))
         val persenView = TextView(ctx).apply {
             textSize = 48f; gravity = Gravity.CENTER
@@ -2698,7 +2816,7 @@ class GuideDetailFragment : Fragment() {
                     GuideDetailFragment.newInstance(guide.id, i))
             }
         })
-        val hero = ctx.heroCard()
+        val hero = ctx.card().ornamentEdges(0.55f).silhouetteFoot(62, 0.5f)
         hero.transitionName = "guide_section_$i"
         hero.addView(ctx.eyebrow("${guide.judul} • Bagian ${i + 1} dari ${guide.isi.size}"))
         hero.addView(TextView(ctx).apply {

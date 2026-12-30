@@ -36,10 +36,10 @@
                  di kaki hero, di belakang timeline -->
             <ImageView
                 android:layout_width="match_parent"
-                android:layout_height="84dp"
+                android:layout_height="118dp"
                 android:layout_gravity="bottom"
                 android:contentDescription="@null"
-                android:scaleType="centerCrop"
+                android:scaleType="centerCrop" android:alpha="0.82"
                 android:src="@drawable/silhouette_masjid" />
 
             <LinearLayout
