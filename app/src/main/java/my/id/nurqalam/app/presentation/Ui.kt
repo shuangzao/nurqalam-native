@@ -442,7 +442,13 @@ fun Context.backBar(
 ): LinearLayout =
     LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-        layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(18) }
+        // Back bar paling atas halaman detail, di atas pill/judul dan
+        // di depan foto scene header (elevation tertinggi), safe area.
+        elevation = dp(24).toFloat(); translationZ = dp(24).toFloat()
+        layoutParams = LinearLayout.LayoutParams(-1, -2).apply {
+            topMargin = SceneInsets.statusPx; bottomMargin = dp(18)
+        }
+        post { bringToFront() }
         addView(FrameLayout(context).apply {
             setBackgroundResource(R.drawable.bg_glass_circle)
             isClickable = true; isFocusable = true; pressScale()
